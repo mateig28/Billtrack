@@ -1,5 +1,7 @@
 generator client {
   provider = "prisma-client-js"
+  // Output explicit către server/node_modules — funcționează atât local cât și pe Railway
+  output   = "../server/node_modules/.prisma/client"
 }
 
 datasource db {
