@@ -7,33 +7,44 @@ interface Props {
   onSuccess: () => void;
   editTransaction?: Transaction | null;
   onCancelEdit?: () => void;
+  // Props opționale pentru pre-completare (ex: "Adaugă fonduri" la un goal)
+  presetCategoryId?: string;
+  presetSubcategoryId?: string;
+  presetType?: 'expense' | 'income';
+  compact?: boolean; // mod compact fără titlu, pentru embed în alte pagini
 }
 
-// Returnează data de azi în format YYYY-MM-DD pentru input[type=date]
 function todayString() {
   return new Date().toISOString().split('T')[0];
 }
 
-export function TransactionForm({ onSuccess, editTransaction, onCancelEdit }: Props) {
+export function TransactionForm({
+  onSuccess,
+  editTransaction,
+  onCancelEdit,
+  presetCategoryId,
+  presetSubcategoryId,
+  presetType,
+  compact = false,
+}: Props) {
   const { showToast } = useToast();
 
-  // Starea formularului
-  const [type, setType] = useState<'expense' | 'income'>('expense');
+  const [type, setType] = useState<'expense' | 'income'>(presetType ?? 'expense');
   const [amount, setAmount] = useState('');
-  const [categoryId, setCategoryId] = useState('');
-  const [subcategoryId, setSubcategoryId] = useState('');
+  const [categoryId, setCategoryId] = useState(presetCategoryId ?? '');
+  const [subcategoryId, setSubcategoryId] = useState(presetSubcategoryId ?? '');
   const [note, setNote] = useState('');
   const [date, setDate] = useState(todayString());
   const [showDetails, setShowDetails] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Categoriile disponibile
   const [categories, setCategories] = useState<Category[]>([]);
   const [loadingCats, setLoadingCats] = useState(true);
 
   const isEditing = !!editTransaction;
+  // Când există preset de categorie, blocăm schimbarea tipului
+  const lockedType = !!presetCategoryId;
 
-  // Încarcă categoriile o singură dată
   useEffect(() => {
     api
       .get<Category[]>('/finance/categories')
@@ -42,7 +53,7 @@ export function TransactionForm({ onSuccess, editTransaction, onCancelEdit }: Pr
       .finally(() => setLoadingCats(false));
   }, []);
 
-  // Pre-populează formularul când edităm o tranzacție existentă
+  // Pre-populare la editare tranzacție existentă
   useEffect(() => {
     if (editTransaction) {
       setType(editTransaction.type);
@@ -55,39 +66,42 @@ export function TransactionForm({ onSuccess, editTransaction, onCancelEdit }: Pr
     }
   }, [editTransaction]);
 
-  // Resetare formular la starea inițială
+  // Când categoriile sunt încărcate și avem preset, ne asigurăm că subcategoria e validă
+  useEffect(() => {
+    if (presetSubcategoryId && categories.length > 0) {
+      setSubcategoryId(presetSubcategoryId);
+      setShowDetails(true);
+    }
+  }, [presetSubcategoryId, categories.length]);
+
   const resetForm = () => {
-    setType('expense');
+    setType(presetType ?? 'expense');
     setAmount('');
-    setCategoryId('');
-    setSubcategoryId('');
+    setCategoryId(presetCategoryId ?? '');
+    setSubcategoryId(presetSubcategoryId ?? '');
     setNote('');
     setDate(todayString());
     setShowDetails(false);
   };
 
-  // Categoriile filtrate după tipul selectat (cheltuieli/venituri)
   const filteredCategories = categories.filter((c) => c.type === type);
-
-  // Subcategoriile categoriei selectate
   const selectedCategory = categories.find((c) => c.id === categoryId);
   const subcategories = selectedCategory?.subcategories ?? [];
 
-  // Când schimbăm tipul, resetăm categoria și subcategoria
   const handleTypeChange = (newType: 'expense' | 'income') => {
+    if (lockedType) return;
     setType(newType);
     setCategoryId('');
     setSubcategoryId('');
   };
 
-  // Când schimbăm categoria, resetăm subcategoria
   const handleCategorySelect = (id: string) => {
+    if (lockedType) return;
     setCategoryId(id === categoryId ? '' : id);
     setSubcategoryId('');
   };
 
   const handleSubmit = async () => {
-    // Validare
     const parsedAmount = parseFloat(amount);
     if (!amount || isNaN(parsedAmount) || parsedAmount <= 0) {
       showToast('Suma trebuie să fie un număr pozitiv', 'error');
@@ -129,29 +143,33 @@ export function TransactionForm({ onSuccess, editTransaction, onCancelEdit }: Pr
 
   return (
     <div className="txn-form">
-      <div className="txn-form-title">
-        {isEditing ? '✏️  Editează tranzacție' : '+ Tranzacție nouă'}
-      </div>
+      {!compact && (
+        <div className="txn-form-title">
+          {isEditing ? '✏️  Editează tranzacție' : '+ Tranzacție nouă'}
+        </div>
+      )}
 
-      {/* Toggle Cheltuială / Venit */}
-      <div className="type-toggle">
-        <button
-          className={`type-btn ${type === 'expense' ? 'active-expense' : ''}`}
-          onClick={() => handleTypeChange('expense')}
-          type="button"
-        >
-          ↓ Cheltuială
-        </button>
-        <button
-          className={`type-btn ${type === 'income' ? 'active-income' : ''}`}
-          onClick={() => handleTypeChange('income')}
-          type="button"
-        >
-          ↑ Venit
-        </button>
-      </div>
+      {/* Toggle tip — ascuns când tipul e blocat de preset */}
+      {!lockedType && (
+        <div className="type-toggle">
+          <button
+            className={`type-btn ${type === 'expense' ? 'active-expense' : ''}`}
+            onClick={() => handleTypeChange('expense')}
+            type="button"
+          >
+            ↓ Cheltuială
+          </button>
+          <button
+            className={`type-btn ${type === 'income' ? 'active-income' : ''}`}
+            onClick={() => handleTypeChange('income')}
+            type="button"
+          >
+            ↑ Venit
+          </button>
+        </div>
+      )}
 
-      {/* Suma — input mare, centrat vizual */}
+      {/* Suma */}
       <div className="amount-wrapper">
         <input
           className="amount-input"
@@ -166,52 +184,55 @@ export function TransactionForm({ onSuccess, editTransaction, onCancelEdit }: Pr
         <span className="amount-currency">RON</span>
       </div>
 
-      {/* Grilă de categorii */}
-      {loadingCats ? (
-        <div className="loading-state"><div className="spinner" /></div>
-      ) : (
-        <>
-          <div className="categories-label">Categorie</div>
-          <div className="categories-grid">
-            {filteredCategories.map((cat) => (
-              <button
-                key={cat.id}
-                className={`cat-btn ${categoryId === cat.id ? 'selected' : ''}`}
-                onClick={() => handleCategorySelect(cat.id)}
-                type="button"
-                style={
-                  categoryId === cat.id && cat.color
-                    ? { borderColor: cat.color, backgroundColor: `${cat.color}20` }
-                    : undefined
-                }
-              >
-                <span className="cat-btn-icon">{cat.icon || '📦'}</span>
-                {cat.name}
-              </button>
-            ))}
-          </div>
-        </>
+      {/* Grilă categorii — ascunsă când categoria e blocată */}
+      {!lockedType && (
+        loadingCats ? (
+          <div className="loading-state"><div className="spinner" /></div>
+        ) : (
+          <>
+            <div className="categories-label">Categorie</div>
+            <div className="categories-grid">
+              {filteredCategories.map((cat) => (
+                <button
+                  key={cat.id}
+                  className={`cat-btn ${categoryId === cat.id ? 'selected' : ''}`}
+                  onClick={() => handleCategorySelect(cat.id)}
+                  type="button"
+                  style={
+                    categoryId === cat.id && cat.color
+                      ? { borderColor: cat.color, backgroundColor: `${cat.color}20` }
+                      : undefined
+                  }
+                >
+                  <span className="cat-btn-icon">{cat.icon || '📦'}</span>
+                  {cat.name}
+                </button>
+              ))}
+            </div>
+          </>
+        )
       )}
 
-      {/* Buton pentru detalii suplimentare */}
-      <button
-        className="details-toggle"
-        onClick={() => setShowDetails((v) => !v)}
-        type="button"
-      >
-        {showDetails ? '▲ Ascunde detalii' : '▼ Detalii (subcategorie, notă, dată)'}
-      </button>
+      {/* Detalii: subcategorie, notă, dată */}
+      {!lockedType && (
+        <button
+          className="details-toggle"
+          onClick={() => setShowDetails((v) => !v)}
+          type="button"
+        >
+          {showDetails ? '▲ Ascunde detalii' : '▼ Detalii (subcategorie, notă, dată)'}
+        </button>
+      )}
 
-      {/* Panoul de detalii — animat */}
-      {showDetails && (
+      {(showDetails || lockedType) && (
         <div className="details-panel">
-          {/* Subcategorie — afișat doar dacă există subcategorii */}
           {subcategories.length > 0 && (
             <div className="form-group">
               <label>Subcategorie</label>
               <select
                 value={subcategoryId}
                 onChange={(e) => setSubcategoryId(e.target.value)}
+                disabled={!!presetSubcategoryId}
               >
                 <option value="">— fără subcategorie —</option>
                 {subcategories.map((sub) => (
@@ -223,7 +244,6 @@ export function TransactionForm({ onSuccess, editTransaction, onCancelEdit }: Pr
             </div>
           )}
 
-          {/* Notă și dată pe același rând pe ecrane mai mari */}
           <div className="form-row">
             <div className="form-group">
               <label>Notă</label>
@@ -248,7 +268,6 @@ export function TransactionForm({ onSuccess, editTransaction, onCancelEdit }: Pr
         </div>
       )}
 
-      {/* Buton submit */}
       <button
         className={`btn-submit ${type}`}
         onClick={handleSubmit}
@@ -264,7 +283,6 @@ export function TransactionForm({ onSuccess, editTransaction, onCancelEdit }: Pr
           : '↑ Adaugă venit'}
       </button>
 
-      {/* Buton anulare editare */}
       {isEditing && onCancelEdit && (
         <button className="btn-cancel-edit" onClick={onCancelEdit} type="button">
           Anulează editarea

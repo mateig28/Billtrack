@@ -94,6 +94,20 @@ export interface TrendPoint {
   balance: number;
 }
 
+export interface SavingGoal {
+  id: string;
+  name: string;
+  targetAmount: number;
+  deadline: string | null;
+  linkedSubcategoryId: string | null;
+  linkedSubcategory: { id: string; name: string } | null;
+  isCompleted: boolean;
+  userId: string;
+  createdAt: string;
+  currentAmount: number;
+  progressPercent: number;
+}
+
 export interface TransactionPayload {
   type: 'income' | 'expense';
   amount: number;

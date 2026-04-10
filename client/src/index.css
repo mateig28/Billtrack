@@ -990,3 +990,336 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .recharts-cartesian-grid-horizontal line,
 .recharts-cartesian-grid-vertical line { stroke: var(--border) !important; }
 
+/* ─── MODAL ─── */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  z-index: 200;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  animation: fadeIn 0.15s ease;
+}
+
+@media (min-width: 480px) {
+  .modal-overlay { align-items: center; }
+}
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius) var(--radius) 0 0;
+  width: 100%;
+  max-width: 540px;
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: 20px 18px 32px;
+  animation: slideUp 0.2s ease;
+}
+
+@media (min-width: 480px) {
+  .modal { border-radius: var(--radius); }
+}
+
+@keyframes slideUp {
+  from { transform: translateY(20px); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.modal-title {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.modal-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-close:hover { background: var(--surface-3); color: var(--text); }
+
+.modal-body { display: flex; flex-direction: column; gap: 14px; }
+
+.modal-footer {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.modal-footer > * { flex: 1; }
+
+/* ─── BUDGETS PAGE ─── */
+.budget-page-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.bps-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.bps-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: var(--text-3);
+}
+
+.bps-value {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+
+.bps-value.income  { color: var(--income); }
+.bps-value.expense { color: var(--expense); }
+.bps-value.neutral { color: var(--text); }
+
+/* Budget set modal — input row per category */
+.budget-set-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.budget-set-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  font-size: 14px;
+  font-weight: 500;
+  min-width: 0;
+}
+
+.budget-set-input {
+  width: 110px;
+  flex-shrink: 0;
+  text-align: right;
+  font-size: 14px;
+  padding: 9px 10px;
+}
+
+.rule-btn {
+  width: 100%;
+  padding: 11px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-dim);
+  border: 1px solid rgba(129,140,248,0.3);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+
+.rule-btn:hover { background: rgba(129,140,248,0.25); }
+
+.rule-hint {
+  font-size: 11px;
+  color: var(--text-3);
+  text-align: center;
+  margin-top: -10px;
+  margin-bottom: 14px;
+}
+
+/* ─── GOALS PAGE ─── */
+.goals-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.goal-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  position: relative;
+  transition: border-color 0.2s;
+}
+
+.goal-card.completed {
+  border-color: rgba(34, 197, 94, 0.4);
+  background: rgba(34, 197, 94, 0.04);
+}
+
+.goal-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  gap: 10px;
+}
+
+.goal-card-name {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  line-height: 1.2;
+}
+
+.goal-card-badge {
+  padding: 3px 9px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.goal-card-badge.active {
+  background: var(--accent-dim);
+  color: var(--accent);
+}
+
+.goal-card-badge.done {
+  background: var(--income-dim);
+  color: var(--income);
+}
+
+.goal-progress-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+
+.goal-current { font-weight: 700; color: var(--text); }
+.goal-target   { color: var(--text-3); }
+.goal-pct      { font-weight: 700; color: var(--accent); }
+
+.goal-card.completed .goal-pct { color: var(--income); }
+
+.goal-bar-track {
+  height: 8px;
+  background: var(--surface-2);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+
+.goal-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+  transition: width 0.7s cubic-bezier(0.4,0,0.2,1);
+}
+
+.goal-card.completed .goal-bar-fill { background: var(--income); }
+
+.goal-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--text-3);
+  margin-bottom: 12px;
+}
+
+.goal-card-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-add-funds {
+  flex: 1;
+  padding: 9px;
+  border-radius: var(--radius-xs);
+  background: var(--accent-dim);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid rgba(129,140,248,0.25);
+}
+
+.btn-add-funds:hover { background: rgba(129,140,248,0.25); }
+
+.btn-delete-goal {
+  padding: 9px 12px;
+  border-radius: var(--radius-xs);
+  background: var(--expense-dim);
+  color: var(--expense);
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid rgba(239,68,68,0.2);
+}
+
+/* Confetti burst pe goal completat */
+.confetti-wrap {
+  font-size: 28px;
+  text-align: center;
+  margin-bottom: 6px;
+  animation: pop 0.4s ease;
+}
+
+@keyframes pop {
+  0%   { transform: scale(0.5); opacity: 0; }
+  60%  { transform: scale(1.2); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+.goals-section-title {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--text-3);
+  margin: 18px 0 10px;
+}
+
+/* Sugestie primul goal */
+.first-goal-suggest {
+  background: var(--accent-dim);
+  border: 1px dashed rgba(129,140,248,0.4);
+  border-radius: var(--radius);
+  padding: 16px;
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+.first-goal-suggest p {
+  font-size: 13px;
+  color: var(--text-2);
+  margin-bottom: 10px;
+  line-height: 1.5;
+}
+
+.first-goal-suggest strong {
+  color: var(--accent);
+}
+
+/* Add funds inline form */
+.add-funds-form {
+  margin-top: 10px;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+  animation: slideDown 0.2s ease;
+}
+
+
