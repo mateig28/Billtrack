@@ -9,9 +9,9 @@
     "build": "npm --prefix client run build && npm --prefix server run build",
     "start": "npm --prefix server run start",
     "seed": "npm --prefix server run seed",
-    "prisma:generate": "npm --prefix server run prisma:generate",
-    "prisma:push": "npm --prefix server run prisma:push",
-    "prisma:migrate": "npm --prefix server run prisma:migrate"
+    "prisma:generate": "prisma generate --schema ./prisma/schema.prisma",
+    "prisma:push": "prisma db push --schema ./prisma/schema.prisma",
+    "prisma:migrate": "prisma migrate dev --schema ./prisma/schema.prisma"
   },
   "devDependencies": {
     "concurrently": "^8.2.2",
