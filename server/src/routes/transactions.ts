@@ -16,8 +16,8 @@ router.post('/transactions', authenticate, requireAdmin, async (req: AuthRequest
       return;
     }
 
-    if (!['income', 'expense'].includes(type)) {
-      res.status(400).json({ error: 'type trebuie să fie "income" sau "expense"' });
+    if (!['income', 'expense', 'savings'].includes(type)) {
+      res.status(400).json({ error: 'type trebuie să fie "income", "expense" sau "savings"' });
       return;
     }
 
@@ -138,8 +138,8 @@ router.put('/transactions/:id', authenticate, requireAdmin, async (req: AuthRequ
     const { type, amount, currency, note, date, categoryId, subcategoryId } = req.body;
 
     // Validare câmpuri dacă sunt trimise
-    if (type && !['income', 'expense'].includes(type)) {
-      res.status(400).json({ error: 'type trebuie să fie "income" sau "expense"' });
+    if (type && !['income', 'expense', 'savings'].includes(type)) {
+      res.status(400).json({ error: 'type trebuie să fie "income", "expense" sau "savings"' });
       return;
     }
 

@@ -7,11 +7,10 @@ interface Props {
   onSuccess: () => void;
   editTransaction?: Transaction | null;
   onCancelEdit?: () => void;
-  // Props opționale pentru pre-completare (ex: "Adaugă fonduri" la un goal)
   presetCategoryId?: string;
   presetSubcategoryId?: string;
-  presetType?: 'expense' | 'income';
-  compact?: boolean; // mod compact fără titlu, pentru embed în alte pagini
+  presetType?: 'expense' | 'income' | 'savings';
+  compact?: boolean;
 }
 
 function todayString() {
@@ -29,7 +28,7 @@ export function TransactionForm({
 }: Props) {
   const { showToast } = useToast();
 
-  const [type, setType] = useState<'expense' | 'income'>(presetType ?? 'expense');
+  const [type, setType] = useState<'expense' | 'income' | 'savings'>(presetType ?? 'expense');
   const [amount, setAmount] = useState('');
   const [categoryId, setCategoryId] = useState(presetCategoryId ?? '');
   const [subcategoryId, setSubcategoryId] = useState(presetSubcategoryId ?? '');
@@ -74,6 +73,14 @@ export function TransactionForm({
     }
   }, [presetSubcategoryId, categories.length]);
 
+  // Când tipul devine "savings" și nu avem preset, auto-selectăm categoria "Economii"
+  useEffect(() => {
+    if (type === 'savings' && !lockedType && categories.length > 0) {
+      const econCat = categories.find((c) => c.name === 'Economii' && c.type === 'expense');
+      if (econCat) setCategoryId(econCat.id);
+    }
+  }, [type, categories, lockedType]);
+
   const resetForm = () => {
     setType(presetType ?? 'expense');
     setAmount('');
@@ -84,14 +91,16 @@ export function TransactionForm({
     setShowDetails(false);
   };
 
-  const filteredCategories = categories.filter((c) => c.type === type);
+  // Pentru savings folosim categoriile de tip expense (Economii)
+  const effectiveType = type === 'savings' ? 'expense' : type;
+  const filteredCategories = categories.filter((c) => c.type === effectiveType);
   const selectedCategory = categories.find((c) => c.id === categoryId);
   const subcategories = selectedCategory?.subcategories ?? [];
 
-  const handleTypeChange = (newType: 'expense' | 'income') => {
+  const handleTypeChange = (newType: 'expense' | 'income' | 'savings') => {
     if (lockedType) return;
     setType(newType);
-    setCategoryId('');
+    if (newType !== 'savings') setCategoryId('');
     setSubcategoryId('');
   };
 
@@ -145,13 +154,20 @@ export function TransactionForm({
     <div className="txn-form">
       {!compact && (
         <div className="txn-form-title">
-          {isEditing ? '✏️  Editează tranzacție' : '+ Tranzacție nouă'}
+          {isEditing ? 'Editează tranzacție' : 'Tranzacție nouă'}
         </div>
       )}
 
-      {/* Toggle tip — ascuns când tipul e blocat de preset */}
+      {/* Toggle tip — 3 opțiuni */}
       {!lockedType && (
         <div className="type-toggle">
+          <button
+            className={`type-btn ${type === 'income' ? 'active-income' : ''}`}
+            onClick={() => handleTypeChange('income')}
+            type="button"
+          >
+            ↑ Venit
+          </button>
           <button
             className={`type-btn ${type === 'expense' ? 'active-expense' : ''}`}
             onClick={() => handleTypeChange('expense')}
@@ -160,11 +176,11 @@ export function TransactionForm({
             ↓ Cheltuială
           </button>
           <button
-            className={`type-btn ${type === 'income' ? 'active-income' : ''}`}
-            onClick={() => handleTypeChange('income')}
+            className={`type-btn ${type === 'savings' ? 'active-savings' : ''}`}
+            onClick={() => handleTypeChange('savings')}
             type="button"
           >
-            ↑ Venit
+            → Economii
           </button>
         </div>
       )}
@@ -184,8 +200,8 @@ export function TransactionForm({
         <span className="amount-currency">RON</span>
       </div>
 
-      {/* Grilă categorii — ascunsă când categoria e blocată */}
-      {!lockedType && (
+      {/* Grilă categorii — ascunsă pentru savings (auto-selectat) și când e locked */}
+      {!lockedType && type !== 'savings' && (
         loadingCats ? (
           <div className="loading-state"><div className="spinner" /></div>
         ) : (
@@ -280,7 +296,9 @@ export function TransactionForm({
           ? 'Actualizează'
           : type === 'expense'
           ? '↓ Adaugă cheltuială'
-          : '↑ Adaugă venit'}
+          : type === 'income'
+          ? '↑ Adaugă venit'
+          : '→ Adaugă economie'}
       </button>
 
       {isEditing && onCancelEdit && (

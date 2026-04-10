@@ -39,6 +39,7 @@ router.get('/summary', authenticate, async (req: AuthRequest, res: Response) => 
 
     const totalIncome = totals.find((t) => t.type === 'income')?._sum.amount || 0;
     const totalExpenses = totals.find((t) => t.type === 'expense')?._sum.amount || 0;
+    const totalSavings = totals.find((t) => t.type === 'savings')?._sum.amount || 0;
 
     // Calculăm totaluri per categorie pentru cheltuieli
     const byCategory = await prisma.transaction.groupBy({
@@ -92,6 +93,7 @@ router.get('/summary', authenticate, async (req: AuthRequest, res: Response) => 
     res.status(200).json({
       totalIncome,
       totalExpenses,
+      totalSavings,
       balance: totalIncome - totalExpenses,
       byCategory: byCategoryResult,
     });
@@ -134,12 +136,14 @@ router.get('/trends', authenticate, async (req: AuthRequest, res: Response) => {
 
       const totalIncome = totals.find((t) => t.type === 'income')?._sum.amount || 0;
       const totalExpenses = totals.find((t) => t.type === 'expense')?._sum.amount || 0;
+      const totalSavings = totals.find((t) => t.type === 'savings')?._sum.amount || 0;
 
       results.push({
         month: m,
         year: y,
         totalIncome,
         totalExpenses,
+        totalSavings,
         balance: totalIncome - totalExpenses,
       });
     }

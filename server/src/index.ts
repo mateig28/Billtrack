@@ -9,6 +9,7 @@ import categoryRoutes from './routes/categories';
 import budgetRoutes from './routes/budgets';
 import goalRoutes from './routes/goals';
 import analyticsRoutes from './routes/analytics';
+import adminRoutes from './routes/admin';
 
 // Încearcă să citească .env din root (monorepo) sau din directorul curent
 dotenv.config({ path: path.resolve(process.cwd(), '../.env') });
@@ -29,6 +30,7 @@ app.use('/api/finance', categoryRoutes);
 app.use('/api/finance', budgetRoutes);
 app.use('/api/finance', goalRoutes);
 app.use('/api/finance', analyticsRoutes);
+app.use('/api/admin', adminRoutes);
 
 // În producție: servim fișierele statice ale clientului
 if (isProduction) {

@@ -24,7 +24,7 @@ export interface Category {
 
 export interface Transaction {
   id: string;
-  type: 'income' | 'expense';
+  type: 'income' | 'expense' | 'savings';
   amount: number;
   currency: string;
   note: string | null;
@@ -66,6 +66,7 @@ export interface SummaryCategory {
 export interface MonthlySummary {
   totalIncome: number;
   totalExpenses: number;
+  totalSavings: number;
   balance: number;
   byCategory: SummaryCategory[];
 }
@@ -91,6 +92,7 @@ export interface TrendPoint {
   year: number;
   totalIncome: number;
   totalExpenses: number;
+  totalSavings: number;
   balance: number;
 }
 
@@ -109,7 +111,7 @@ export interface SavingGoal {
 }
 
 export interface TransactionPayload {
-  type: 'income' | 'expense';
+  type: 'income' | 'expense' | 'savings';
   amount: number;
   categoryId: string;
   subcategoryId?: string;
