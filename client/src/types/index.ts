@@ -1,0 +1,64 @@
+export interface User {
+  id: string;
+  username: string;
+  role: string;
+}
+
+export interface Subcategory {
+  id: string;
+  name: string;
+  categoryId: string;
+  sortOrder: number;
+}
+
+export interface Category {
+  id: string;
+  name: string;
+  type: 'income' | 'expense';
+  icon: string | null;
+  color: string | null;
+  sortOrder: number;
+  isDefault: boolean;
+  subcategories: Subcategory[];
+}
+
+export interface Transaction {
+  id: string;
+  type: 'income' | 'expense';
+  amount: number;
+  currency: string;
+  note: string | null;
+  date: string;
+  categoryId: string;
+  category: {
+    id: string;
+    name: string;
+    icon: string | null;
+    color: string | null;
+  };
+  subcategoryId: string | null;
+  subcategory: { id: string; name: string } | null;
+  userId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PaginatedTransactions {
+  data: Transaction[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
+
+export interface TransactionPayload {
+  type: 'income' | 'expense';
+  amount: number;
+  categoryId: string;
+  subcategoryId?: string;
+  note?: string;
+  date?: string;
+  currency?: string;
+}
