@@ -53,6 +53,47 @@ export interface PaginatedTransactions {
   };
 }
 
+export interface SummaryCategory {
+  categoryId: string;
+  categoryName: string;
+  categoryIcon: string | null;
+  categoryColor: string | null;
+  total: number;
+  budgetAmount: number | null;
+  percentUsed: number | null;
+}
+
+export interface MonthlySummary {
+  totalIncome: number;
+  totalExpenses: number;
+  balance: number;
+  byCategory: SummaryCategory[];
+}
+
+export interface BudgetEntry {
+  id: string;
+  amount: number;
+  month: number;
+  year: number;
+  categoryId: string;
+  category: {
+    id: string;
+    name: string;
+    icon: string | null;
+    color: string | null;
+  };
+  spent: number;
+  remaining: number;
+}
+
+export interface TrendPoint {
+  month: number;
+  year: number;
+  totalIncome: number;
+  totalExpenses: number;
+  balance: number;
+}
+
 export interface TransactionPayload {
   type: 'income' | 'expense';
   amount: number;
