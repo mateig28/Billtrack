@@ -34,6 +34,7 @@ export function TransactionForm({
   const [subcategoryId, setSubcategoryId] = useState(presetSubcategoryId ?? '');
   const [note, setNote] = useState('');
   const [date, setDate] = useState(todayString());
+  const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card'>('card');
   const [showDetails, setShowDetails] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -41,7 +42,6 @@ export function TransactionForm({
   const [loadingCats, setLoadingCats] = useState(true);
 
   const isEditing = !!editTransaction;
-  // Când există preset de categorie, blocăm schimbarea tipului
   const lockedType = !!presetCategoryId;
 
   useEffect(() => {
@@ -52,7 +52,7 @@ export function TransactionForm({
       .finally(() => setLoadingCats(false));
   }, []);
 
-  // Pre-populare la editare tranzacție existentă
+  // Pre-populare la editare
   useEffect(() => {
     if (editTransaction) {
       setType(editTransaction.type);
@@ -61,25 +61,17 @@ export function TransactionForm({
       setSubcategoryId(editTransaction.subcategoryId || '');
       setNote(editTransaction.note || '');
       setDate(editTransaction.date.split('T')[0]);
+      setPaymentMethod(editTransaction.paymentMethod ?? 'card');
       setShowDetails(true);
     }
   }, [editTransaction]);
 
-  // Când categoriile sunt încărcate și avem preset, ne asigurăm că subcategoria e validă
   useEffect(() => {
     if (presetSubcategoryId && categories.length > 0) {
       setSubcategoryId(presetSubcategoryId);
       setShowDetails(true);
     }
   }, [presetSubcategoryId, categories.length]);
-
-  // Când tipul devine "savings" și nu avem preset, auto-selectăm categoria "Economii"
-  useEffect(() => {
-    if (type === 'savings' && !lockedType && categories.length > 0) {
-      const econCat = categories.find((c) => c.name === 'Economii' && c.type === 'expense');
-      if (econCat) setCategoryId(econCat.id);
-    }
-  }, [type, categories, lockedType]);
 
   const resetForm = () => {
     setType(presetType ?? 'expense');
@@ -88,10 +80,10 @@ export function TransactionForm({
     setSubcategoryId(presetSubcategoryId ?? '');
     setNote('');
     setDate(todayString());
+    setPaymentMethod('card');
     setShowDetails(false);
   };
 
-  // Pentru savings folosim categoriile de tip expense (Economii)
   const effectiveType = type === 'savings' ? 'expense' : type;
   const filteredCategories = categories.filter((c) => c.type === effectiveType);
   const selectedCategory = categories.find((c) => c.id === categoryId);
@@ -128,6 +120,7 @@ export function TransactionForm({
       ...(subcategoryId && { subcategoryId }),
       ...(note.trim() && { note: note.trim() }),
       date,
+      paymentMethod,
     };
 
     setIsSubmitting(true);
@@ -158,7 +151,7 @@ export function TransactionForm({
         </div>
       )}
 
-      {/* Toggle tip — 3 opțiuni */}
+      {/* Toggle tip */}
       {!lockedType && (
         <div className="type-toggle">
           <button
@@ -174,13 +167,6 @@ export function TransactionForm({
             type="button"
           >
             ↓ Cheltuială
-          </button>
-          <button
-            className={`type-btn ${type === 'savings' ? 'active-savings' : ''}`}
-            onClick={() => handleTypeChange('savings')}
-            type="button"
-          >
-            → Economii
           </button>
         </div>
       )}
@@ -200,8 +186,26 @@ export function TransactionForm({
         <span className="amount-currency">RON</span>
       </div>
 
-      {/* Grilă categorii — ascunsă pentru savings (auto-selectat) și când e locked */}
-      {!lockedType && type !== 'savings' && (
+      {/* Toggle cash/card */}
+      <div className="payment-toggle">
+        <button
+          className={`payment-btn ${paymentMethod === 'cash' ? 'active' : ''}`}
+          onClick={() => setPaymentMethod('cash')}
+          type="button"
+        >
+          💵 Cash
+        </button>
+        <button
+          className={`payment-btn ${paymentMethod === 'card' ? 'active' : ''}`}
+          onClick={() => setPaymentMethod('card')}
+          type="button"
+        >
+          💳 Card
+        </button>
+      </div>
+
+      {/* Grilă categorii */}
+      {!lockedType && (
         loadingCats ? (
           <div className="loading-state"><div className="spinner" /></div>
         ) : (
@@ -296,9 +300,7 @@ export function TransactionForm({
           ? 'Actualizează'
           : type === 'expense'
           ? '↓ Adaugă cheltuială'
-          : type === 'income'
-          ? '↑ Adaugă venit'
-          : '→ Adaugă economie'}
+          : '↑ Adaugă venit'}
       </button>
 
       {isEditing && onCancelEdit && (

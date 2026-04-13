@@ -9,6 +9,7 @@ export interface Subcategory {
   name: string;
   categoryId: string;
   sortOrder: number;
+  userId: string | null;
 }
 
 export interface Category {
@@ -39,12 +40,33 @@ export interface Transaction {
   subcategoryId: string | null;
   subcategory: { id: string; name: string } | null;
   userId: string;
+  paymentMethod: 'cash' | 'card' | null;
   createdAt: string;
   updatedAt: string;
 }
 
 export interface PaginatedTransactions {
   data: Transaction[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
+
+export interface SavingsDeposit {
+  id: string;
+  amount: number;
+  date: string;
+  paymentMethod: 'cash' | 'card';
+  note: string | null;
+  userId: string;
+  createdAt: string;
+}
+
+export interface PaginatedDeposits {
+  data: SavingsDeposit[];
   pagination: {
     page: number;
     limit: number;
@@ -71,20 +93,15 @@ export interface MonthlySummary {
   byCategory: SummaryCategory[];
 }
 
-export interface BudgetEntry {
-  id: string;
-  amount: number;
-  month: number;
-  year: number;
-  categoryId: string;
-  category: {
-    id: string;
-    name: string;
-    icon: string | null;
-    color: string | null;
-  };
-  spent: number;
-  remaining: number;
+export interface BalanceSummary {
+  totalIncome: number;
+  totalExpenses: number;
+  totalDeposits: number;
+  totalSavings: number;
+  completedGoalsAmount: number;
+  available: number;
+  cashBalance: number;
+  cardBalance: number;
 }
 
 export interface TrendPoint {
@@ -96,14 +113,22 @@ export interface TrendPoint {
   balance: number;
 }
 
+export interface DailyPoint {
+  day: number;
+  month: number;
+  year: number;
+  income: number;
+  expenses: number;
+  savings: number;
+}
+
 export interface SavingGoal {
   id: string;
   name: string;
   targetAmount: number;
-  deadline: string | null;
-  linkedSubcategoryId: string | null;
-  linkedSubcategory: { id: string; name: string } | null;
+  priority: number;
   isCompleted: boolean;
+  completedAt: string | null;
   userId: string;
   createdAt: string;
   currentAmount: number;
@@ -118,4 +143,21 @@ export interface TransactionPayload {
   note?: string;
   date?: string;
   currency?: string;
+  paymentMethod?: 'cash' | 'card';
+}
+
+export interface BudgetEntry {
+  id: string;
+  amount: number;
+  month: number;
+  year: number;
+  categoryId: string;
+  category: {
+    id: string;
+    name: string;
+    icon: string | null;
+    color: string | null;
+  };
+  spent: number;
+  remaining: number;
 }

@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom';
-import { LayoutDashboard, ArrowLeftRight, PieChart, Target, Settings, BarChart2 } from 'lucide-react';
+import { LayoutDashboard, ArrowLeftRight, PiggyBank, Settings, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { FAB } from './FAB';
 
@@ -25,25 +25,20 @@ export function Layout() {
           Tranzacții
         </NavLink>
 
-        <NavLink to="/budgets" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
-          <PieChart />
-          Bugete
+        <NavLink to="/savings" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
+          <PiggyBank />
+          Economii
         </NavLink>
 
-        <NavLink to="/goals" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
-          <Target />
-          Goals
-        </NavLink>
-
-        <NavLink to="/reports" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
-          <BarChart2 />
-          Rapoarte
-        </NavLink>
-
-        {isAdmin && (
+        {isAdmin ? (
           <NavLink to="/admin" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
-            <Settings />
+            <ShieldCheck />
             Admin
+          </NavLink>
+        ) : (
+          <NavLink to="/settings" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
+            <Settings />
+            Setări
           </NavLink>
         )}
       </nav>

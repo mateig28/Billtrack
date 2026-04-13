@@ -6,10 +6,9 @@ import { Layout } from './components/Layout';
 import { LoginPage } from './pages/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { TransactionsPage } from './pages/TransactionsPage';
-import { BudgetsPage } from './pages/BudgetsPage';
-import { GoalsPage } from './pages/GoalsPage';
+import { SavingsPage } from './pages/SavingsPage';
 import { AdminPage } from './pages/AdminPage';
-import { ReportsPage } from './pages/ReportsPage';
+import { SettingsPage } from './pages/SettingsPage';
 import type { ReactNode } from 'react';
 
 function AdminRoute({ children }: { children: ReactNode }) {
@@ -35,9 +34,8 @@ export default function App() {
             >
               <Route path="/" element={<DashboardPage />} />
               <Route path="/transactions" element={<TransactionsPage />} />
-              <Route path="/budgets" element={<BudgetsPage />} />
-              <Route path="/goals" element={<GoalsPage />} />
-              <Route path="/reports" element={<ReportsPage />} />
+              <Route path="/savings" element={<SavingsPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
               <Route
                 path="/admin"
                 element={

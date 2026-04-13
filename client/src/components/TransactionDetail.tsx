@@ -23,7 +23,7 @@ function typeLabel(t: string) {
   return '→ Economie';
 }
 
-export function TransactionDetail({ transaction: t, onClose, onEdit, onDelete, isAdmin }: Props) {
+export function TransactionDetail({ transaction: t, onClose, onEdit, onDelete }: Props) {
   return (
     <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal">
@@ -67,13 +67,22 @@ export function TransactionDetail({ transaction: t, onClose, onEdit, onDelete, i
               </div>
             )}
 
+            {t.paymentMethod && (
+              <div className="txn-detail-row">
+                <span className="txn-detail-key">Plată</span>
+                <span className="txn-detail-val">
+                  {t.paymentMethod === 'cash' ? '💵 Cash' : '💳 Card'}
+                </span>
+              </div>
+            )}
+
             <div className="txn-detail-row">
               <span className="txn-detail-key">Monedă</span>
               <span className="txn-detail-val">{t.currency}</span>
             </div>
           </div>
 
-          {isAdmin && (
+          {(onEdit || onDelete) && (
             <div className="modal-footer" style={{ marginTop: 8 }}>
               {onEdit && (
                 <button className="btn-ghost" onClick={onEdit} style={{ flex: 1 }}>

@@ -2,6 +2,7 @@ import { Router, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcrypt';
 import { authenticate, requireAdmin, AuthRequest } from '../middleware/auth';
+import { ensureUserSubcategories } from './categories';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -25,7 +26,7 @@ router.get('/users', async (_req: AuthRequest, res: Response) => {
   }
 });
 
-// POST /api/admin/users — creează un user nou
+// POST /api/admin/users — creează un user nou + copiază subcategoriile default
 router.post('/users', async (req: AuthRequest, res: Response) => {
   try {
     const { username, password, role } = req.body;
@@ -46,6 +47,10 @@ router.post('/users', async (req: AuthRequest, res: Response) => {
       data: { username, passwordHash, role: role || 'guest' },
       select: { id: true, username: true, role: true, createdAt: true },
     });
+
+    // Copiem subcategoriile template pentru noul user
+    await ensureUserSubcategories(user.id);
+
     res.status(201).json(user);
   } catch (err) {
     console.error('Eroare la crearea userului:', err);
@@ -97,10 +102,12 @@ router.delete('/users/:id', async (req: AuthRequest, res: Response) => {
       return;
     }
 
-    // Ștergem mai întâi datele asociate
+    // Ștergem datele asociate userului
     await prisma.transaction.deleteMany({ where: { userId: id } });
+    await prisma.savingsDeposit.deleteMany({ where: { userId: id } });
     await prisma.monthlyBudget.deleteMany({ where: { userId: id } });
     await prisma.savingGoal.deleteMany({ where: { userId: id } });
+    await prisma.subcategory.deleteMany({ where: { userId: id } });
     await prisma.user.delete({ where: { id } });
 
     res.status(200).json({ message: 'User șters cu succes' });
@@ -125,33 +132,6 @@ router.delete('/data/transactions', async (req: AuthRequest, res: Response) => {
     res.status(200).json({ message: `${result.count} tranzacții șterse` });
   } catch (err) {
     console.error('Eroare la ștergerea tranzacțiilor:', err);
-    res.status(500).json({ error: 'Eroare internă de server' });
-  }
-});
-
-// DELETE /api/admin/data/transactions/month — șterge tranzacțiile dintr-o lună
-router.delete('/data/transactions/month', async (req: AuthRequest, res: Response) => {
-  try {
-    const { confirm, month, year } = req.body;
-    if (confirm !== 'CONFIRM') {
-      res.status(400).json({ error: 'Scrie "CONFIRM" pentru a executa această acțiune' });
-      return;
-    }
-
-    const m = parseInt(month, 10);
-    const y = parseInt(year, 10);
-    const startDate = new Date(y, m - 1, 1);
-    const endDate = new Date(y, m, 1);
-
-    const result = await prisma.transaction.deleteMany({
-      where: {
-        userId: req.user!.userId,
-        date: { gte: startDate, lt: endDate },
-      },
-    });
-    res.status(200).json({ message: `${result.count} tranzacții șterse din luna ${m}/${y}` });
-  } catch (err) {
-    console.error('Eroare la ștergerea tranzacțiilor lunii:', err);
     res.status(500).json({ error: 'Eroare internă de server' });
   }
 });

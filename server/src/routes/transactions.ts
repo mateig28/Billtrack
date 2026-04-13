@@ -1,16 +1,15 @@
 import { Router, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
-import { authenticate, requireAdmin, AuthRequest } from '../middleware/auth';
+import { authenticate, AuthRequest } from '../middleware/auth';
 
 const router = Router();
 const prisma = new PrismaClient();
 
-// POST /api/finance/transactions — creează o tranzacție nouă (doar admin)
-router.post('/transactions', authenticate, requireAdmin, async (req: AuthRequest, res: Response) => {
+// POST /api/finance/transactions — creează o tranzacție nouă (orice user autentificat)
+router.post('/transactions', authenticate, async (req: AuthRequest, res: Response) => {
   try {
-    const { type, amount, currency, note, date, categoryId, subcategoryId } = req.body;
+    const { type, amount, currency, note, date, categoryId, subcategoryId, paymentMethod } = req.body;
 
-    // Validare câmpuri obligatorii
     if (!type || amount === undefined || !categoryId) {
       res.status(400).json({ error: 'type, amount și categoryId sunt obligatorii' });
       return;
@@ -26,7 +25,11 @@ router.post('/transactions', authenticate, requireAdmin, async (req: AuthRequest
       return;
     }
 
-    // Verifică că categoria există
+    if (paymentMethod && !['cash', 'card'].includes(paymentMethod)) {
+      res.status(400).json({ error: 'paymentMethod trebuie să fie "cash" sau "card"' });
+      return;
+    }
+
     const category = await prisma.category.findUnique({ where: { id: categoryId } });
     if (!category) {
       res.status(400).json({ error: 'Categoria specificată nu există' });
@@ -43,6 +46,7 @@ router.post('/transactions', authenticate, requireAdmin, async (req: AuthRequest
         categoryId,
         subcategoryId: subcategoryId || null,
         userId: req.user!.userId,
+        paymentMethod: paymentMethod || null,
       },
       include: {
         category: true,
@@ -73,7 +77,6 @@ router.get('/transactions', authenticate, async (req: AuthRequest, res: Response
     const limitNum = parseInt(limit as string, 10) || 20;
     const skip = (pageNum - 1) * limitNum;
 
-    // Construim filtrul dinamic
     const where: Record<string, unknown> = {
       userId: req.user!.userId,
     };
@@ -81,7 +84,6 @@ router.get('/transactions', authenticate, async (req: AuthRequest, res: Response
     if (type) where.type = type;
     if (categoryId) where.categoryId = categoryId;
 
-    // Filtru pe lună/an — construim interval de date
     if (month && year) {
       const m = parseInt(month as string, 10);
       const y = parseInt(year as string, 10);
@@ -119,12 +121,11 @@ router.get('/transactions', authenticate, async (req: AuthRequest, res: Response
   }
 });
 
-// PUT /api/finance/transactions/:id — editează o tranzacție (doar admin, cu verificare ownership)
-router.put('/transactions/:id', authenticate, requireAdmin, async (req: AuthRequest, res: Response) => {
+// PUT /api/finance/transactions/:id — editează propria tranzacție
+router.put('/transactions/:id', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
 
-    // Verifică că tranzacția există și aparține userului curent
     const existing = await prisma.transaction.findUnique({ where: { id } });
     if (!existing) {
       res.status(404).json({ error: 'Tranzacția nu a fost găsită' });
@@ -135,9 +136,8 @@ router.put('/transactions/:id', authenticate, requireAdmin, async (req: AuthRequ
       return;
     }
 
-    const { type, amount, currency, note, date, categoryId, subcategoryId } = req.body;
+    const { type, amount, currency, note, date, categoryId, subcategoryId, paymentMethod } = req.body;
 
-    // Validare câmpuri dacă sunt trimise
     if (type && !['income', 'expense', 'savings'].includes(type)) {
       res.status(400).json({ error: 'type trebuie să fie "income", "expense" sau "savings"' });
       return;
@@ -145,6 +145,11 @@ router.put('/transactions/:id', authenticate, requireAdmin, async (req: AuthRequ
 
     if (amount !== undefined && (typeof amount !== 'number' || amount <= 0)) {
       res.status(400).json({ error: 'amount trebuie să fie un număr pozitiv' });
+      return;
+    }
+
+    if (paymentMethod && !['cash', 'card'].includes(paymentMethod)) {
+      res.status(400).json({ error: 'paymentMethod trebuie să fie "cash" sau "card"' });
       return;
     }
 
@@ -166,6 +171,7 @@ router.put('/transactions/:id', authenticate, requireAdmin, async (req: AuthRequ
         ...(date && { date: new Date(date) }),
         ...(categoryId && { categoryId }),
         ...(subcategoryId !== undefined && { subcategoryId: subcategoryId || null }),
+        ...(paymentMethod !== undefined && { paymentMethod: paymentMethod || null }),
       },
       include: { category: true, subcategory: true },
     });
@@ -177,12 +183,11 @@ router.put('/transactions/:id', authenticate, requireAdmin, async (req: AuthRequ
   }
 });
 
-// DELETE /api/finance/transactions/:id — șterge o tranzacție (doar admin, cu verificare ownership)
-router.delete('/transactions/:id', authenticate, requireAdmin, async (req: AuthRequest, res: Response) => {
+// DELETE /api/finance/transactions/:id — șterge propria tranzacție
+router.delete('/transactions/:id', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
 
-    // Verifică că tranzacția există și aparține userului curent
     const existing = await prisma.transaction.findUnique({ where: { id } });
     if (!existing) {
       res.status(404).json({ error: 'Tranzacția nu a fost găsită' });

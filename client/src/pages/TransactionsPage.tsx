@@ -1,11 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import api from '../lib/api';
-import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { TransactionDetail } from '../components/TransactionDetail';
-import type { Transaction, PaginatedTransactions, MonthlySummary } from '../types';
+import { TransactionForm } from '../components/TransactionForm';
+import type { Transaction, PaginatedTransactions, BalanceSummary } from '../types';
 
-// Generează lista de luni/ani pentru selector (ultimele 24 luni + luna curentă)
 function getMonthOptions() {
   const options: { label: string; month: number; year: number }[] = [];
   const now = new Date();
@@ -28,36 +27,48 @@ function fmt(n: number) {
   return n.toLocaleString('ro-RO', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 }
 
-// Formatează data în format scurt: "10 Apr"
 function formatDate(dateStr: string) {
   return new Date(dateStr).toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' });
 }
 
-type TypeFilter = 'all' | 'expense' | 'income' | 'savings';
+type TypeFilter = 'all' | 'expense' | 'income';
 
 const LIMIT = 20;
 
 export function TransactionsPage() {
-  const { isAdmin } = useAuth();
   const { showToast } = useToast();
 
   const monthOptions = getMonthOptions();
-  const [selectedMonthIdx, setSelectedMonthIdx] = useState(0); // prima opțiune = luna curentă
+  const [selectedMonthIdx, setSelectedMonthIdx] = useState(0);
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
   const [page, setPage] = useState(1);
+  const [showForm, setShowForm] = useState(false);
 
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [summary, setSummary] = useState<MonthlySummary | null>(null);
+  const [balance, setBalance] = useState<BalanceSummary | null>(null);
+  const [balanceLoading, setBalanceLoading] = useState(true);
 
-  // Tranzacția deschisă în modalul de detalii
   const [detailTxn, setDetailTxn] = useState<Transaction | null>(null);
-  // Tranzacția în curs de confirmare ștergere
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [editTxn, setEditTxn] = useState<Transaction | null>(null);
 
   const { month, year } = monthOptions[selectedMonthIdx];
+
+  // Fetch sold total (all-time)
+  const fetchBalance = useCallback(async () => {
+    setBalanceLoading(true);
+    try {
+      const res = await api.get<BalanceSummary>('/finance/balance');
+      setBalance(res.data);
+    } catch {
+      // ignorăm silențios
+    } finally {
+      setBalanceLoading(false);
+    }
+  }, []);
 
   const fetchTransactions = useCallback(
     async (resetList = true) => {
@@ -78,14 +89,10 @@ export function TransactionsPage() {
         };
         if (typeFilter !== 'all') params.type = typeFilter;
 
-        const [txnRes, summaryRes] = await Promise.all([
-          api.get<PaginatedTransactions>('/finance/transactions', { params }),
-          resetList ? api.get<MonthlySummary>(`/finance/summary?month=${month}&year=${year}`) : null,
-        ]);
+        const txnRes = await api.get<PaginatedTransactions>('/finance/transactions', { params });
 
         if (resetList) {
           setTransactions(txnRes.data.data);
-          if (summaryRes) setSummary(summaryRes.data);
         } else {
           setTransactions((prev) => [...prev, ...txnRes.data.data]);
           setPage(currentPage);
@@ -101,12 +108,14 @@ export function TransactionsPage() {
     [month, year, typeFilter, page, showToast]
   );
 
-  // Re-fetch când se schimbă filtrele
+  useEffect(() => {
+    fetchBalance();
+  }, []);
+
   useEffect(() => {
     fetchTransactions(true);
   }, [month, year, typeFilter]);
 
-  // Șterge tranzacția după confirmare
   const handleDelete = async (id: string) => {
     try {
       await api.delete(`/finance/transactions/${id}`);
@@ -114,98 +123,98 @@ export function TransactionsPage() {
       setConfirmDeleteId(null);
       setDetailTxn(null);
       fetchTransactions(true);
+      fetchBalance();
     } catch {
       showToast('Eroare la ștergere', 'error');
     }
   };
 
-  const handleMonthChange = (e: { target: { value: string } }) => {
-    setSelectedMonthIdx(Number(e.target.value));
-    setDetailTxn(null);
-    setConfirmDeleteId(null);
+  const handleSuccess = () => {
+    setShowForm(false);
+    setEditTxn(null);
+    fetchTransactions(true);
+    fetchBalance();
   };
-
-  const handleTypeFilter = (f: TypeFilter) => {
-    setTypeFilter(f);
-    setDetailTxn(null);
-    setConfirmDeleteId(null);
-  };
-
-  // Calcule pentru bara de balanță
-  const totalIncome = summary?.totalIncome ?? 0;
-  const totalExpenses = summary?.totalExpenses ?? 0;
-  const totalSavings = summary?.totalSavings ?? 0;
-  const total = totalIncome;
-  const expPct = total > 0 ? Math.min(100, (totalExpenses / total) * 100) : 0;
-  const savPct = total > 0 ? Math.min(100 - expPct, (totalSavings / total) * 100) : 0;
-  const balance = totalIncome - totalExpenses;
 
   return (
     <div className="container">
       <div className="page-header">
         <h1 className="page-title">Tranzacții</h1>
+        <button
+          className="btn-ghost"
+          onClick={() => { setShowForm((v) => !v); setEditTxn(null); }}
+          style={{ fontSize: 13 }}
+        >
+          {showForm ? '✕ Închide' : '+ Nou'}
+        </button>
       </div>
 
-      {/* Card balanță */}
-      {!isLoading && summary && (
+      {/* Card sold total */}
+      {!balanceLoading && balance && (
         <div className="balance-card">
           <div className="balance-card-row">
             <div className="balance-col">
               <span className="balance-col-label">Disponibil</span>
-              <span className={`balance-col-amount ${balance >= 0 ? 'income' : 'expense'}`}>
-                {fmt(balance)} RON
+              <span className={`balance-col-amount ${balance.available >= 0 ? 'income' : 'expense'}`}>
+                {fmt(balance.available)} RON
               </span>
             </div>
             <div className="balance-col">
               <span className="balance-col-label">Economii</span>
-              <span className="balance-col-amount savings">{fmt(totalSavings)} RON</span>
+              <span className="balance-col-amount savings">{fmt(balance.totalSavings)} RON</span>
             </div>
             <div className="balance-col">
-              <span className="balance-col-label">Venit total</span>
-              <span className="balance-col-amount neutral">{fmt(totalIncome)} RON</span>
+              <span className="balance-col-label">Venituri totale</span>
+              <span className="balance-col-amount neutral">{fmt(balance.totalIncome)} RON</span>
             </div>
           </div>
-          <div className="balance-bar-wrap">
-            <div
-              className="balance-bar-seg"
-              style={{ width: `${expPct}%`, background: 'var(--expense)' }}
-            />
-            <div
-              className="balance-bar-seg"
-              style={{ width: `${savPct}%`, background: 'var(--savings)' }}
-            />
+          {/* Breakdown cash/card */}
+          <div className="balance-breakdown">
+            <span className="breakdown-item">
+              💵 Cash: <strong>{fmt(balance.cashBalance)} RON</strong>
+            </span>
+            <span className="breakdown-item">
+              💳 Card: <strong>{fmt(balance.cardBalance)} RON</strong>
+            </span>
           </div>
+        </div>
+      )}
+
+      {/* Form adăugare */}
+      {(showForm || editTxn) && (
+        <div style={{ marginBottom: 16 }}>
+          <TransactionForm
+            onSuccess={handleSuccess}
+            editTransaction={editTxn}
+            onCancelEdit={() => { setEditTxn(null); setShowForm(false); }}
+          />
         </div>
       )}
 
       {/* Bara de filtre */}
       <div className="filter-bar">
-        <select value={selectedMonthIdx} onChange={handleMonthChange}>
+        <select value={selectedMonthIdx} onChange={(e) => setSelectedMonthIdx(Number(e.target.value))}>
           {monthOptions.map((opt, idx) => (
-            <option key={idx} value={idx}>
-              {opt.label}
-            </option>
+            <option key={idx} value={idx}>{opt.label}</option>
           ))}
         </select>
 
         <div className="type-filter">
-          {(['all', 'income', 'expense', 'savings'] as TypeFilter[]).map((f) => (
+          {(['all', 'income', 'expense'] as TypeFilter[]).map((f) => (
             <button
               key={f}
               className={`type-filter-btn ${typeFilter === f ? 'active' : ''}`}
-              onClick={() => handleTypeFilter(f)}
+              onClick={() => setTypeFilter(f)}
             >
-              {f === 'all' ? 'Toate' : f === 'income' ? '↑' : f === 'expense' ? '↓' : '→'}
+              {f === 'all' ? 'Toate' : f === 'income' ? '↑ Venituri' : '↓ Cheltuieli'}
             </button>
           ))}
         </div>
       </div>
 
-      {/* Lista de tranzacții */}
+      {/* Lista */}
       {isLoading ? (
-        <div className="loading-state">
-          <div className="spinner" />
-        </div>
+        <div className="loading-state"><div className="spinner" /></div>
       ) : transactions.length === 0 ? (
         <div className="empty-state">
           <div className="empty-state-icon">🗒️</div>
@@ -220,7 +229,7 @@ export function TransactionsPage() {
               <div key={txn.id} className="txn-item">
                 <div className="txn-main" onClick={() => setDetailTxn(txn)}>
                   <div className="txn-icon">
-                    {txn.category.icon || (txn.type === 'income' ? '💰' : txn.type === 'savings' ? '🏦' : '💸')}
+                    {txn.category.icon || (txn.type === 'income' ? '💰' : '💸')}
                   </div>
 
                   <div className="txn-info">
@@ -230,6 +239,11 @@ export function TransactionsPage() {
                         {txn.subcategory?.name}
                         {txn.subcategory && txn.note ? ' · ' : ''}
                         {txn.note}
+                      </div>
+                    )}
+                    {txn.paymentMethod && (
+                      <div className="txn-payment-badge">
+                        {txn.paymentMethod === 'cash' ? '💵 Cash' : '💳 Card'}
                       </div>
                     )}
                   </div>
@@ -242,16 +256,12 @@ export function TransactionsPage() {
                   </div>
                 </div>
 
-                {isAdmin && isConfirming && (
+                {isConfirming && (
                   <div className="txn-actions">
                     <div className="confirm-row">
                       <span>Ești sigur?</span>
-                      <button className="btn-danger" onClick={() => handleDelete(txn.id)}>
-                        Șterge
-                      </button>
-                      <button className="btn-ghost" onClick={() => setConfirmDeleteId(null)}>
-                        Nu
-                      </button>
+                      <button className="btn-danger" onClick={() => handleDelete(txn.id)}>Șterge</button>
+                      <button className="btn-ghost" onClick={() => setConfirmDeleteId(null)}>Nu</button>
                     </div>
                   </div>
                 )}
@@ -271,15 +281,20 @@ export function TransactionsPage() {
         </div>
       )}
 
-      {/* Modal detalii tranzacție */}
+      {/* Modal detalii */}
       {detailTxn && (
         <TransactionDetail
           transaction={detailTxn}
           onClose={() => { setDetailTxn(null); setConfirmDeleteId(null); }}
-          isAdmin={isAdmin}
+          isAdmin={true}
           onDelete={() => {
             setConfirmDeleteId(detailTxn.id);
             setDetailTxn(null);
+          }}
+          onEdit={() => {
+            setEditTxn(detailTxn);
+            setDetailTxn(null);
+            setShowForm(true);
           }}
         />
       )}

@@ -1753,3 +1753,244 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .tag.income  { background: var(--income-dim);  color: var(--income); }
 .tag.expense { background: var(--expense-dim); color: var(--expense); }
 .tag.savings { background: var(--savings-dim); color: var(--savings); }
+
+/* ── Payment method toggle (cash/card) ── */
+.payment-toggle {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.payment-btn {
+  flex: 1;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.payment-btn.active {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+  color: var(--text);
+}
+
+/* ── Badge metodă plată pe tranzacții ── */
+.txn-payment-badge {
+  font-size: 11px;
+  color: var(--text-3);
+  margin-top: 2px;
+}
+
+/* ── Balance breakdown cash/card ── */
+.balance-breakdown {
+  display: flex;
+  gap: 16px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.breakdown-item {
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.breakdown-item strong {
+  color: var(--text);
+}
+
+/* ── Goal card redesign ── */
+.goal-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 10px;
+}
+
+.goal-card.ready {
+  border-color: var(--income);
+  background: linear-gradient(135deg, var(--surface-2), var(--income-dim));
+}
+
+.goal-card.completed {
+  opacity: 0.6;
+}
+
+.goal-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.goal-card-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.goal-priority-badge {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--accent-dim);
+  border-radius: 4px;
+  padding: 2px 6px;
+}
+
+.goal-card-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.goal-card-actions-row {
+  display: flex;
+  gap: 4px;
+}
+
+.goal-card-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 12px;
+}
+
+.goal-card-badge.done {
+  background: var(--income-dim);
+  color: var(--income);
+}
+
+.goal-card-badge.active {
+  background: var(--accent-dim);
+  color: var(--accent);
+}
+
+.goal-progress-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+
+.goal-current { font-weight: 700; color: var(--text); }
+.goal-pct     { font-weight: 700; color: var(--savings); font-size: 12px; }
+.goal-target  { color: var(--text-3); }
+
+.goal-bar-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.goal-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--savings);
+  transition: width 0.5s ease;
+}
+
+.goal-bar-fill.ready {
+  background: var(--income);
+}
+
+/* ── Settings page ── */
+.settings-cat-section {
+  margin-bottom: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.settings-cat-header {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 16px;
+  background: transparent;
+  border: none;
+  color: var(--text);
+  cursor: pointer;
+  font-size: 14px;
+  text-align: left;
+  transition: background 0.1s;
+}
+
+.settings-cat-header:hover {
+  background: var(--surface-3);
+}
+
+.settings-cat-type {
+  color: var(--text-3);
+  font-weight: 400;
+}
+
+.settings-subs-list {
+  padding: 0 16px 12px;
+  border-top: 1px solid var(--border);
+}
+
+.settings-sub-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  gap: 8px;
+}
+
+.settings-sub-item:last-child {
+  border-bottom: none;
+}
+
+.settings-sub-name {
+  font-size: 13px;
+  color: var(--text-2);
+  flex: 1;
+}
+
+.settings-sub-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.settings-sub-edit-row,
+.settings-sub-add-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 0;
+  width: 100%;
+}
+
+.settings-sub-edit-row input,
+.settings-sub-add-row input {
+  flex: 1;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+/* ── Balance col neutral ── */
+.balance-col-amount.neutral {
+  color: var(--text);
+}
+
+/* ── Summary card extra ── */
+.summary-card.full-width {
+  grid-column: 1 / -1;
+}
+
+.summary-card-amount.balance.negative {
+  color: var(--expense);
+}

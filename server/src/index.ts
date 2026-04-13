@@ -8,6 +8,7 @@ import transactionRoutes from './routes/transactions';
 import categoryRoutes from './routes/categories';
 import budgetRoutes from './routes/budgets';
 import goalRoutes from './routes/goals';
+import savingsRoutes from './routes/savings';
 import analyticsRoutes from './routes/analytics';
 import adminRoutes from './routes/admin';
 
@@ -29,6 +30,7 @@ app.use('/api/finance', transactionRoutes);
 app.use('/api/finance', categoryRoutes);
 app.use('/api/finance', budgetRoutes);
 app.use('/api/finance', goalRoutes);
+app.use('/api/finance', savingsRoutes);
 app.use('/api/finance', analyticsRoutes);
 app.use('/api/admin', adminRoutes);
 
