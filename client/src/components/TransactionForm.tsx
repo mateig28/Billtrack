@@ -35,6 +35,7 @@ export function TransactionForm({
   const [note, setNote] = useState('');
   const [date, setDate] = useState(todayString());
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card'>('card');
+  const [isPending, setIsPending] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -62,6 +63,7 @@ export function TransactionForm({
       setNote(editTransaction.note || '');
       setDate(editTransaction.date.split('T')[0]);
       setPaymentMethod(editTransaction.paymentMethod ?? 'card');
+      setIsPending(editTransaction.isPending ?? false);
       setShowDetails(true);
     }
   }, [editTransaction]);
@@ -81,6 +83,7 @@ export function TransactionForm({
     setNote('');
     setDate(todayString());
     setPaymentMethod('card');
+    setIsPending(false);
     setShowDetails(false);
   };
 
@@ -121,6 +124,7 @@ export function TransactionForm({
       ...(note.trim() && { note: note.trim() }),
       date,
       paymentMethod,
+      isPending,
     };
 
     setIsSubmitting(true);
@@ -203,6 +207,15 @@ export function TransactionForm({
           💳 Card
         </button>
       </div>
+
+      {/* Toggle tranzacție planificată */}
+      <button
+        className={`pending-toggle ${isPending ? 'active' : ''}`}
+        onClick={() => setIsPending((v) => !v)}
+        type="button"
+      >
+        {isPending ? '📅 Planificată (viitoare)' : '📅 Marchează ca planificată'}
+      </button>
 
       {/* Grilă categorii */}
       {!lockedType && (
@@ -289,7 +302,7 @@ export function TransactionForm({
       )}
 
       <button
-        className={`btn-submit ${type}`}
+        className={`btn-submit ${isPending ? 'pending' : type}`}
         onClick={handleSubmit}
         disabled={isSubmitting}
         type="button"
@@ -298,6 +311,8 @@ export function TransactionForm({
           ? 'Se salvează...'
           : isEditing
           ? 'Actualizează'
+          : isPending
+          ? '📅 Adaugă planificată'
           : type === 'expense'
           ? '↓ Adaugă cheltuială'
           : '↑ Adaugă venit'}

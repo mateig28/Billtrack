@@ -13,14 +13,14 @@ router.get('/balance', authenticate, async (req: AuthRequest, res: Response) => 
     const userId = req.user!.userId;
 
     const [incomeTotals, expenseTotals, depositsResult, completedGoals] = await Promise.all([
-      // Total venituri (toate timpurile)
+      // Total venituri (toate timpurile, fără pending)
       prisma.transaction.aggregate({
-        where: { userId, type: 'income' },
+        where: { userId, type: 'income', isPending: false },
         _sum: { amount: true },
       }),
-      // Total cheltuieli (toate timpurile, inclusiv goal-uri completate)
+      // Total cheltuieli (toate timpurile, fără pending)
       prisma.transaction.aggregate({
-        where: { userId, type: 'expense' },
+        where: { userId, type: 'expense', isPending: false },
         _sum: { amount: true },
       }),
       // Total depozite economii
@@ -47,22 +47,22 @@ router.get('/balance', authenticate, async (req: AuthRequest, res: Response) => 
     const available = totalIncome - totalDeposits - totalExpenses;
 
     // Breakdown cash/card
-    const [cashIncome, cardIncome, cashExpenses, cardExpenses, cashDeposits, cardDeposits] =
+    const [cashIncome, cardIncome, cashExpenses, cardExpenses, cashDeposits, cardDeposits, pendingExpensesResult, pendingIncomesResult] =
       await Promise.all([
         prisma.transaction.aggregate({
-          where: { userId, type: 'income', paymentMethod: 'cash' },
+          where: { userId, type: 'income', paymentMethod: 'cash', isPending: false },
           _sum: { amount: true },
         }),
         prisma.transaction.aggregate({
-          where: { userId, type: 'income', paymentMethod: 'card' },
+          where: { userId, type: 'income', paymentMethod: 'card', isPending: false },
           _sum: { amount: true },
         }),
         prisma.transaction.aggregate({
-          where: { userId, type: 'expense', paymentMethod: 'cash' },
+          where: { userId, type: 'expense', paymentMethod: 'cash', isPending: false },
           _sum: { amount: true },
         }),
         prisma.transaction.aggregate({
-          where: { userId, type: 'expense', paymentMethod: 'card' },
+          where: { userId, type: 'expense', paymentMethod: 'card', isPending: false },
           _sum: { amount: true },
         }),
         prisma.savingsDeposit.aggregate({
@@ -71,6 +71,15 @@ router.get('/balance', authenticate, async (req: AuthRequest, res: Response) => 
         }),
         prisma.savingsDeposit.aggregate({
           where: { userId, paymentMethod: 'card' },
+          _sum: { amount: true },
+        }),
+        // Totaluri tranzacții planificate (pending)
+        prisma.transaction.aggregate({
+          where: { userId, type: 'expense', isPending: true },
+          _sum: { amount: true },
+        }),
+        prisma.transaction.aggregate({
+          where: { userId, type: 'income', isPending: true },
           _sum: { amount: true },
         }),
       ]);
@@ -94,6 +103,8 @@ router.get('/balance', authenticate, async (req: AuthRequest, res: Response) => 
       available,
       cashBalance,
       cardBalance,
+      pendingExpenses: pendingExpensesResult._sum.amount ?? 0,
+      pendingIncomes: pendingIncomesResult._sum.amount ?? 0,
     });
   } catch (err) {
     console.error('Eroare la calcularea soldului:', err);
@@ -126,7 +137,7 @@ router.get('/summary', authenticate, async (req: AuthRequest, res: Response) => 
     const [totals, depositsResult] = await Promise.all([
       prisma.transaction.groupBy({
         by: ['type'],
-        where: { userId, date: { gte: startDate, lt: endDate } },
+        where: { userId, date: { gte: startDate, lt: endDate }, isPending: false },
         _sum: { amount: true },
       }),
       prisma.savingsDeposit.aggregate({
@@ -142,7 +153,7 @@ router.get('/summary', authenticate, async (req: AuthRequest, res: Response) => 
     // Cheltuieli pe categorii (pentru grafic donut)
     const byCategory = await prisma.transaction.groupBy({
       by: ['categoryId'],
-      where: { userId, type: 'expense', date: { gte: startDate, lt: endDate } },
+      where: { userId, type: 'expense', date: { gte: startDate, lt: endDate }, isPending: false },
       _sum: { amount: true },
     });
 
@@ -200,7 +211,7 @@ router.get('/trends', authenticate, async (req: AuthRequest, res: Response) => {
       const [totals, depositsResult] = await Promise.all([
         prisma.transaction.groupBy({
           by: ['type'],
-          where: { userId, date: { gte: startDate, lt: endDate } },
+          where: { userId, date: { gte: startDate, lt: endDate }, isPending: false },
           _sum: { amount: true },
         }),
         prisma.savingsDeposit.aggregate({
@@ -247,7 +258,7 @@ router.get('/daily', authenticate, async (req: AuthRequest, res: Response) => {
 
     const [transactions, deposits] = await Promise.all([
       prisma.transaction.findMany({
-        where: { userId, date: { gte: startDate, lt: endDate } },
+        where: { userId, date: { gte: startDate, lt: endDate }, isPending: false },
         orderBy: { date: 'asc' },
       }),
       prisma.savingsDeposit.findMany({

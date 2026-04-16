@@ -63,6 +63,8 @@ model Transaction {
   user          User         @relation(fields: [userId], references: [id])
   // "cash" | "card" | null (pentru tranzacții vechi)
   paymentMethod String?
+  // true = tranzacție planificată (viitoare), nu afectează soldul până la marcare ca done
+  isPending     Boolean      @default(false)
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
 }

@@ -18,6 +18,20 @@ function getMonthOptions() {
   return options;
 }
 
+// Opțiuni luni pentru tab-ul viitoare (luna curentă + 12 luni înainte)
+function getFutureMonthOptions() {
+  const options: { label: string; month: number; year: number }[] = [];
+  const now = new Date();
+  for (let i = 0; i < 13; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
+    const month = d.getMonth() + 1;
+    const year = d.getFullYear();
+    const label = d.toLocaleDateString('ro-RO', { month: 'long', year: 'numeric' });
+    options.push({ label: label.charAt(0).toUpperCase() + label.slice(1), month, year });
+  }
+  return options;
+}
+
 function formatAmount(amount: number, type: 'income' | 'expense' | 'savings') {
   const sign = type === 'income' ? '+' : type === 'expense' ? '-' : '→';
   return `${sign}${amount.toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} RON`;
@@ -32,14 +46,19 @@ function formatDate(dateStr: string) {
 }
 
 type TypeFilter = 'all' | 'expense' | 'income';
+type ActiveTab = 'past' | 'future';
 
 const LIMIT = 20;
 
 export function TransactionsPage() {
   const { showToast } = useToast();
 
-  const monthOptions = getMonthOptions();
-  const [selectedMonthIdx, setSelectedMonthIdx] = useState(0);
+  const pastMonthOptions = getMonthOptions();
+  const futureMonthOptions = getFutureMonthOptions();
+
+  const [activeTab, setActiveTab] = useState<ActiveTab>('past');
+  const [pastMonthIdx, setPastMonthIdx] = useState(0);
+  const [futureMonthIdx, setFutureMonthIdx] = useState(0);
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
   const [page, setPage] = useState(1);
   const [showForm, setShowForm] = useState(false);
@@ -54,10 +73,12 @@ export function TransactionsPage() {
   const [detailTxn, setDetailTxn] = useState<Transaction | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [editTxn, setEditTxn] = useState<Transaction | null>(null);
+  const [completingId, setCompletingId] = useState<string | null>(null);
 
-  const { month, year } = monthOptions[selectedMonthIdx];
+  const currentMonthOptions = activeTab === 'past' ? pastMonthOptions : futureMonthOptions;
+  const currentMonthIdx = activeTab === 'past' ? pastMonthIdx : futureMonthIdx;
+  const { month, year } = currentMonthOptions[currentMonthIdx];
 
-  // Fetch sold total (all-time)
   const fetchBalance = useCallback(async () => {
     setBalanceLoading(true);
     try {
@@ -81,11 +102,12 @@ export function TransactionsPage() {
 
       try {
         const currentPage = resetList ? 1 : page + 1;
-        const params: Record<string, string | number> = {
+        const params: Record<string, string | number | boolean> = {
           month,
           year,
           page: currentPage,
           limit: LIMIT,
+          pending: activeTab === 'future',
         };
         if (typeFilter !== 'all') params.type = typeFilter;
 
@@ -105,7 +127,7 @@ export function TransactionsPage() {
         setIsLoadingMore(false);
       }
     },
-    [month, year, typeFilter, page, showToast]
+    [month, year, typeFilter, page, activeTab, showToast]
   );
 
   useEffect(() => {
@@ -114,7 +136,7 @@ export function TransactionsPage() {
 
   useEffect(() => {
     fetchTransactions(true);
-  }, [month, year, typeFilter]);
+  }, [month, year, typeFilter, activeTab]);
 
   const handleDelete = async (id: string) => {
     try {
@@ -129,11 +151,32 @@ export function TransactionsPage() {
     }
   };
 
+  const handleComplete = async (id: string) => {
+    setCompletingId(id);
+    try {
+      await api.post(`/finance/transactions/${id}/complete`);
+      showToast('Tranzacție marcată ca efectuată ✓');
+      fetchTransactions(true);
+      fetchBalance();
+    } catch {
+      showToast('Eroare la marcare', 'error');
+    } finally {
+      setCompletingId(null);
+    }
+  };
+
   const handleSuccess = () => {
     setShowForm(false);
     setEditTxn(null);
     fetchTransactions(true);
     fetchBalance();
+  };
+
+  const handleTabChange = (tab: ActiveTab) => {
+    setActiveTab(tab);
+    setTypeFilter('all');
+    setShowForm(false);
+    setEditTxn(null);
   };
 
   return (
@@ -177,6 +220,22 @@ export function TransactionsPage() {
               💳 Card: <strong>{fmt(balance.cardBalance)} RON</strong>
             </span>
           </div>
+          {/* Sumar tranzacții planificate */}
+          {(balance.pendingExpenses > 0 || balance.pendingIncomes > 0) && (
+            <div className="balance-pending-row">
+              <span className="balance-pending-label">📅 Planificate:</span>
+              {balance.pendingExpenses > 0 && (
+                <span className="balance-pending-item expense">
+                  ↓ {fmt(balance.pendingExpenses)} RON cheltuieli
+                </span>
+              )}
+              {balance.pendingIncomes > 0 && (
+                <span className="balance-pending-item income">
+                  ↑ {fmt(balance.pendingIncomes)} RON venituri
+                </span>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -191,10 +250,36 @@ export function TransactionsPage() {
         </div>
       )}
 
+      {/* Tab-uri Trecute / Viitoare */}
+      <div className="txn-tabs">
+        <button
+          className={`txn-tab ${activeTab === 'past' ? 'active' : ''}`}
+          onClick={() => handleTabChange('past')}
+        >
+          Trecute
+        </button>
+        <button
+          className={`txn-tab ${activeTab === 'future' ? 'active' : ''}`}
+          onClick={() => handleTabChange('future')}
+        >
+          📅 Planificate
+          {balance && (balance.pendingExpenses > 0 || balance.pendingIncomes > 0) && (
+            <span className="txn-tab-badge" />
+          )}
+        </button>
+      </div>
+
       {/* Bara de filtre */}
       <div className="filter-bar">
-        <select value={selectedMonthIdx} onChange={(e) => setSelectedMonthIdx(Number(e.target.value))}>
-          {monthOptions.map((opt, idx) => (
+        <select
+          value={currentMonthIdx}
+          onChange={(e) => {
+            const idx = Number(e.target.value);
+            if (activeTab === 'past') setPastMonthIdx(idx);
+            else setFutureMonthIdx(idx);
+          }}
+        >
+          {currentMonthOptions.map((opt, idx) => (
             <option key={idx} value={idx}>{opt.label}</option>
           ))}
         </select>
@@ -217,16 +302,21 @@ export function TransactionsPage() {
         <div className="loading-state"><div className="spinner" /></div>
       ) : transactions.length === 0 ? (
         <div className="empty-state">
-          <div className="empty-state-icon">🗒️</div>
-          <p>Nicio tranzacție în această perioadă.</p>
+          <div className="empty-state-icon">{activeTab === 'future' ? '📅' : '🗒️'}</div>
+          <p>
+            {activeTab === 'future'
+              ? 'Nicio tranzacție planificată în această perioadă.'
+              : 'Nicio tranzacție în această perioadă.'}
+          </p>
         </div>
       ) : (
         <div className="txn-list">
           {transactions.map((txn) => {
             const isConfirming = confirmDeleteId === txn.id;
+            const isCompleting = completingId === txn.id;
 
             return (
-              <div key={txn.id} className="txn-item">
+              <div key={txn.id} className={`txn-item ${txn.isPending ? 'txn-pending' : ''}`}>
                 <div className="txn-main" onClick={() => setDetailTxn(txn)}>
                   <div className="txn-icon">
                     {txn.category.icon || (txn.type === 'income' ? '💰' : '💸')}
@@ -255,6 +345,35 @@ export function TransactionsPage() {
                     <span className="txn-date">{formatDate(txn.date)}</span>
                   </div>
                 </div>
+
+                {/* Buton Done pentru tranzacții planificate */}
+                {activeTab === 'future' && !isConfirming && (
+                  <div className="txn-actions">
+                    <button
+                      className="btn-done"
+                      onClick={() => handleComplete(txn.id)}
+                      disabled={isCompleting}
+                    >
+                      {isCompleting ? '...' : '✓ Done'}
+                    </button>
+                    <button
+                      className="btn-ghost-sm"
+                      onClick={() => {
+                        setEditTxn(txn);
+                        setShowForm(true);
+                        setDetailTxn(null);
+                      }}
+                    >
+                      ✎ Editează
+                    </button>
+                    <button
+                      className="btn-danger-sm"
+                      onClick={() => setConfirmDeleteId(txn.id)}
+                    >
+                      🗑
+                    </button>
+                  </div>
+                )}
 
                 {isConfirming && (
                   <div className="txn-actions">

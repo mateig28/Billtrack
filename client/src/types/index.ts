@@ -41,6 +41,7 @@ export interface Transaction {
   subcategory: { id: string; name: string } | null;
   userId: string;
   paymentMethod: 'cash' | 'card' | null;
+  isPending: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -102,6 +103,8 @@ export interface BalanceSummary {
   available: number;
   cashBalance: number;
   cardBalance: number;
+  pendingExpenses: number;
+  pendingIncomes: number;
 }
 
 export interface TrendPoint {
@@ -144,6 +147,7 @@ export interface TransactionPayload {
   date?: string;
   currency?: string;
   paymentMethod?: 'cash' | 'card';
+  isPending?: boolean;
 }
 
 export interface BudgetEntry {

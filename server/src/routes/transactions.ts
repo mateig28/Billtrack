@@ -8,7 +8,7 @@ const prisma = new PrismaClient();
 // POST /api/finance/transactions — creează o tranzacție nouă (orice user autentificat)
 router.post('/transactions', authenticate, async (req: AuthRequest, res: Response) => {
   try {
-    const { type, amount, currency, note, date, categoryId, subcategoryId, paymentMethod } = req.body;
+    const { type, amount, currency, note, date, categoryId, subcategoryId, paymentMethod, isPending } = req.body;
 
     if (!type || amount === undefined || !categoryId) {
       res.status(400).json({ error: 'type, amount și categoryId sunt obligatorii' });
@@ -47,6 +47,7 @@ router.post('/transactions', authenticate, async (req: AuthRequest, res: Respons
         subcategoryId: subcategoryId || null,
         userId: req.user!.userId,
         paymentMethod: paymentMethod || null,
+        isPending: isPending === true,
       },
       include: {
         category: true,
@@ -62,6 +63,7 @@ router.post('/transactions', authenticate, async (req: AuthRequest, res: Respons
 });
 
 // GET /api/finance/transactions — listare cu filtre și paginare
+// Query param `pending=true` returnează tranzacțiile planificate, altfel le returnează pe cele normale
 router.get('/transactions', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const {
@@ -69,6 +71,7 @@ router.get('/transactions', authenticate, async (req: AuthRequest, res: Response
       year,
       type,
       categoryId,
+      pending,
       page = '1',
       limit = '20',
     } = req.query;
@@ -77,8 +80,11 @@ router.get('/transactions', authenticate, async (req: AuthRequest, res: Response
     const limitNum = parseInt(limit as string, 10) || 20;
     const skip = (pageNum - 1) * limitNum;
 
+    const showPending = pending === 'true';
+
     const where: Record<string, unknown> = {
       userId: req.user!.userId,
+      isPending: showPending,
     };
 
     if (type) where.type = type;
@@ -136,7 +142,7 @@ router.put('/transactions/:id', authenticate, async (req: AuthRequest, res: Resp
       return;
     }
 
-    const { type, amount, currency, note, date, categoryId, subcategoryId, paymentMethod } = req.body;
+    const { type, amount, currency, note, date, categoryId, subcategoryId, paymentMethod, isPending } = req.body;
 
     if (type && !['income', 'expense', 'savings'].includes(type)) {
       res.status(400).json({ error: 'type trebuie să fie "income", "expense" sau "savings"' });
@@ -172,6 +178,7 @@ router.put('/transactions/:id', authenticate, async (req: AuthRequest, res: Resp
         ...(categoryId && { categoryId }),
         ...(subcategoryId !== undefined && { subcategoryId: subcategoryId || null }),
         ...(paymentMethod !== undefined && { paymentMethod: paymentMethod || null }),
+        ...(isPending !== undefined && { isPending: isPending === true }),
       },
       include: { category: true, subcategory: true },
     });
@@ -179,6 +186,42 @@ router.put('/transactions/:id', authenticate, async (req: AuthRequest, res: Resp
     res.status(200).json(updated);
   } catch (err) {
     console.error('Eroare la editarea tranzacției:', err);
+    res.status(500).json({ error: 'Eroare internă de server' });
+  }
+});
+
+// POST /api/finance/transactions/:id/complete — marchează o tranzacție planificată ca done
+// Data devine azi, isPending devine false → tranzacția intră în sold
+router.post('/transactions/:id/complete', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    const existing = await prisma.transaction.findUnique({ where: { id } });
+    if (!existing) {
+      res.status(404).json({ error: 'Tranzacția nu a fost găsită' });
+      return;
+    }
+    if (existing.userId !== req.user!.userId) {
+      res.status(403).json({ error: 'Nu ai permisiunea să modifici această tranzacție' });
+      return;
+    }
+    if (!existing.isPending) {
+      res.status(400).json({ error: 'Tranzacția nu este planificată' });
+      return;
+    }
+
+    const completed = await prisma.transaction.update({
+      where: { id },
+      data: {
+        isPending: false,
+        date: new Date(),
+      },
+      include: { category: true, subcategory: true },
+    });
+
+    res.status(200).json(completed);
+  } catch (err) {
+    console.error('Eroare la completarea tranzacției planificate:', err);
     res.status(500).json({ error: 'Eroare internă de server' });
   }
 });

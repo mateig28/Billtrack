@@ -1994,3 +1994,156 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .summary-card-amount.balance.negative {
   color: var(--expense);
 }
+
+/* ── Tranzacții planificate (pending) ── */
+
+/* Tab-uri Trecute / Planificate */
+.txn-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 12px;
+  background: var(--surface-2);
+  border-radius: 10px;
+  padding: 4px;
+}
+
+.txn-tab {
+  flex: 1;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.txn-tab.active {
+  background: var(--surface-3);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.txn-tab-badge {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--savings);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+/* Tranzacție planificată în listă — ușor diferită vizual */
+.txn-item.txn-pending {
+  border-color: var(--savings-dim);
+  background: color-mix(in srgb, var(--surface-2) 95%, var(--savings) 5%);
+}
+
+/* Buton Done */
+.btn-done {
+  padding: 5px 14px;
+  border: 1.5px solid var(--income);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--income);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.btn-done:hover:not(:disabled) {
+  background: var(--income);
+  color: #fff;
+}
+
+.btn-done:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Butoane mici ghost/danger pentru lista de pending */
+.btn-ghost-sm {
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.btn-ghost-sm:hover { background: var(--surface-3); }
+
+.btn-danger-sm {
+  padding: 5px 10px;
+  border: 1px solid var(--expense);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--expense);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.btn-danger-sm:hover { background: var(--expense); color: #fff; }
+
+/* Rând pending în balance card */
+.balance-pending-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-top: 4px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.balance-pending-label {
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.balance-pending-item {
+  font-weight: 600;
+}
+
+.balance-pending-item.expense { color: var(--expense); }
+.balance-pending-item.income  { color: var(--income); }
+
+/* Buton submit pentru tranzacție planificată */
+.btn-submit.pending {
+  background: var(--savings);
+  color: #fff;
+  box-shadow: 0 3px 14px var(--savings-glow);
+}
+
+/* Toggle pending în form */
+.pending-toggle {
+  width: 100%;
+  padding: 9px 14px;
+  border: 1.5px dashed var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+  text-align: left;
+  margin-bottom: 4px;
+}
+
+.pending-toggle.active {
+  border-color: var(--savings);
+  color: var(--savings);
+  background: var(--savings-dim);
+  font-weight: 600;
+}
