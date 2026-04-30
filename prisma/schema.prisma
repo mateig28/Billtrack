@@ -1,7 +1,8 @@
 generator client {
-  provider = "prisma-client-js"
-  // Output explicit către server/node_modules — funcționează atât local cât și pe Railway
-  output   = "../server/node_modules/.prisma/client"
+  provider      = "prisma-client-js"
+  output        = "../server/node_modules/.prisma/client"
+  // native = local/Railway; rhel-openssl-3.0.x = Vercel serverless runtime
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
 datasource db {
