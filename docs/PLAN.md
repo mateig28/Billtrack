@@ -613,10 +613,10 @@ For each item check phone (375–430px) **and** laptop, **dark and light**:
 
 ## 9. Status Log (Claude Code updates this — newest at the top)
 
-**Current run:** Run 1 · **Next task:** T1.0
+**Current run:** Run 1 done (waiting on 🟡 M2 Gemini key) · **Next:** Run 2 · T2.1
 
 ### Checklist
-- Run 1: [ ] T1.0 · [ ] T1.1 · [ ] T1.2 · [ ] T1.3 · [ ] T1.4 · [ ] T1.5 · [ ] M2 key received
+- Run 1: [x] T1.0 · [x] T1.1 · [x] T1.2 · [x] T1.3 · [x] T1.4 · [x] T1.5 · [ ] M2 key received
 - Run 2: [ ] T2.1 · [ ] T2.2 · [ ] T2.3 · [ ] T2.4 · [ ] T2.5
 - Run 3: [ ] T3.1 · [ ] T3.2 · [ ] T3.3 · [ ] T3.4
 - Run 4: [ ] T4.1 · [ ] T4.2 · [ ] T4.3 · [ ] T4.4
@@ -624,6 +624,12 @@ For each item check phone (375–430px) **and** laptop, **dark and light**:
 - Run 6: [ ] T6.1 · [ ] T6.2 · [ ] T6.3 · [ ] T6.4 · [ ] T6.5 · [ ] T6.6 · [ ] M7 · [ ] M8
 
 ### Log
+- 2026-12-21 18:25 · T1.5 done · commits 927fe51 (+ login logo) · App shell: desktop sidebar, mobile top bar + bottom tabs + center Add FAB, Add sheet (manual / snap / import), profile sheet for More pages, lazy routes, placeholders for /future /wishlist /import /snap. Old /transactions and /savings redirect to /activity and /goals. Old pages render inside the shell until Run 2 restyles them. Verified: scripts/smoke.mjs (11 routes × 2 themes × 375/1280, no console errors) + scripts/smoke-shell.mjs (add a transaction, profile sheet, theme persists).
+- 2026-12-21 18:20 · T1.4 done · commit 4e5a9a3 · Tailwind v4 + shadcn/ui, tokens in client/src/styles/tokens.css mapped via @theme. Decisions: legacy index.css lives in an `@layer legacy` below utilities and its old variable names are bridged to Vireo tokens (no purple left); token tweaks for WCAG AA: dark --text-3 #7D9486, dark --brand #267A50 (ivory button text 4.7:1), light --text-3 #5E7166, light --brand-soft #267A50, light --caution #8A6C14. Logo = inline SVG templates (client/src/assets/brand) with theme-driven gradient (--logo-from/--logo-to) and unique ids. PWA installability verified on production via Chrome DevTools Page.getInstallabilityErrors → [] (Lighthouse 12 no longer has a PWA category). /dev/ui is public and unlinked.
+- 2026-12-21 17:58 · T1.3 done · commit 6645364 · All UI/server/schema text in English (3 parallel sub-agents + lead). New category tree in server/src/categories.ts (lucide icon names + chart tokens). server/src/scripts/migrate-categories.ts run on production (5 legacy categories → new tree, 1 transaction moved; second run is a no-op). Schema currency default RON → EUR. Money via formatMoney (EUR until per-user currency in Run 2). 60/30/10 budget preset replaced by "suggest budgets from income" over real categories. Local testing uses a separate `dev` Postgres schema (DEV_DATABASE_URL in .env) — production data is never used for QA accounts.
+- 2026-12-21 17:50 · T1.2 done · commit b9214fb · Removed local kickoff-guard git hooks. seed.ts reads SEED_ADMIN_PASSWORD / SEED_GUEST_PASSWORD (generated into .env) and never overwrites existing users. Tag checkpoint-baseline → 452f367 pushed; docs/BASELINE.md; both GitHub links return 200. CHANGELOG.md created.
+- 2026-12-21 17:48 · T1.1 done · commit 5f6b995 · 20 screenshots (10 screens × 375/1280) of the original app in docs/before/ via scripts/capture-before.mjs.
+- 2026-12-21 17:46 · T1.0 done · Original Billtrack live at https://billtrack-git-baseline-demo-mateig28s-projects.vercel.app (branch baseline-demo = 452f367, Postgres schema `baseline`, branch-scoped Preview env vars DATABASE_URL + JWT_SECRET). Demo account `demo` (admin role, so every old screen incl. Admin is visible) with 49 transactions over 2 months, 3 deposits, 2 goals, 3 budgets, 2 planned. Seed users in that schema got strong generated passwords. Vercel Authentication disabled via API (ssoProtection → null), so 🟡 M3 is not needed. Git pushes to non-production branches didn't auto-deploy, so the preview was created through the Vercel API from the GitHub source. Credentials are only in the chat report, never committed.
 <!-- Claude Code: add entries like
 - 2026-12-21 19:40 · T1.2 done · commit abc1234 · note: generated seed passwords into .env
 - 2026-12-22 11:05 · T2.4 MVP · cut: Reports page charts simplified (time)
