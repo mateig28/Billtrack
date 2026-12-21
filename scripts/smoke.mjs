@@ -1,5 +1,6 @@
 // Playwright smoke test: logs in and visits the main pages at 375px and 1280px, in dark and light theme.
-// Usage: BASE_URL=http://localhost:5173 QA_USER=qa QA_PASSWORD=... node scripts/smoke.mjs [label] [extra paths...]
+// Usage: BASE_URL=http://localhost:5173 QA_USER=qa QA_PASSWORD=... [PATHS=/,/activity] node scripts/smoke.mjs [label]
+// Without QA_USER the pages are visited logged out (e.g. PATHS=/dev/ui).
 // Screenshots go to docs/screenshots/<label>/ (git-ignored). Exits 1 on console errors or failed pages.
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
@@ -9,8 +10,8 @@ const base = (process.env.BASE_URL ?? 'http://localhost:5173').replace(/\/$/, ''
 const user = process.env.QA_USER;
 const password = process.env.QA_PASSWORD;
 const label = process.argv[2] ?? 'smoke';
-const extra = process.argv.slice(3);
-const paths = ['/', '/transactions', '/savings', '/settings', '/admin', ...extra];
+const defaultPaths = ['/', '/activity', '/future', '/wishlist', '/import', '/snap', '/budgets', '/goals', '/reports', '/settings', '/admin'];
+const paths = process.env.PATHS ? process.env.PATHS.split(',') : defaultPaths;
 
 const outDir = fileURLToPath(new URL(`../docs/screenshots/${label}/`, import.meta.url));
 mkdirSync(outDir, { recursive: true });

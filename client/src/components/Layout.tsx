@@ -1,47 +1,179 @@
-import { NavLink, Outlet } from 'react-router-dom';
-import { LayoutDashboard, ArrowLeftRight, PiggyBank, Settings, ShieldCheck } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
-import { FAB } from './FAB';
+import { Suspense, useEffect, useState } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { LogOut, Plus } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
+import { Logo } from '@/components/ui/logo';
+import { Avatar } from '@/components/ui/avatar';
+import { ThemeToggle } from '@/components/ui/theme-toggle';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
+import { MORE_NAV, PRIMARY_NAV, titleForPath, type NavItem } from './shell/nav';
+import { AddSheet, DATA_CHANGED_EVENT } from './shell/AddSheet';
+import { ProfileSheet } from './shell/ProfileSheet';
 
+function PageFallback() {
+  return (
+    <div className="flex flex-col gap-4" aria-busy="true" aria-label="Loading">
+      <Skeleton className="h-8 w-40" />
+      <Skeleton className="h-32 w-full" />
+      <Skeleton className="h-48 w-full" />
+    </div>
+  );
+}
+
+function SidebarLink({ item }: { item: NavItem }) {
+  const Icon = item.icon;
+  return (
+    <NavLink
+      to={item.to}
+      end={item.to === '/'}
+      className={({ isActive }) =>
+        cn(
+          'flex h-11 items-center gap-3 rounded-md px-3 text-sm font-medium outline-none transition-colors duration-(--dur-fast) ease-vireo focus-visible:ring-2 focus-visible:ring-ring',
+          isActive ? 'bg-brand-tint text-brand-soft' : 'text-text-2 hover:bg-surface-3 hover:text-text',
+        )
+      }
+    >
+      <Icon className="size-5" strokeWidth={1.75} aria-hidden="true" />
+      {item.label}
+    </NavLink>
+  );
+}
+
+function TabLink({ item }: { item: NavItem }) {
+  const Icon = item.icon;
+  return (
+    <NavLink
+      to={item.to}
+      end={item.to === '/'}
+      className={({ isActive }) =>
+        cn(
+          'flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium outline-none transition-colors duration-(--dur-fast) focus-visible:text-text',
+          isActive ? 'text-brand-soft' : 'text-text-3 hover:text-text-2',
+        )
+      }
+    >
+      <Icon className="size-5.5" strokeWidth={1.75} aria-hidden="true" />
+      <span className="truncate">{item.label}</span>
+    </NavLink>
+  );
+}
+
+/** App shell: sidebar on desktop (≥1024px); top bar + bottom tabs + center Add FAB below that. */
 export function Layout() {
-  const { isAdmin } = useAuth();
+  const { user, isAdmin, logout } = useAuth();
+  const { pathname } = useLocation();
+  const [addOpen, setAddOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  // Remount the current page when data changes elsewhere (e.g. after adding a transaction) so it refetches.
+  const [dataVersion, setDataVersion] = useState(0);
+
+  useEffect(() => {
+    const bump = () => setDataVersion((v) => v + 1);
+    window.addEventListener(DATA_CHANGED_EVENT, bump);
+    return () => window.removeEventListener(DATA_CHANGED_EVENT, bump);
+  }, []);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+
+  const moreItems = MORE_NAV.filter((n) => !n.adminOnly || isAdmin);
+  const [tabsLeft, tabsRight] = [PRIMARY_NAV.slice(0, 2), PRIMARY_NAV.slice(2)];
 
   return (
-    <div className="app-layout">
-      <div className="page-content">
-        <Outlet />
-      </div>
-
-      <FAB />
-
-      <nav className="bottom-nav">
-        <NavLink to="/" end className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
-          <LayoutDashboard />
-          Home
-        </NavLink>
-
-        <NavLink to="/transactions" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
-          <ArrowLeftRight />
-          Activity
-        </NavLink>
-
-        <NavLink to="/savings" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
-          <PiggyBank />
-          Savings
-        </NavLink>
-
-        {isAdmin ? (
-          <NavLink to="/admin" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
-            <ShieldCheck />
-            Admin
+    <div className="vireo-shell min-h-dvh bg-bg text-text">
+      {/* Desktop sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-(--sidebar-w) flex-col border-r border-border bg-surface lg:flex">
+        <div className="flex h-20 items-center px-6">
+          <NavLink to="/" aria-label="Vireo home">
+            <Logo variant="lockup" className="h-8" />
           </NavLink>
-        ) : (
-          <NavLink to="/settings" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
-            <Settings />
-            Settings
-          </NavLink>
-        )}
+        </div>
+        <div className="px-4">
+          <Button block onClick={() => setAddOpen(true)}>
+            <Plus /> Add
+          </Button>
+        </div>
+        <nav aria-label="Main" className="mt-5 flex flex-1 flex-col gap-1 overflow-y-auto px-3">
+          {PRIMARY_NAV.map((item) => (
+            <SidebarLink key={item.to} item={item} />
+          ))}
+          <div className="label-caps mt-5 mb-1.5 px-3">More</div>
+          {moreItems.map((item) => (
+            <SidebarLink key={item.to} item={item} />
+          ))}
+        </nav>
+        <div className="flex flex-col gap-1 border-t border-border p-3">
+          <ThemeToggle withLabel />
+          <div className="flex items-center gap-3 rounded-md px-3 py-2">
+            <Avatar name={user?.username ?? '?'} size="sm" />
+            <span className="min-w-0 flex-1 truncate text-sm font-medium text-text">{user?.username}</span>
+            <button
+              type="button"
+              onClick={logout}
+              aria-label="Log out"
+              className="grid size-9 place-items-center rounded-sm text-text-3 outline-none hover:bg-surface-3 hover:text-text focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <LogOut className="size-4.5" strokeWidth={1.75} />
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      {/* Mobile top bar */}
+      <header className="sticky top-0 z-30 flex h-(--topbar-h) items-center gap-3 border-b border-border bg-bg/85 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-md lg:hidden">
+        <NavLink to="/" aria-label="Vireo home" className="shrink-0">
+          <Logo variant="mark" className="h-7" />
+        </NavLink>
+        <h1 className="min-w-0 flex-1 truncate text-base font-semibold text-text">{titleForPath(pathname)}</h1>
+        <button
+          type="button"
+          onClick={() => setProfileOpen(true)}
+          aria-label="Open menu"
+          className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Avatar name={user?.username ?? '?'} size="sm" />
+        </button>
+      </header>
+
+      {/* Page */}
+      <main className="lg:pl-(--sidebar-w)">
+        <div className="mx-auto w-full max-w-5xl px-4 pt-5 pb-[calc(var(--tabbar-h)+env(safe-area-inset-bottom)+2rem)] md:px-6 lg:px-10 lg:pt-10 lg:pb-16">
+          <Suspense fallback={<PageFallback />}>
+            <Outlet key={dataVersion} />
+          </Suspense>
+        </div>
+      </main>
+
+      {/* Mobile bottom tabs with center Add */}
+      <nav
+        aria-label="Main"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+      >
+        <div className="mx-auto flex h-(--tabbar-h) max-w-lg items-stretch px-2">
+          {tabsLeft.map((item) => (
+            <TabLink key={item.to} item={item} />
+          ))}
+          <div className="flex flex-1 items-center justify-center">
+            <button
+              type="button"
+              onClick={() => setAddOpen(true)}
+              aria-label="Add"
+              className="-mt-6 grid size-14 place-items-center rounded-full bg-brand text-on-brand shadow-float ring-4 ring-bg outline-none transition-transform duration-(--dur-fast) ease-vireo hover:bg-brand-strong active:scale-95 focus-visible:ring-brand-soft"
+            >
+              <Plus className="size-6" strokeWidth={2} aria-hidden="true" />
+            </button>
+          </div>
+          {tabsRight.map((item) => (
+            <TabLink key={item.to} item={item} />
+          ))}
+        </div>
       </nav>
+
+      <AddSheet open={addOpen} onOpenChange={setAddOpen} />
+      <ProfileSheet open={profileOpen} onOpenChange={setProfileOpen} />
     </div>
   );
 }
