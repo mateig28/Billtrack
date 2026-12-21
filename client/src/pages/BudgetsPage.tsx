@@ -20,7 +20,7 @@ function barClass(pct: number) {
 
 function barColor(pct: number) {
   if (pct >= 90) return 'var(--expense)';
-  if (pct >= 75) return '#F59E0B';
+  if (pct >= 75) return 'var(--caution)';
   return 'var(--income)';
 }
 

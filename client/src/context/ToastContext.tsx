@@ -1,11 +1,7 @@
-import { createContext, useContext, useState, useCallback } from 'react';
+import { createContext, useContext, useCallback } from 'react';
 import type { ReactNode } from 'react';
-
-interface Toast {
-  id: string;
-  message: string;
-  type: 'success' | 'error';
-}
+import { toast } from 'sonner';
+import { Toaster } from '@/components/ui/sonner';
 
 interface ToastContextValue {
   showToast: (message: string, type?: 'success' | 'error') => void;
@@ -13,29 +9,17 @@ interface ToastContextValue {
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 
+/** Legacy toast API, now backed by the Vireo toaster (sonner). New code can call `toast()` directly. */
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [toasts, setToasts] = useState<Toast[]>([]);
-
   const showToast = useCallback((message: string, type: 'success' | 'error' = 'success') => {
-    const id = Math.random().toString(36).slice(2);
-    setToasts((prev) => [...prev, { id, message, type }]);
-
-    // Auto-dismiss after 3 seconds
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3000);
+    if (type === 'error') toast.error(message);
+    else toast.success(message);
   }, []);
 
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      <div className="toast-container">
-        {toasts.map((toast) => (
-          <div key={toast.id} className={`toast ${toast.type}`}>
-            {toast.message}
-          </div>
-        ))}
-      </div>
+      <Toaster />
     </ToastContext.Provider>
   );
 }

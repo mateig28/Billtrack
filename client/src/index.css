@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap');
+/* Legacy pre-Vireo styles. Colors come from styles/tokens.css (legacy bridge); removed page by page in Run 2. */
 
 *, *::before, *::after {
   box-sizing: border-box;
@@ -6,45 +6,13 @@
   padding: 0;
 }
 
-:root {
-  --bg:         #0A0A0F;
-  --surface:    #111118;
-  --surface-2:  #18181F;
-  --surface-3:  #22222C;
-  --border:     #2A2A35;
-  --border-2:   #35354A;
-  --text:       #F0F0FF;
-  --text-2:     #8888AA;
-  --text-3:     #44445A;
 
-  --income:     #00FF87;
-  --income-dim: rgba(0, 255, 135, 0.10);
-  --income-glow:rgba(0, 255, 135, 0.20);
-
-  --expense:    #FF3B5C;
-  --expense-dim:rgba(255, 59, 92, 0.10);
-  --expense-glow:rgba(255, 59, 92, 0.20);
-
-  --savings:    #3B82F6;
-  --savings-dim:rgba(59, 130, 246, 0.12);
-  --savings-glow:rgba(59, 130, 246, 0.22);
-
-  --accent:     #8B5CF6;
-  --accent-dim: rgba(139, 92, 246, 0.12);
-  --accent-glow:rgba(139, 92, 246, 0.22);
-
-  --nav-h: 62px;
-  --radius: 8px;
-  --radius-sm: 6px;
-  --radius-xs: 4px;
-  font-size: 16px;
-}
 
 html, body {
   height: 100%;
   background: var(--bg);
   color: var(--text);
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--ff-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overscroll-behavior: none;
@@ -61,7 +29,7 @@ html, body {
 ::-webkit-scrollbar-thumb { background: var(--border-2); border-radius: 2px; }
 
 input, select, textarea {
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--ff-sans);
   background: var(--surface-2);
   border: 1px solid var(--border);
   color: var(--text);
@@ -84,7 +52,7 @@ input::placeholder, textarea::placeholder { color: var(--text-3); }
 select option { background: var(--surface-2); color: var(--text); }
 
 button {
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--ff-sans);
   cursor: pointer;
   border: none;
   outline: none;
@@ -165,7 +133,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
   position: fixed;
   inset: 0;
   z-index: 140;
-  background: rgba(0,0,0,0.5);
+  background: var(--overlay);
   animation: fadeIn 0.15s ease;
 }
 
@@ -174,12 +142,12 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
   height: 52px;
   border-radius: 50%;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-brand);
   font-size: 24px;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 20px var(--accent-glow), 0 0 0 1px rgba(139,92,246,0.3);
+  box-shadow: 0 4px 20px var(--accent-glow), 0 0 0 1px color-mix(in srgb, var(--brand) 30%, transparent);
   transition: transform 0.2s, box-shadow 0.2s;
   z-index: 155;
 }
@@ -211,19 +179,19 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 
 .fab-btn.income {
   background: var(--income);
-  color: #000;
+  color: var(--bg);
   box-shadow: 0 3px 14px var(--income-glow);
 }
 
 .fab-btn.expense {
   background: var(--expense);
-  color: #fff;
+  color: var(--on-brand);
   box-shadow: 0 3px 14px var(--expense-glow);
 }
 
 .fab-btn.savings {
   background: var(--savings);
-  color: #fff;
+  color: var(--on-brand);
   box-shadow: 0 3px 14px var(--savings-glow);
 }
 
@@ -234,7 +202,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
   align-items: center;
   justify-content: center;
   padding: 24px 16px;
-  background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(139,92,246,0.12) 0%, transparent 70%);
+  background: radial-gradient(ellipse 80% 60% at 50% -10%, color-mix(in srgb, var(--brand) 12%, transparent) 0%, transparent 70%);
 }
 
 .login-card {
@@ -292,7 +260,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 
 .btn-primary {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-brand);
   padding: 13px;
   border-radius: var(--radius-sm);
   font-size: 14px;
@@ -311,7 +279,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
   border-radius: var(--radius-xs);
   font-size: 13px;
   font-weight: 600;
-  border: 1px solid rgba(255,59,92,0.2);
+  border: 1px solid color-mix(in srgb, var(--negative) 20%, transparent);
 }
 
 .btn-ghost {
@@ -328,7 +296,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 
 .error-msg {
   background: var(--expense-dim);
-  border: 1px solid rgba(255,59,92,0.25);
+  border: 1px solid color-mix(in srgb, var(--negative) 25%, transparent);
   color: var(--expense);
   padding: 10px 14px;
   border-radius: var(--radius-sm);
@@ -393,19 +361,19 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .type-btn.active-expense {
   background: var(--expense-dim);
   color: var(--expense);
-  box-shadow: inset 0 0 0 1px rgba(255,59,92,0.3);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--negative) 30%, transparent);
 }
 
 .type-btn.active-income {
   background: var(--income-dim);
   color: var(--income);
-  box-shadow: inset 0 0 0 1px rgba(0,255,135,0.3);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--positive) 30%, transparent);
 }
 
 .type-btn.active-savings {
   background: var(--savings-dim);
   color: var(--savings);
-  box-shadow: inset 0 0 0 1px rgba(59,130,246,0.3);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-soft) 30%, transparent);
 }
 
 .amount-wrapper {
@@ -516,19 +484,19 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 
 .btn-submit.expense {
   background: var(--expense);
-  color: #fff;
+  color: var(--on-brand);
   box-shadow: 0 3px 14px var(--expense-glow);
 }
 
 .btn-submit.income {
   background: var(--income);
-  color: #000;
+  color: var(--bg);
   box-shadow: 0 3px 14px var(--income-glow);
 }
 
 .btn-submit.savings {
   background: var(--savings);
-  color: #fff;
+  color: var(--on-brand);
   box-shadow: 0 3px 14px var(--savings-glow);
 }
 
@@ -804,14 +772,14 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 }
 
 .toast.success {
-  background: rgba(0,255,135,0.12);
-  border: 1px solid rgba(0,255,135,0.3);
+  background: color-mix(in srgb, var(--positive) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--positive) 30%, transparent);
   color: var(--income);
 }
 
 .toast.error {
-  background: rgba(255,59,92,0.12);
-  border: 1px solid rgba(255,59,92,0.3);
+  background: color-mix(in srgb, var(--negative) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--negative) 30%, transparent);
   color: var(--expense);
 }
 
@@ -1051,7 +1019,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 }
 
 .budget-bar-fill.ok   { background: var(--income); }
-.budget-bar-fill.warn { background: #F59E0B; }
+.budget-bar-fill.warn { background: var(--caution); }
 .budget-bar-fill.over { background: var(--expense); }
 
 .budget-item-pct {
@@ -1061,7 +1029,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 }
 
 .budget-item-pct.ok   { color: var(--income); }
-.budget-item-pct.warn { color: #F59E0B; }
+.budget-item-pct.warn { color: var(--caution); }
 .budget-item-pct.over { color: var(--expense); }
 
 /* Recent transactions on the dashboard */
@@ -1141,7 +1109,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 
 .recharts-tooltip-item { color: var(--text) !important; }
 
-.recharts-text { fill: var(--text-2) !important; font-family: 'DM Sans', sans-serif !important; }
+.recharts-text { fill: var(--text-2) !important; font-family: var(--ff-sans), sans-serif !important; }
 
 .recharts-cartesian-axis-line,
 .recharts-cartesian-grid-horizontal line,
@@ -1151,7 +1119,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0,0,0,0.75);
+  background: var(--overlay);
   z-index: 200;
   display: flex;
   align-items: flex-end;
@@ -1344,14 +1312,14 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
   padding: 11px;
   border-radius: var(--radius-sm);
   background: var(--accent-dim);
-  border: 1px solid rgba(139,92,246,0.25);
+  border: 1px solid color-mix(in srgb, var(--brand) 25%, transparent);
   color: var(--accent);
   font-size: 13px;
   font-weight: 700;
   margin-bottom: 14px;
 }
 
-.rule-btn:hover { background: rgba(139,92,246,0.2); }
+.rule-btn:hover { background: color-mix(in srgb, var(--brand) 20%, transparent); }
 
 .rule-hint {
   font-size: 11px;
@@ -1379,8 +1347,8 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 }
 
 .goal-card.completed {
-  border-color: rgba(0,255,135,0.3);
-  background: rgba(0,255,135,0.03);
+  border-color: color-mix(in srgb, var(--positive) 30%, transparent);
+  background: color-mix(in srgb, var(--positive) 3%, transparent);
 }
 
 .goal-card-header {
@@ -1467,10 +1435,10 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
   color: var(--accent);
   font-size: 12px;
   font-weight: 700;
-  border: 1px solid rgba(139,92,246,0.2);
+  border: 1px solid color-mix(in srgb, var(--brand) 20%, transparent);
 }
 
-.btn-add-funds:hover { background: rgba(139,92,246,0.2); }
+.btn-add-funds:hover { background: color-mix(in srgb, var(--brand) 20%, transparent); }
 
 .btn-delete-goal {
   padding: 9px 12px;
@@ -1478,7 +1446,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
   background: var(--expense-dim);
   color: var(--expense);
   font-size: 13px;
-  border: 1px solid rgba(255,59,92,0.15);
+  border: 1px solid color-mix(in srgb, var(--negative) 15%, transparent);
 }
 
 .confetti-wrap {
@@ -1505,7 +1473,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 
 .first-goal-suggest {
   background: var(--accent-dim);
-  border: 1px dashed rgba(139,92,246,0.35);
+  border: 1px dashed color-mix(in srgb, var(--brand) 35%, transparent);
   border-radius: var(--radius);
   padding: 16px;
   text-align: center;
@@ -1576,8 +1544,8 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .admin-user-actions { display: flex; gap: 6px; }
 
 .admin-danger-zone {
-  background: rgba(255,59,92,0.04);
-  border: 1px solid rgba(255,59,92,0.2);
+  background: color-mix(in srgb, var(--negative) 4%, transparent);
+  border: 1px solid color-mix(in srgb, var(--negative) 20%, transparent);
   border-radius: var(--radius);
   padding: 14px;
   margin-bottom: 12px;
@@ -1600,7 +1568,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
   flex-direction: column;
   gap: 8px;
   padding: 12px 0;
-  border-bottom: 1px solid rgba(255,59,92,0.12);
+  border-bottom: 1px solid color-mix(in srgb, var(--negative) 12%, transparent);
 }
 
 .admin-danger-action:last-child { border-bottom: none; padding-bottom: 0; }
@@ -2060,7 +2028,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 
 .btn-done:hover:not(:disabled) {
   background: var(--income);
-  color: #fff;
+  color: var(--on-brand);
 }
 
 .btn-done:disabled {
@@ -2093,7 +2061,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
   transition: background 0.15s, color 0.15s;
 }
 
-.btn-danger-sm:hover { background: var(--expense); color: #fff; }
+.btn-danger-sm:hover { background: var(--expense); color: var(--on-brand); }
 
 /* Pending row in the balance card */
 .balance-pending-row {
@@ -2122,7 +2090,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 /* Submit button for a planned transaction */
 .btn-submit.pending {
   background: var(--savings);
-  color: #fff;
+  color: var(--on-brand);
   box-shadow: 0 3px 14px var(--savings-glow);
 }
 

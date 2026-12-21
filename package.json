@@ -10,6 +10,7 @@
     "build": "npm --prefix client run build && npm run prisma:generate && npm --prefix server run build",
     "start": "npm --prefix server run start",
     "seed": "npm --prefix server run seed",
+    "icons": "node scripts/generate-icons.mjs",
     "prisma:generate": "prisma generate --schema ./prisma/schema.prisma",
     "prisma:push": "prisma db push --schema ./prisma/schema.prisma",
     "prisma:migrate": "prisma migrate dev --schema ./prisma/schema.prisma"
@@ -17,7 +18,8 @@
   "devDependencies": {
     "concurrently": "^8.2.2",
     "playwright": "^1.66.1",
-    "prisma": "^5.22.0"
+    "prisma": "^5.22.0",
+    "sharp": "^0.35.6"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0"

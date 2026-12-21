@@ -1,0 +1,186 @@
+/* Vireo design tokens. Dark is the default; light via [data-theme="light"] on <html>.
+   Every color, radius, shadow and font in the app must come from here. */
+
+:root {
+  color-scheme: dark;
+
+  --bg: #07120d;
+  --surface: #0c1a13;
+  --surface-2: #11231a;
+  --surface-3: #173024;
+  --border: #1f3a2c;
+  --border-strong: #2c4d3b;
+
+  --text: #f4f1e8;
+  --text-2: #a9bbaf;
+  --text-3: #7d9486; /* lifted from #6B8274 to pass WCAG AA on --surface */
+
+  --brand: #267a50; /* deepened from #2F8F5F so ivory button text passes WCAG AA (4.7:1) */
+  --brand-strong: #226f49;
+  --brand-soft: #a9e2c0;
+  --brand-tint: rgba(63, 174, 118, 0.12);
+  --on-brand: #f4f1e8;
+  --logo-from: #2f8f5f;
+  --logo-to: #a9e2c0;
+
+  --positive: #7bd3a0;
+  --negative: #e8a598;
+  --caution: #e6cf8b;
+
+  --chart-1: #3fae76;
+  --chart-2: #a9e2c0;
+  --chart-3: #1f6f4a;
+  --chart-4: #7bd3a0;
+  --chart-5: #d9efe2;
+  --chart-6: #5e8c72;
+
+  --elev-float: 0 12px 40px rgba(0, 0, 0, 0.35);
+  --overlay: rgba(3, 8, 6, 0.6);
+
+  --ff-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ff-display: 'Fraunces Variable', ui-serif, Georgia, serif;
+
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 18px;
+  --r-xl: 24px;
+  --r-pill: 999px;
+
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast: 160ms;
+  --dur: 200ms;
+  --dur-slow: 240ms;
+
+  --topbar-h: 56px;
+  --tabbar-h: 64px;
+  --sidebar-w: 248px;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #f7f5ef;
+  --surface: #ffffff;
+  --surface-2: #f1efe7;
+  --surface-3: #e6eee8;
+  --border: #dce3dc;
+  --border-strong: #c5d2c8;
+
+  --text: #0b1f16;
+  --text-2: #4a5f53;
+  --text-3: #5e7166; /* darkened from #7E9186 to pass WCAG AA on --bg */
+
+  --brand: #0e4a32;
+  --brand-strong: #0b3d2a;
+  --brand-soft: #267a50; /* darkened from #3FA372 to pass WCAG AA as text */
+  --brand-tint: rgba(14, 74, 50, 0.08);
+  --on-brand: #f7f5ef;
+  --logo-from: #0e4a32;
+  --logo-to: #3fa372;
+
+  --positive: #1e7a4f;
+  --negative: #b4533f;
+  --caution: #8a6c14;
+
+  --chart-1: #0e4a32;
+  --chart-2: #3fa372;
+  --chart-3: #7bd3a0;
+  --chart-4: #1e7a4f;
+  --chart-5: #b9e8cc;
+  --chart-6: #5e8c72;
+
+  --elev-float: 0 12px 32px rgba(11, 31, 22, 0.1);
+  --overlay: rgba(11, 31, 22, 0.35);
+}
+
+/* Map tokens to Tailwind utilities: bg-bg, bg-surface, text-text-2, border-border, text-brand, font-display… */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-text-3: var(--text-3);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-tint: var(--brand-tint);
+  --color-on-brand: var(--on-brand);
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --color-caution: var(--caution);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-overlay: var(--overlay);
+
+  /* shadcn/ui semantic names, pointed at Vireo tokens */
+  --color-background: var(--bg);
+  --color-foreground: var(--text);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--text);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--text);
+  --color-primary: var(--brand);
+  --color-primary-foreground: var(--on-brand);
+  --color-secondary: var(--surface-2);
+  --color-secondary-foreground: var(--text);
+  --color-muted: var(--surface-2);
+  --color-muted-foreground: var(--text-2);
+  --color-accent: var(--surface-3);
+  --color-accent-foreground: var(--text);
+  --color-destructive: var(--negative);
+  --color-input: var(--border-strong);
+  --color-ring: var(--brand-soft);
+
+  /* Type scale (rem): 0.75 / 0.8125 / 0.875 / 1 / 1.125 / 1.375 / 1.75 / 2.25 / 3 */
+  --text-xs: 0.75rem;
+  --text-caption: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: 2.25rem;
+  --text-4xl: 3rem;
+
+  --font-sans: var(--ff-sans);
+  --font-display: var(--ff-display);
+
+  --radius-sm: var(--r-sm);
+  --radius-md: var(--r-md);
+  --radius-lg: var(--r-lg);
+  --radius-xl: var(--r-xl);
+
+  --shadow-float: var(--elev-float);
+  --ease-vireo: var(--ease);
+}
+
+/* Legacy bridge: the pre-Vireo pages still use these names until Run 2 rebuilds them.
+   Pointing them at Vireo tokens removes the old purple/neon look everywhere. */
+:root,
+[data-theme='light'] {
+  --border-2: var(--border-strong);
+  --income: var(--positive);
+  --income-dim: color-mix(in srgb, var(--positive) 12%, transparent);
+  --income-glow: color-mix(in srgb, var(--positive) 20%, transparent);
+  --expense: var(--negative);
+  --expense-dim: color-mix(in srgb, var(--negative) 12%, transparent);
+  --expense-glow: color-mix(in srgb, var(--negative) 20%, transparent);
+  --savings: var(--brand-soft);
+  --savings-dim: var(--brand-tint);
+  --savings-glow: color-mix(in srgb, var(--brand-soft) 22%, transparent);
+  --accent: var(--brand);
+  --accent-dim: var(--brand-tint);
+  --accent-glow: color-mix(in srgb, var(--brand) 22%, transparent);
+  --nav-h: var(--tabbar-h);
+  --radius: var(--r-md);
+  --radius-sm: var(--r-sm);
+  --radius-xs: 6px;
+}
