@@ -613,10 +613,10 @@ For each item check phone (375–430px) **and** laptop, **dark and light**:
 
 ## 9. Status Log (Claude Code updates this — newest at the top)
 
-**Current run:** Run 1 done (waiting on 🟡 M2 Gemini key) · **Next:** Run 2 · T2.1
+**Current run:** Run 1 done · **Next:** Run 2 · T2.1
 
 ### Checklist
-- Run 1: [x] T1.0 · [x] T1.1 · [x] T1.2 · [x] T1.3 · [x] T1.4 · [x] T1.5 · [ ] M2 key received
+- Run 1: [x] T1.0 · [x] T1.1 · [x] T1.2 · [x] T1.3 · [x] T1.4 · [x] T1.5 · [x] M2 key received
 - Run 2: [ ] T2.1 · [ ] T2.2 · [ ] T2.3 · [ ] T2.4 · [ ] T2.5
 - Run 3: [ ] T3.1 · [ ] T3.2 · [ ] T3.3 · [ ] T3.4
 - Run 4: [ ] T4.1 · [ ] T4.2 · [ ] T4.3 · [ ] T4.4
@@ -624,6 +624,7 @@ For each item check phone (375–430px) **and** laptop, **dark and light**:
 - Run 6: [ ] T6.1 · [ ] T6.2 · [ ] T6.3 · [ ] T6.4 · [ ] T6.5 · [ ] T6.6 · [ ] M7 · [ ] M8
 
 ### Log
+- 2026-12-21 · M2 done · GEMINI_API_KEY in local .env and on Vercel (Production + Preview as sensitive, Development). Key verified by listing models (75 available; newest Flash: gemini-3.8-flash). Model choice and GEMINI_MODEL happen in T3.1. Baseline demo data (category names, notes, goals, deposits) translated to English at the owner's request; original app code and the baseline-demo branch untouched.
 - 2026-12-21 18:25 · T1.5 done · commits 927fe51 (+ login logo) · App shell: desktop sidebar, mobile top bar + bottom tabs + center Add FAB, Add sheet (manual / snap / import), profile sheet for More pages, lazy routes, placeholders for /future /wishlist /import /snap. Old /transactions and /savings redirect to /activity and /goals. Old pages render inside the shell until Run 2 restyles them. Verified: scripts/smoke.mjs (11 routes × 2 themes × 375/1280, no console errors) + scripts/smoke-shell.mjs (add a transaction, profile sheet, theme persists).
 - 2026-12-21 18:20 · T1.4 done · commit 4e5a9a3 · Tailwind v4 + shadcn/ui, tokens in client/src/styles/tokens.css mapped via @theme. Decisions: legacy index.css lives in an `@layer legacy` below utilities and its old variable names are bridged to Vireo tokens (no purple left); token tweaks for WCAG AA: dark --text-3 #7D9486, dark --brand #267A50 (ivory button text 4.7:1), light --text-3 #5E7166, light --brand-soft #267A50, light --caution #8A6C14. Logo = inline SVG templates (client/src/assets/brand) with theme-driven gradient (--logo-from/--logo-to) and unique ids. PWA installability verified on production via Chrome DevTools Page.getInstallabilityErrors → [] (Lighthouse 12 no longer has a PWA category). /dev/ui is public and unlinked.
 - 2026-12-21 17:58 · T1.3 done · commit 6645364 · All UI/server/schema text in English (3 parallel sub-agents + lead). New category tree in server/src/categories.ts (lucide icon names + chart tokens). server/src/scripts/migrate-categories.ts run on production (5 legacy categories → new tree, 1 transaction moved; second run is a no-op). Schema currency default RON → EUR. Money via formatMoney (EUR until per-user currency in Run 2). 60/30/10 budget preset replaced by "suggest budgets from income" over real categories. Local testing uses a separate `dev` Postgres schema (DEV_DATABASE_URL in .env) — production data is never used for QA accounts.
