@@ -1,0 +1,95 @@
+import type { RecurringRule } from '@prisma/client';
+import { prisma } from '../db';
+import { addDays, todayUtcNoon, utcNoon } from '../lib/dates';
+
+export type Frequency = 'weekly' | 'monthly' | 'yearly';
+
+/** The occurrence after `date` for a rule. Monthly/yearly keep the anchor day (31 → last day of shorter months). */
+export function nextOccurrence(date: Date, frequency: string, interval = 1, anchorDay = date.getUTCDate()): Date {
+  const y = date.getUTCFullYear();
+  const m = date.getUTCMonth();
+  if (frequency === 'weekly') return addDays(date, 7 * interval);
+  if (frequency === 'yearly') return utcNoon(y + interval, m, anchorDay);
+  return utcNoon(y, m + interval, anchorDay);
+}
+
+/** All occurrences of a rule from its nextDate up to and including `until` (capped). */
+export function occurrencesUntil(rule: Pick<RecurringRule, 'nextDate' | 'frequency' | 'interval' | 'endDate'>, until: Date, cap = 400): Date[] {
+  const out: Date[] = [];
+  const anchor = rule.nextDate.getUTCDate();
+  let d = rule.nextDate;
+  while (d <= until && out.length < cap) {
+    if (rule.endDate && d > rule.endDate) break;
+    out.push(d);
+    d = nextOccurrence(d, rule.frequency, rule.interval, anchor);
+  }
+  return out;
+}
+
+/** Monthly equivalent of a rule's amount (for "per month" totals). */
+export function monthlyAmount(rule: Pick<RecurringRule, 'amount' | 'frequency' | 'interval'>): number {
+  const per = rule.frequency === 'weekly' ? 52 / 12 : rule.frequency === 'yearly' ? 1 / 12 : 1;
+  return Math.round(((rule.amount * per) / Math.max(1, rule.interval)) * 100) / 100;
+}
+
+/**
+ * Create transactions for every occurrence of the user's active rules up to today, then move nextDate forward.
+ * Idempotent: the unique (recurringRuleId, occurrenceDate) index makes repeated runs a no-op.
+ */
+export async function materializeDue(userId: string, now = new Date()): Promise<number> {
+  const today = todayUtcNoon(now);
+  const rules = await prisma.recurringRule.findMany({ where: { userId, active: true, nextDate: { lte: today } } });
+  let created = 0;
+  for (const rule of rules) {
+    const dates = occurrencesUntil(rule, today);
+    if (dates.length) {
+      const res = await prisma.transaction.createMany({
+        data: dates.map((d) => ({
+          userId,
+          type: rule.type,
+          amount: rule.amount,
+          categoryId: rule.categoryId,
+          subcategoryId: rule.subcategoryId,
+          merchant: rule.merchant,
+          note: rule.name,
+          date: d,
+          paymentMethod: 'card',
+          source: 'recurring',
+          recurringRuleId: rule.id,
+          occurrenceDate: d,
+        })),
+        skipDuplicates: true,
+      });
+      created += res.count;
+    }
+    const last = dates[dates.length - 1] ?? rule.nextDate;
+    const next = nextOccurrence(last, rule.frequency, rule.interval, rule.nextDate.getUTCDate());
+    const ended = rule.endDate && next > rule.endDate;
+    await prisma.recurringRule.update({ where: { id: rule.id }, data: { nextDate: next, ...(ended && { active: false }) } });
+  }
+  return created;
+}
+
+// Cheap lazy trigger: at most once per user per 5 minutes per server instance.
+const lastRun = new Map<string, number>();
+export async function materializeDueThrottled(userId: string): Promise<void> {
+  const t = lastRun.get(userId) ?? 0;
+  if (Date.now() - t < 5 * 60_000) return;
+  lastRun.set(userId, Date.now());
+  await materializeDue(userId).catch((err) => {
+    lastRun.delete(userId);
+    console.error('Recurring materialization failed:', err);
+  });
+}
+
+/** Cron: every user with something due. */
+export async function materializeAllDue(): Promise<{ users: number; created: number }> {
+  const due = await prisma.recurringRule.findMany({
+    where: { active: true, nextDate: { lte: todayUtcNoon() } },
+    select: { userId: true },
+    distinct: ['userId'],
+  });
+  let created = 0;
+  for (const { userId } of due) created += await materializeDue(userId);
+  return { users: due.length, created };
+}
