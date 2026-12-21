@@ -1,13 +1,28 @@
 // Shared formatting helpers. Always format money and dates through these.
 
-// Until per-user currency lands (Run 2), everything is shown in EUR.
 export const DEFAULT_CURRENCY = 'EUR';
+
+// The signed-in user's currency. AuthContext keeps it in sync, so formatMoney(amount) "just works" everywhere.
+let currentCurrency = DEFAULT_CURRENCY;
+export function setCurrentCurrency(currency: string | null | undefined) {
+  currentCurrency = currency || DEFAULT_CURRENCY;
+}
+export function getCurrentCurrency(): string {
+  return currentCurrency;
+}
+
+/** Symbol for the current currency, e.g. "€" — for input adornments. */
+export function currencySymbol(currency: string = currentCurrency): string {
+  return new Intl.NumberFormat('en', { style: 'currency', currency, currencyDisplay: 'narrowSymbol' })
+    .formatToParts(0)
+    .find((p) => p.type === 'currency')?.value ?? currency;
+}
 
 const moneyFormatters = new Map<string, Intl.NumberFormat>();
 
 export function formatMoney(
   amount: number,
-  currency: string = DEFAULT_CURRENCY,
+  currency: string = currentCurrency,
   opts: { decimals?: 0 | 2; signed?: boolean } = {},
 ): string {
   const decimals = opts.decimals ?? 2;
@@ -28,7 +43,7 @@ export function formatMoney(
 }
 
 /** Compact amount for chart axes: €1.2K */
-export function formatMoneyCompact(amount: number, currency: string = DEFAULT_CURRENCY): string {
+export function formatMoneyCompact(amount: number, currency: string = currentCurrency): string {
   return new Intl.NumberFormat('en', { style: 'currency', currency, notation: 'compact', maximumFractionDigits: 1 }).format(amount);
 }
 

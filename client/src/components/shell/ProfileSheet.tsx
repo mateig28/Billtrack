@@ -17,9 +17,9 @@ export function ProfileSheet({ open, onOpenChange }: { open: boolean; onOpenChan
     <Sheet open={open} onOpenChange={onOpenChange} title="Your space" hideTitle>
       <div className="flex flex-col gap-5">
         <div className="flex items-center gap-3">
-          <Avatar name={user?.username ?? '?'} size="lg" />
+          <Avatar name={user?.displayName || user?.username || '?'} size="lg" />
           <div className="flex flex-col">
-            <span className="font-display-tight text-xl text-text">{user?.username}</span>
+            <span className="font-display-tight text-xl text-text">{user?.displayName || user?.username}</span>
             <span className="text-caption text-text-3">{isAdmin ? 'Admin' : 'Member'}</span>
           </div>
         </div>
@@ -46,7 +46,7 @@ export function ProfileSheet({ open, onOpenChange }: { open: boolean; onOpenChan
 
         <div className="flex flex-col gap-2">
           <ThemeToggle withLabel className="border border-border" />
-          <Button variant="ghost" block className="justify-start" onClick={logout}>
+          <Button variant="ghost" block className="justify-start" onClick={() => logout()}>
             <LogOut /> Log out
           </Button>
         </div>

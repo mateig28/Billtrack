@@ -1,8 +1,25 @@
 export interface User {
   id: string;
   username: string;
+  /** "admin" | "user" */
   role: string;
+  displayName: string | null;
+  currency: string;
+  birthYear: number | null;
+  monthlyIncome: number | null;
+  payday: number | null;
+  hourlyRate: number | null;
+  /** Impulse Guard cooldown: 24 | 48 | 72 | 168 */
+  cooldownHours: number;
+  onboardingCompleted: boolean;
+  isDemo: boolean;
+  demoExpiresAt: string | null;
+  createdAt: string;
 }
+
+export type ProfilePatch = Partial<
+  Pick<User, 'displayName' | 'currency' | 'birthYear' | 'monthlyIncome' | 'payday' | 'hourlyRate' | 'cooldownHours' | 'onboardingCompleted'>
+>;
 
 export interface Subcategory {
   id: string;

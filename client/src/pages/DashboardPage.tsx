@@ -140,7 +140,7 @@ export function DashboardPage() {
       {/* ── Header ── */}
       <div className="page-header">
         <h1 className="page-title">Dashboard</h1>
-        <button className="btn-ghost" onClick={logout} style={{ fontSize: 13 }}>
+        <button className="btn-ghost" onClick={() => logout()} style={{ fontSize: 13 }}>
           Log out
         </button>
       </div>

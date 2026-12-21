@@ -367,7 +367,7 @@ export function AdminPage() {
     <div className="container" style={{ paddingBottom: 24 }}>
       <div className="page-header">
         <h1 className="page-title">Admin</h1>
-        <button className="btn-ghost" onClick={logout} style={{ fontSize: 13 }}>
+        <button className="btn-ghost" onClick={() => logout()} style={{ fontSize: 13 }}>
           Log out
         </button>
       </div>

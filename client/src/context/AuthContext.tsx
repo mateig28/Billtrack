@@ -1,81 +1,147 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import api from '../lib/api';
-import type { User } from '../types';
+import api, { TOKEN_KEY } from '../lib/api';
+import { setCurrentCurrency } from '../lib/format';
+import type { ProfilePatch, User } from '../types';
 
 interface AuthContextValue {
   user: User | null;
   token: string | null;
   isAdmin: boolean;
+  isDemo: boolean;
   isLoading: boolean;
+  /** Name to greet the user with. */
+  firstName: string;
   login: (username: string, password: string) => Promise<void>;
-  logout: () => void;
+  signup: (username: string, password: string) => Promise<void>;
+  /** Start a fresh demo session as Alex. */
+  startDemo: () => Promise<void>;
+  /** Sign out and go to `to` (default: the landing page). */
+  logout: (to?: string) => void;
+  refreshUser: () => Promise<void>;
+  updateProfile: (patch: ProfilePatch) => Promise<User>;
+  /** Replace the user object after an endpoint returned a fresh one (e.g. onboarding). */
+  setUserData: (user: User) => void;
+  deleteAccount: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+type AuthResponse = { token: string; user: User };
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUserState] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
 
-  // On mount, check for a saved token and validate the session
+  const setUser = useCallback((u: User | null) => {
+    setCurrentCurrency(u?.currency);
+    setUserState(u);
+  }, []);
+
+  // On mount, validate a saved session
   useEffect(() => {
-    const savedToken = localStorage.getItem('billtracker_token');
+    const savedToken = localStorage.getItem(TOKEN_KEY);
     if (!savedToken) {
       setIsLoading(false);
       return;
     }
-
     setToken(savedToken);
-
     api
       .get<User>('/auth/me')
       .then((res) => setUser(res.data))
       .catch(() => {
-        // Invalid or expired token — clear storage
-        localStorage.removeItem('billtracker_token');
+        localStorage.removeItem(TOKEN_KEY);
         setToken(null);
       })
       .finally(() => setIsLoading(false));
-  }, []);
+  }, [setUser]);
 
-  const login = async (username: string, password: string) => {
-    const res = await api.post<{ token: string; user: User }>('/auth/login', {
-      username,
-      password,
-    });
+  const acceptSession = useCallback(
+    ({ token: newToken, user: newUser }: AuthResponse) => {
+      localStorage.setItem(TOKEN_KEY, newToken);
+      setToken(newToken);
+      setUser(newUser);
+      navigate(newUser.onboardingCompleted ? '/' : '/onboarding', { replace: true });
+    },
+    [navigate, setUser],
+  );
 
-    const { token: newToken, user: newUser } = res.data;
-    localStorage.setItem('billtracker_token', newToken);
-    setToken(newToken);
-    setUser(newUser);
-    navigate('/');
-  };
+  const login = useCallback(
+    async (username: string, password: string) => {
+      const res = await api.post<AuthResponse>('/auth/login', { username, password });
+      acceptSession(res.data);
+    },
+    [acceptSession],
+  );
 
-  const logout = () => {
-    localStorage.removeItem('billtracker_token');
+  const signup = useCallback(
+    async (username: string, password: string) => {
+      const res = await api.post<AuthResponse>('/auth/signup', { username, password });
+      acceptSession(res.data);
+    },
+    [acceptSession],
+  );
+
+  const startDemo = useCallback(async () => {
+    const res = await api.post<AuthResponse>('/demo/start');
+    acceptSession(res.data);
+  }, [acceptSession]);
+
+  const clearSession = useCallback(() => {
+    localStorage.removeItem(TOKEN_KEY);
     setToken(null);
     setUser(null);
-    navigate('/login');
-  };
+  }, [setUser]);
 
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        token,
-        isAdmin: user?.role === 'admin',
-        isLoading,
-        login,
-        logout,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
+  const logout = useCallback((to = '/welcome') => {
+    clearSession();
+    navigate(to, { replace: true });
+  }, [clearSession, navigate]);
+
+  const refreshUser = useCallback(async () => {
+    const res = await api.get<User>('/auth/me');
+    setUser(res.data);
+  }, [setUser]);
+
+  const updateProfile = useCallback(
+    async (patch: ProfilePatch) => {
+      const res = await api.patch<User>('/auth/me', patch);
+      setUser(res.data);
+      return res.data;
+    },
+    [setUser],
   );
+
+  const deleteAccount = useCallback(async () => {
+    await api.delete('/auth/me');
+    clearSession();
+    navigate('/welcome', { replace: true });
+  }, [clearSession, navigate]);
+
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      user,
+      token,
+      isAdmin: user?.role === 'admin',
+      isDemo: Boolean(user?.isDemo),
+      isLoading,
+      firstName: (user?.displayName || user?.username || '').split(' ')[0],
+      login,
+      signup,
+      startDemo,
+      logout,
+      refreshUser,
+      updateProfile,
+      setUserData: setUser,
+      deleteAccount,
+    }),
+    [user, token, isLoading, login, signup, startDemo, logout, refreshUser, updateProfile, setUser, deleteAccount],
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 // Convenience hook for the auth context

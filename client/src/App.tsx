@@ -3,7 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Camera, FileUp, Heart, Sparkles } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
-import { ProtectedRoute } from './components/ProtectedRoute';
+import { ProtectedRoute, PublicOnlyRoute } from './components/ProtectedRoute';
 import { Layout } from './components/Layout';
 
 // Route-level code splitting: each page is its own chunk.
@@ -17,6 +17,9 @@ const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ de
 const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })));
 const ComingSoonPage = lazy(() => import('./pages/ComingSoonPage'));
 const DevUiPage = lazy(() => import('./pages/DevUiPage'));
+const WelcomePage = lazy(() => import('./pages/WelcomePage'));
+const SignupPage = lazy(() => import('./pages/SignupPage'));
+const OnboardingPage = lazy(() => import('./pages/OnboardingPage'));
 
 function AdminRoute({ children }: { children: ReactNode }) {
   const { isAdmin } = useAuth();
@@ -35,7 +38,17 @@ export default function App() {
         <AuthProvider>
           <Suspense fallback={<FullPageFallback />}>
             <Routes>
-              <Route path="/login" element={<LoginPage />} />
+              <Route path="/welcome" element={<PublicOnlyRoute><WelcomePage /></PublicOnlyRoute>} />
+              <Route path="/login" element={<PublicOnlyRoute><LoginPage /></PublicOnlyRoute>} />
+              <Route path="/signup" element={<PublicOnlyRoute><SignupPage /></PublicOnlyRoute>} />
+              <Route
+                path="/onboarding"
+                element={
+                  <ProtectedRoute allowIncompleteOnboarding>
+                    <OnboardingPage />
+                  </ProtectedRoute>
+                }
+              />
               {/* Hidden component gallery for QA and screenshots (not in the nav). */}
               <Route path="/dev/ui" element={<DevUiPage />} />
 

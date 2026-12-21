@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 import { MORE_NAV, PRIMARY_NAV, titleForPath, type NavItem } from './shell/nav';
 import { AddSheet, DATA_CHANGED_EVENT } from './shell/AddSheet';
 import { ProfileSheet } from './shell/ProfileSheet';
+import { DemoBanner } from './shell/DemoBanner';
 
 function PageFallback() {
   return (
@@ -108,11 +109,11 @@ export function Layout() {
         <div className="flex flex-col gap-1 border-t border-border p-3">
           <ThemeToggle withLabel />
           <div className="flex items-center gap-3 rounded-md px-3 py-2">
-            <Avatar name={user?.username ?? '?'} size="sm" />
-            <span className="min-w-0 flex-1 truncate text-sm font-medium text-text">{user?.username}</span>
+            <Avatar name={user?.displayName || user?.username || '?'} size="sm" />
+            <span className="min-w-0 flex-1 truncate text-sm font-medium text-text">{user?.displayName || user?.username}</span>
             <button
               type="button"
-              onClick={logout}
+              onClick={() => logout()}
               aria-label="Log out"
               className="grid size-9 place-items-center rounded-sm text-text-3 outline-none hover:bg-surface-3 hover:text-text focus-visible:ring-2 focus-visible:ring-ring"
             >
@@ -134,13 +135,14 @@ export function Layout() {
           aria-label="Open menu"
           className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <Avatar name={user?.username ?? '?'} size="sm" />
+          <Avatar name={user?.displayName || user?.username || '?'} size="sm" />
         </button>
       </header>
 
       {/* Page */}
       <main className="lg:pl-(--sidebar-w)">
         <div className="mx-auto w-full max-w-5xl px-4 pt-5 pb-[calc(var(--tabbar-h)+env(safe-area-inset-bottom)+2rem)] md:px-6 lg:px-10 lg:pt-10 lg:pb-16">
+          <DemoBanner />
           <Suspense fallback={<PageFallback />}>
             <Outlet key={dataVersion} />
           </Suspense>
