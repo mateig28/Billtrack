@@ -84,7 +84,7 @@ export function buildAlexTransactions(now = new Date()): Tx[] {
 
     // Small everyday stuff
     if (rnd() < 0.3) add({ type: 'expense', cat: 'Groceries', amount: between(1.2, 3.8), merchant: pick(['Corner Shop', 'FreshMart']), note: pick(['Energy drink', 'Snacks', 'Water & gum', 'Chocolate bar']), date: d, paymentMethod: rnd() < 0.5 ? 'cash' : 'card' });
-    if (dow === 0 && rnd() < 0.5) add({ type: 'expense', cat: 'Eating Out', amount: between(2.5, 4.5), merchant: 'Café Mocha', note: 'Sunday coffee', date: d });
+    if (dow === 0 && rnd() < 0.5 && !isCurrent) add({ type: 'expense', cat: 'Eating Out', amount: between(2.5, 4.5), merchant: 'Café Mocha', note: 'Sunday coffee', date: d });
 
     // Weekly-ish groceries
     if (dow === 3) add({ type: 'expense', cat: 'Groceries', amount: between(6, 15), merchant: pick(['FreshMart', 'Daily Market']), note: 'Snacks & basics', date: d });

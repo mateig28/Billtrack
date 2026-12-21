@@ -4,6 +4,14 @@ import { authenticate, AuthRequest } from '../middleware/auth';
 
 const router = Router();
 
+/** Accepts an ISO date string; null/'' clears it; anything unparsable is ignored. */
+function parseDeadline(value: unknown): Date | null | undefined {
+  if (value === null || value === '') return null;
+  if (typeof value !== 'string') return undefined;
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? undefined : d;
+}
+
 // Compute goal progress from the savings pool.
 // Deposits marked for a goal count for that goal first; the rest of the pool fills goals in priority order.
 async function calculateGoalProgress(userId: string) {
@@ -77,7 +85,7 @@ router.get('/goals', authenticate, async (req: AuthRequest, res: Response) => {
 // POST /api/finance/goals — create a new goal
 router.post('/goals', authenticate, async (req: AuthRequest, res: Response) => {
   try {
-    const { name, targetAmount, priority } = req.body;
+    const { name, targetAmount, priority, deadline } = req.body;
     const userId = req.user!.userId;
 
     if (!name || targetAmount === undefined) {
@@ -105,6 +113,7 @@ router.post('/goals', authenticate, async (req: AuthRequest, res: Response) => {
         name,
         targetAmount,
         priority: finalPriority,
+        deadline: parseDeadline(deadline) ?? null,
         userId,
       },
     });
@@ -148,7 +157,7 @@ router.put('/goals/reorder', authenticate, async (req: AuthRequest, res: Respons
 router.put('/goals/:id', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
-    const { name, targetAmount, priority } = req.body;
+    const { name, targetAmount, priority, deadline } = req.body;
     const userId = req.user!.userId;
 
     const existing = await prisma.savingGoal.findUnique({ where: { id } });
@@ -173,6 +182,7 @@ router.put('/goals/:id', authenticate, async (req: AuthRequest, res: Response) =
         ...(name && { name }),
         ...(targetAmount !== undefined && { targetAmount }),
         ...(priority !== undefined && { priority }),
+        ...(deadline !== undefined && { deadline: parseDeadline(deadline) ?? null }),
       },
     });
 
@@ -212,10 +222,10 @@ router.post('/goals/:id/complete', authenticate, async (req: AuthRequest, res: R
     }
 
     // Find the first expense category to attach the transaction to
-    const expenseCategory = await prisma.category.findFirst({
-      where: { type: 'expense' },
-      orderBy: { sortOrder: 'asc' },
-    });
+    // A finished goal is a purchase: record it under "Other" (fallback: first expense category)
+    const expenseCategory =
+      (await prisma.category.findFirst({ where: { type: 'expense', name: 'Other' } })) ??
+      (await prisma.category.findFirst({ where: { type: 'expense' }, orderBy: { sortOrder: 'asc' } }));
 
     if (!expenseCategory) {
       res.status(500).json({ error: 'No expense categories found' });

@@ -7,7 +7,7 @@ const router = Router();
 // POST /api/finance/transactions — create a new transaction (any authenticated user)
 router.post('/transactions', authenticate, async (req: AuthRequest, res: Response) => {
   try {
-    const { type, amount, currency, note, date, categoryId, subcategoryId, paymentMethod, isPending } = req.body;
+    const { type, amount, currency, note, date, categoryId, subcategoryId, paymentMethod, isPending, merchant } = req.body;
 
     if (!type || amount === undefined || !categoryId) {
       res.status(400).json({ error: 'Type, amount and category are required' });
@@ -41,6 +41,7 @@ router.post('/transactions', authenticate, async (req: AuthRequest, res: Respons
         amount,
         currency: currency || 'EUR',
         note: note || null,
+        merchant: typeof merchant === 'string' && merchant.trim() ? merchant.trim().slice(0, 80) : null,
         date: date ? new Date(date) : new Date(),
         categoryId,
         subcategoryId: subcategoryId || null,
@@ -141,7 +142,7 @@ router.put('/transactions/:id', authenticate, async (req: AuthRequest, res: Resp
       return;
     }
 
-    const { type, amount, currency, note, date, categoryId, subcategoryId, paymentMethod, isPending } = req.body;
+    const { type, amount, currency, note, date, categoryId, subcategoryId, paymentMethod, isPending, merchant } = req.body;
 
     if (type && !['income', 'expense', 'savings'].includes(type)) {
       res.status(400).json({ error: 'Type must be "income", "expense" or "savings"' });
@@ -173,6 +174,7 @@ router.put('/transactions/:id', authenticate, async (req: AuthRequest, res: Resp
         ...(amount !== undefined && { amount }),
         ...(currency && { currency }),
         ...(note !== undefined && { note }),
+        ...(merchant !== undefined && { merchant: typeof merchant === 'string' && merchant.trim() ? merchant.trim().slice(0, 80) : null }),
         ...(date && { date: new Date(date) }),
         ...(categoryId && { categoryId }),
         ...(subcategoryId !== undefined && { subcategoryId: subcategoryId || null }),
