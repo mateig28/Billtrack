@@ -42,16 +42,13 @@ export function AddSheet({ open, onOpenChange }: AddSheetProps) {
       description={manual ? undefined : 'Pick the fastest way. We do the typing where we can.'}
     >
       {manual ? (
-        <div className="vireo-legacy-form">
-          <TransactionForm
-            presetType="expense"
-            compact
-            onSuccess={() => {
-              window.dispatchEvent(new Event(DATA_CHANGED_EVENT));
-              close();
-            }}
-          />
-        </div>
+        <TransactionForm
+          presetType="expense"
+          onSuccess={() => {
+            window.dispatchEvent(new Event(DATA_CHANGED_EVENT));
+            close();
+          }}
+        />
       ) : (
         <div className="flex flex-col gap-2">
           {options.map(({ icon: Icon, label, hint, onSelect }) => (

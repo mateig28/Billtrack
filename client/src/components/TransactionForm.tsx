@@ -1,24 +1,41 @@
-import { useState, useEffect } from 'react';
-import api from '../lib/api';
-import { useToast } from '../context/ToastContext';
-import type { Category, Transaction, TransactionPayload } from '../types';
-import { DEFAULT_CURRENCY } from '../lib/format';
-import { CategoryIcon, categoryColor, categoryTint } from '../lib/categories';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { AlertCircle, CalendarClock, Repeat } from 'lucide-react';
+import api, { apiErrorMessage } from '@/lib/api';
+import { useToast } from '@/context/ToastContext';
+import type { Category, Transaction } from '@/types';
+import { currencySymbol, getCurrentCurrency } from '@/lib/format';
+import { CategoryIcon, categoryTint } from '@/lib/categories';
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Field, Input } from '@/components/ui/input';
+import { Segmented } from '@/components/ui/segmented';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Chip } from '@/components/ui/chip';
+import { SwitchRow } from '@/components/activity/Switch';
+import { iconColor, toDateInput, type ActivityTransaction } from '@/components/activity/shared';
+
+type TxnType = 'expense' | 'income' | 'savings';
 
 interface Props {
-  onSuccess: () => void;
+  /** Called after a successful save (the shell uses it to refresh data). */
+  onSuccess: (saved?: Transaction) => void;
   editTransaction?: Transaction | null;
   onCancelEdit?: () => void;
   presetCategoryId?: string;
   presetSubcategoryId?: string;
-  presetType?: 'expense' | 'income' | 'savings';
+  presetType?: TxnType;
+  /** Kept for backwards compatibility; the form is always sheet-friendly now. */
   compact?: boolean;
 }
 
-function todayString() {
-  return new Date().toISOString().split('T')[0];
+/** Parses "12,50" or "12.50" into 12.5; NaN when invalid. */
+function parseAmount(raw: string): number {
+  const cleaned = raw.replace(/\s/g, '').replace(',', '.');
+  if (!/^\d*\.?\d{0,2}$/.test(cleaned) || cleaned === '' || cleaned === '.') return NaN;
+  return Number(cleaned);
 }
 
+/** Amount first, then type, category, details. Used by the Add sheet and by Edit. */
 export function TransactionForm({
   onSuccess,
   editTransaction,
@@ -26,306 +43,319 @@ export function TransactionForm({
   presetCategoryId,
   presetSubcategoryId,
   presetType,
-  compact = false,
 }: Props) {
   const { showToast } = useToast();
+  const edit = (editTransaction ?? null) as ActivityTransaction | null;
+  const isEditing = !!edit;
+  const lockedCategory = !!presetCategoryId && !isEditing;
 
-  const [type, setType] = useState<'expense' | 'income' | 'savings'>(presetType ?? 'expense');
-  const [amount, setAmount] = useState('');
-  const [categoryId, setCategoryId] = useState(presetCategoryId ?? '');
-  const [subcategoryId, setSubcategoryId] = useState(presetSubcategoryId ?? '');
-  const [note, setNote] = useState('');
-  const [date, setDate] = useState(todayString());
-  const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card'>('card');
-  const [isPending, setIsPending] = useState(false);
-  const [showDetails, setShowDetails] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [type, setType] = useState<TxnType>(edit?.type ?? presetType ?? 'expense');
+  const [amount, setAmount] = useState(edit ? String(edit.amount) : '');
+  const [categoryId, setCategoryId] = useState(edit?.categoryId ?? presetCategoryId ?? '');
+  const [subcategoryId, setSubcategoryId] = useState(edit?.subcategoryId ?? presetSubcategoryId ?? '');
+  const [merchant, setMerchant] = useState(edit?.merchant ?? '');
+  const [note, setNote] = useState(edit?.note ?? '');
+  const [date, setDate] = useState(edit ? toDateInput(new Date(edit.date)) : toDateInput());
+  const [paymentMethod, setPaymentMethod] = useState<'card' | 'cash'>(edit?.paymentMethod ?? 'card');
+  const [isPending, setIsPending] = useState(edit?.isPending ?? false);
+  const [submitting, setSubmitting] = useState(false);
+  const [errors, setErrors] = useState<{ amount?: string; category?: string; form?: string }>({});
 
   const [categories, setCategories] = useState<Category[]>([]);
-  const [loadingCats, setLoadingCats] = useState(true);
+  const [catState, setCatState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const amountRef = useRef<HTMLInputElement>(null);
 
-  const isEditing = !!editTransaction;
-  const lockedType = !!presetCategoryId;
-
-  useEffect(() => {
+  const loadCategories = () => {
+    setCatState('loading');
     api
       .get<Category[]>('/finance/categories')
-      .then((res) => setCategories(res.data))
-      .catch(() => showToast("Couldn't load categories", 'error'))
-      .finally(() => setLoadingCats(false));
-  }, []);
-
-  // Prefill when editing
-  useEffect(() => {
-    if (editTransaction) {
-      setType(editTransaction.type);
-      setAmount(String(editTransaction.amount));
-      setCategoryId(editTransaction.categoryId);
-      setSubcategoryId(editTransaction.subcategoryId || '');
-      setNote(editTransaction.note || '');
-      setDate(editTransaction.date.split('T')[0]);
-      setPaymentMethod(editTransaction.paymentMethod ?? 'card');
-      setIsPending(editTransaction.isPending ?? false);
-      setShowDetails(true);
-    }
-  }, [editTransaction]);
-
-  useEffect(() => {
-    if (presetSubcategoryId && categories.length > 0) {
-      setSubcategoryId(presetSubcategoryId);
-      setShowDetails(true);
-    }
-  }, [presetSubcategoryId, categories.length]);
-
-  const resetForm = () => {
-    setType(presetType ?? 'expense');
-    setAmount('');
-    setCategoryId(presetCategoryId ?? '');
-    setSubcategoryId(presetSubcategoryId ?? '');
-    setNote('');
-    setDate(todayString());
-    setPaymentMethod('card');
-    setIsPending(false);
-    setShowDetails(false);
+      .then((res) => {
+        setCategories(res.data);
+        setCatState('ready');
+      })
+      .catch(() => setCatState('error'));
   };
+
+  useEffect(loadCategories, []);
 
   const effectiveType = type === 'savings' ? 'expense' : type;
-  const filteredCategories = categories.filter((c) => c.type === effectiveType);
+  const visibleCategories = useMemo(() => categories.filter((c) => c.type === effectiveType), [categories, effectiveType]);
   const selectedCategory = categories.find((c) => c.id === categoryId);
   const subcategories = selectedCategory?.subcategories ?? [];
+  const symbol = currencySymbol();
 
-  const handleTypeChange = (newType: 'expense' | 'income' | 'savings') => {
-    if (lockedType) return;
-    setType(newType);
-    if (newType !== 'savings') setCategoryId('');
-    setSubcategoryId('');
+  const changeType = (next: TxnType) => {
+    if (next === type) return;
+    setType(next);
+    if (!lockedCategory) {
+      setCategoryId('');
+      setSubcategoryId('');
+    }
   };
 
-  const handleCategorySelect = (id: string) => {
-    if (lockedType) return;
-    setCategoryId(id === categoryId ? '' : id);
+  const pickCategory = (id: string) => {
+    if (lockedCategory) return;
+    setCategoryId(id);
     setSubcategoryId('');
+    setErrors((e) => ({ ...e, category: undefined }));
   };
 
-  const handleSubmit = async () => {
-    const parsedAmount = parseFloat(amount);
-    if (!amount || isNaN(parsedAmount) || parsedAmount <= 0) {
-      showToast('Amount must be a positive number', 'error');
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    const value = parseAmount(amount);
+    const next: typeof errors = {};
+    if (!amount.trim()) next.amount = 'How much? Type an amount first.';
+    else if (Number.isNaN(value) || value <= 0) next.amount = 'Use a positive number, like 12.50.';
+    else if (value > 1_000_000) next.amount = 'That is a lot of money. Double-check the amount.';
+    if (!categoryId) next.category = 'Pick a category so we can sort it.';
+    setErrors(next);
+    if (next.amount) {
+      amountRef.current?.focus();
       return;
     }
-    if (!categoryId) {
-      showToast('Pick a category', 'error');
-      return;
-    }
+    if (next.category) return;
 
-    const payload: TransactionPayload = {
+    const payload = {
       type,
-      amount: parsedAmount,
+      amount: Math.round(value * 100) / 100,
       categoryId,
-      ...(subcategoryId && { subcategoryId }),
-      ...(note.trim() && { note: note.trim() }),
+      subcategoryId: subcategoryId || (isEditing ? null : undefined),
+      merchant: merchant.trim() || (isEditing ? null : undefined),
+      note: note.trim() || (isEditing ? null : undefined),
       date,
-      currency: DEFAULT_CURRENCY,
+      currency: edit?.currency ?? getCurrentCurrency(),
       paymentMethod,
       isPending,
     };
 
-    setIsSubmitting(true);
+    setSubmitting(true);
     try {
-      if (isEditing && editTransaction) {
-        await api.put(`/finance/transactions/${editTransaction.id}`, payload);
-        showToast('Transaction updated ✓');
-      } else {
-        await api.post('/finance/transactions', payload);
-        showToast('Transaction added ✓');
-        resetForm();
-      }
-      onSuccess();
-    } catch (err: unknown) {
-      const axiosError = err as { response?: { data?: { error?: string } } };
-      const msg = axiosError?.response?.data?.error;
-      showToast(msg || "Couldn't save the transaction", 'error');
+      const res = isEditing
+        ? await api.put<Transaction>(`/finance/transactions/${edit!.id}`, payload)
+        : await api.post<Transaction>('/finance/transactions', payload);
+      showToast(isEditing ? 'Saved. All up to date.' : isPending ? 'Planned. We’ll keep it on the radar.' : 'Added. Nice and tidy.');
+      onSuccess(res.data);
+    } catch (err) {
+      setErrors({ form: apiErrorMessage(err, 'Couldn’t save that one. Try again.') });
     } finally {
-      setIsSubmitting(false);
+      setSubmitting(false);
     }
   };
 
+  const submitLabel = isEditing ? 'Save changes' : isPending ? 'Add planned' : type === 'income' ? 'Add income' : 'Add expense';
+
   return (
-    <div className="txn-form">
-      {!compact && (
-        <div className="txn-form-title">
-          {isEditing ? 'Edit transaction' : 'New transaction'}
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
+      {/* Amount first */}
+      <div className="flex flex-col items-center gap-1.5">
+        <label htmlFor="txn-amount" className="label-caps text-text-3">
+          Amount
+        </label>
+        <div
+          onClick={() => amountRef.current?.focus()}
+          className={cn(
+            'flex w-full cursor-text items-baseline justify-center gap-1 rounded-lg border bg-surface-2 px-4 py-3 transition-colors duration-(--dur-fast) ease-vireo focus-within:border-brand-soft',
+            errors.amount ? 'border-negative' : 'border-border',
+          )}
+        >
+          <span className="font-display-tight text-3xl text-text-3" aria-hidden="true">
+            {symbol}
+          </span>
+          <input
+            id="txn-amount"
+            ref={amountRef}
+            type="text"
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder="0.00"
+            value={amount}
+            onChange={(e) => {
+              setAmount(e.target.value.replace(/[^\d.,]/g, ''));
+              if (errors.amount) setErrors((x) => ({ ...x, amount: undefined }));
+            }}
+            aria-invalid={!!errors.amount || undefined}
+            aria-describedby={errors.amount ? 'txn-amount-error' : undefined}
+            className="tabular field-sizing-content w-auto min-w-16 max-w-56 rounded-none border-0 bg-transparent p-0 text-center font-display-tight text-4xl text-text shadow-none outline-none placeholder:text-text-3 focus:shadow-none"
+          />
         </div>
-      )}
+        {errors.amount && (
+          <p id="txn-amount-error" role="alert" className="text-caption text-negative">
+            {errors.amount}
+          </p>
+        )}
+      </div>
 
-      {/* Type toggle */}
-      {!lockedType && (
-        <div className="type-toggle">
-          <button
-            className={`type-btn ${type === 'income' ? 'active-income' : ''}`}
-            onClick={() => handleTypeChange('income')}
-            type="button"
-          >
-            ↑ Income
-          </button>
-          <button
-            className={`type-btn ${type === 'expense' ? 'active-expense' : ''}`}
-            onClick={() => handleTypeChange('expense')}
-            type="button"
-          >
-            ↓ Expense
-          </button>
-        </div>
-      )}
-
-      {/* Amount */}
-      <div className="amount-wrapper">
-        <input
-          className="amount-input"
-          type="number"
-          inputMode="decimal"
-          placeholder="0"
-          value={amount}
-          onChange={(e) => setAmount(e.target.value)}
-          min="0.01"
-          step="0.01"
+      {!lockedCategory && (
+        <Segmented
+          label="Type"
+          block
+          value={type === 'income' ? 'income' : 'expense'}
+          onChange={(v) => changeType(v)}
+          options={[
+            { value: 'expense', label: 'Expense' },
+            { value: 'income', label: 'Income' },
+          ]}
         />
-        <span className="amount-currency">{DEFAULT_CURRENCY}</span>
-      </div>
-
-      {/* Toggle cash/card */}
-      <div className="payment-toggle">
-        <button
-          className={`payment-btn ${paymentMethod === 'cash' ? 'active' : ''}`}
-          onClick={() => setPaymentMethod('cash')}
-          type="button"
-        >
-          💵 Cash
-        </button>
-        <button
-          className={`payment-btn ${paymentMethod === 'card' ? 'active' : ''}`}
-          onClick={() => setPaymentMethod('card')}
-          type="button"
-        >
-          💳 Card
-        </button>
-      </div>
-
-      {/* Planned transaction toggle */}
-      <button
-        className={`pending-toggle ${isPending ? 'active' : ''}`}
-        onClick={() => setIsPending((v) => !v)}
-        type="button"
-      >
-        {isPending ? '📅 Planned (upcoming)' : '📅 Mark as planned'}
-      </button>
+      )}
 
       {/* Category grid */}
-      {!lockedType && (
-        loadingCats ? (
-          <div className="loading-state"><div className="spinner" /></div>
-        ) : (
-          <>
-            <div className="categories-label">Category</div>
-            <div className="categories-grid">
-              {filteredCategories.map((cat) => (
-                <button
-                  key={cat.id}
-                  className={`cat-btn ${categoryId === cat.id ? 'selected' : ''}`}
-                  onClick={() => handleCategorySelect(cat.id)}
-                  type="button"
-                  style={
-                    categoryId === cat.id && cat.color
-                      ? { borderColor: categoryColor(cat.color), backgroundColor: categoryTint(cat.color) }
-                      : undefined
-                  }
-                >
-                  <span className="cat-btn-icon"><CategoryIcon icon={cat.icon} size={18} /></span>
-                  {cat.name}
-                </button>
+      {!lockedCategory && (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-2 text-caption font-medium text-text-2">Category</legend>
+          {catState === 'loading' ? (
+            <div className="grid grid-cols-4 gap-2" aria-busy="true" aria-label="Loading categories">
+              {Array.from({ length: 8 }, (_, i) => (
+                <Skeleton key={i} className="h-19 rounded-md" />
               ))}
             </div>
-          </>
-        )
-      )}
-
-      {/* Details: subcategory, note, date */}
-      {!lockedType && (
-        <button
-          className="details-toggle"
-          onClick={() => setShowDetails((v) => !v)}
-          type="button"
-        >
-          {showDetails ? '▲ Hide details' : '▼ Details (subcategory, note, date)'}
-        </button>
-      )}
-
-      {(showDetails || lockedType) && (
-        <div className="details-panel">
-          {subcategories.length > 0 && (
-            <div className="form-group">
-              <label>Subcategory</label>
-              <select
-                value={subcategoryId}
-                onChange={(e) => setSubcategoryId(e.target.value)}
-                disabled={!!presetSubcategoryId}
-              >
-                <option value="">— no subcategory —</option>
-                {subcategories.map((sub) => (
-                  <option key={sub.id} value={sub.id}>
-                    {sub.name}
-                  </option>
-                ))}
-              </select>
+          ) : catState === 'error' ? (
+            <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-surface-2 p-3 text-sm text-text-2">
+              <span>Categories didn’t load.</span>
+              <Button size="sm" variant="secondary" type="button" onClick={loadCategories}>
+                Try again
+              </Button>
+            </div>
+          ) : (
+            <div role="radiogroup" aria-label="Category" className="grid grid-cols-4 gap-2 sm:grid-cols-5">
+              {visibleCategories.map((c) => {
+                const active = c.id === categoryId;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => pickCategory(c.id)}
+                    className={cn(
+                      'flex min-h-19 flex-col items-center justify-start gap-1.5 rounded-md border px-1 pt-2 pb-1.5 outline-none transition-colors duration-(--dur-fast) ease-vireo focus-visible:ring-2 focus-visible:ring-ring',
+                      active ? 'border-brand-soft bg-brand-tint' : 'border-transparent hover:bg-surface-2',
+                    )}
+                  >
+                    <span
+                      className="grid size-9 place-items-center rounded-full"
+                      style={{ backgroundColor: categoryTint(c.color, active ? 28 : 16), color: iconColor(c.color) }}
+                    >
+                      <CategoryIcon icon={c.icon} size={18} />
+                    </span>
+                    <span className={cn('line-clamp-2 text-center text-xs leading-tight', active ? 'font-semibold text-text' : 'text-text-2')}>
+                      {c.name}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           )}
+          {errors.category && (
+            <p role="alert" className="text-caption text-negative">
+              {errors.category}
+            </p>
+          )}
+        </fieldset>
+      )}
 
-          <div className="form-row">
-            <div className="form-group">
-              <label>Note</label>
-              <input
-                type="text"
-                placeholder="Optional..."
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                maxLength={200}
-              />
-            </div>
-            <div className="form-group">
-              <label>Date</label>
-              <input
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                style={{ colorScheme: 'dark' }}
-              />
-            </div>
+      {/* Optional subcategory */}
+      {subcategories.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <span className="text-caption font-medium text-text-2">
+            Subcategory <span className="text-text-3">· optional</span>
+          </span>
+          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+            <Chip selected={!subcategoryId} onClick={() => setSubcategoryId('')} disabled={!!presetSubcategoryId && !isEditing}>
+              None
+            </Chip>
+            {subcategories.map((s) => (
+              <Chip
+                key={s.id}
+                selected={subcategoryId === s.id}
+                onClick={() => setSubcategoryId(s.id)}
+                disabled={!!presetSubcategoryId && !isEditing}
+              >
+                {s.name}
+              </Chip>
+            ))}
           </div>
         </div>
       )}
 
-      <button
-        className={`btn-submit ${isPending ? 'pending' : type}`}
-        onClick={handleSubmit}
-        disabled={isSubmitting}
-        type="button"
-      >
-        {isSubmitting
-          ? 'Saving...'
-          : isEditing
-          ? 'Update'
-          : isPending
-          ? '📅 Add planned'
-          : type === 'expense'
-          ? '↓ Add expense'
-          : '↑ Add income'}
-      </button>
+      <Field label="Merchant" htmlFor="txn-merchant">
+        <Input
+          id="txn-merchant"
+          placeholder={type === 'income' ? 'Who paid you?' : 'Where did it go?'}
+          value={merchant}
+          onChange={(e) => setMerchant(e.target.value)}
+          maxLength={80}
+          autoComplete="off"
+        />
+      </Field>
 
-      {isEditing && onCancelEdit && (
-        <button className="btn-cancel-edit" onClick={onCancelEdit} type="button">
-          Cancel editing
-        </button>
+      <div className="grid grid-cols-1 gap-4 min-[400px]:grid-cols-2">
+        <Field label="Date" htmlFor="txn-date">
+          <Input id="txn-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+        </Field>
+        <div className="flex flex-col gap-1.5">
+          <span className="text-caption font-medium text-text-2">Paid with</span>
+          <Segmented
+            label="Paid with"
+            block
+            value={paymentMethod}
+            onChange={setPaymentMethod}
+            options={[
+              { value: 'card', label: 'Card' },
+              { value: 'cash', label: 'Cash' },
+            ]}
+            className="h-11 [&>label]:h-full"
+          />
+        </div>
+      </div>
+
+      <Field label="Note" htmlFor="txn-note">
+        <Input
+          id="txn-note"
+          placeholder="Optional. Future you will thank you."
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          maxLength={200}
+          autoComplete="off"
+        />
+      </Field>
+
+      <div className="flex flex-col gap-2">
+        <SwitchRow
+          icon={<CalendarClock strokeWidth={1.75} />}
+          label="Planned (future)"
+          hint="Doesn’t touch your balance until you mark it done."
+          checked={isPending}
+          onChange={setIsPending}
+        />
+        {!isEditing && (
+          <SwitchRow
+            icon={<Repeat strokeWidth={1.75} />}
+            label="Repeat monthly"
+            hint="Repeating payments are coming soon."
+            checked={false}
+            onChange={() => {}}
+            disabled
+          />
+        )}
+      </div>
+
+      {errors.form && (
+        <p role="alert" className="flex items-start gap-2 rounded-md border border-negative/40 bg-negative/10 p-3 text-sm text-negative">
+          <AlertCircle className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          {errors.form}
+        </p>
       )}
-    </div>
+
+      <div className="flex flex-col gap-2">
+        <Button type="submit" size="lg" block loading={submitting}>
+          {submitLabel}
+        </Button>
+        {isEditing && onCancelEdit && (
+          <Button type="button" variant="ghost" block onClick={onCancelEdit} disabled={submitting}>
+            Cancel
+          </Button>
+        )}
+      </div>
+    </form>
   );
 }

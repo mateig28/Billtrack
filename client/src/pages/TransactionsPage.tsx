@@ -1,422 +1,566 @@
-import { useState, useEffect, useCallback } from 'react';
-import api from '../lib/api';
-import { useToast } from '../context/ToastContext';
-import { TransactionDetail } from '../components/TransactionDetail';
-import { TransactionForm } from '../components/TransactionForm';
-import type { Transaction, PaginatedTransactions, BalanceSummary } from '../types';
-import { formatMoney, formatMonth, formatDate } from '../lib/format';
-import { CategoryIcon } from '../lib/categories';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  AlertTriangle, CalendarClock, Camera, ChevronLeft, ChevronRight, CreditCard, FileUp, Plus, Repeat, Search,
+  SearchX, SlidersHorizontal, X,
+} from 'lucide-react';
+import api, { apiErrorMessage } from '@/lib/api';
+import { useToast } from '@/context/ToastContext';
+import type { PaginatedTransactions, Transaction } from '@/types';
+import { formatDate, formatMonth } from '@/lib/format';
+import { cn } from '@/lib/utils';
+import { PageHeader } from '@/components/ui/page-header';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Button } from '@/components/ui/button';
+import { Chip } from '@/components/ui/chip';
+import { Money } from '@/components/ui/money';
+import { Skeleton } from '@/components/ui/skeleton';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Sheet } from '@/components/ui/sheet';
+import { TransactionDetailContent } from '@/components/TransactionDetail';
+import { TransactionForm } from '@/components/TransactionForm';
+import { TransactionRow } from '@/components/activity/TransactionRow';
+import { CategoryFilterSheet, type FilterCategory } from '@/components/activity/CategoryFilterSheet';
+import {
+  SOURCE_LABELS, dayKey, paymentLabel, signedAmount, toDateInput, transactionTitle, type ActivityTransaction,
+} from '@/components/activity/shared';
 
-function getMonthOptions() {
-  const options: { label: string; month: number; year: number }[] = [];
-  const now = new Date();
-  for (let i = 0; i < 24; i++) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const month = d.getMonth() + 1;
-    const year = d.getFullYear();
-    options.push({ label: formatMonth(month, year), month, year });
-  }
-  return options;
+type TypeFilter = 'all' | 'income' | 'expense';
+type PayFilter = 'all' | 'card' | 'cash';
+type SheetState =
+  | { mode: 'closed' }
+  | { mode: 'add' }
+  | { mode: 'detail' | 'edit' | 'delete'; txn: ActivityTransaction };
+
+const MONTHS_BACK = 36;
+
+function currentYm() {
+  const d = new Date();
+  return { y: d.getFullYear(), m: d.getMonth() + 1 };
 }
 
-// Month options for the planned tab (current month + 12 months ahead)
-function getFutureMonthOptions() {
-  const options: { label: string; month: number; year: number }[] = [];
-  const now = new Date();
-  for (let i = 0; i < 13; i++) {
-    const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
-    const month = d.getMonth() + 1;
-    const year = d.getFullYear();
-    options.push({ label: formatMonth(month, year), month, year });
-  }
-  return options;
+function parseYm(raw: string | null) {
+  const match = raw?.match(/^(\d{4})-(\d{2})$/);
+  if (!match) return currentYm();
+  const y = Number(match[1]);
+  const m = Number(match[2]);
+  if (m < 1 || m > 12) return currentYm();
+  return { y, m };
 }
 
-function formatAmount(amount: number, type: 'income' | 'expense' | 'savings') {
-  const sign = type === 'income' ? '+' : type === 'expense' ? '-' : '→';
-  return `${sign}${formatMoney(amount)}`;
+function ymIndex({ y, m }: { y: number; m: number }) {
+  return y * 12 + (m - 1);
 }
 
-function fmt(n: number) {
-  return formatMoney(n, undefined, { decimals: 0 });
+function dayHeading(key: string) {
+  const today = toDateInput();
+  const y = new Date();
+  y.setDate(y.getDate() - 1);
+  if (key === today) return 'Today';
+  if (key === toDateInput(y)) return 'Yesterday';
+  const [yy, mm, dd] = key.split('-').map(Number);
+  return formatDate(new Date(yy, mm - 1, dd), { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
-function formatShortDate(dateStr: string) {
-  return formatDate(dateStr, { day: 'numeric', month: 'short' });
+function matchesSearch(t: ActivityTransaction, q: string) {
+  if (!q) return true;
+  const hay = [t.merchant, t.note, t.category.name, t.subcategory?.name].filter(Boolean).join(' ').toLowerCase();
+  return hay.includes(q);
 }
 
-type TypeFilter = 'all' | 'expense' | 'income';
-type ActiveTab = 'past' | 'future';
+function ListSkeleton() {
+  return (
+    <div className="flex flex-col gap-5" aria-busy="true" aria-label="Loading transactions">
+      {[0, 1].map((g) => (
+        <div key={g} className="flex flex-col gap-3">
+          <Skeleton className="h-4 w-28" />
+          {[0, 1, 2].map((r) => (
+            <div key={r} className="flex items-center gap-3 px-2">
+              <Skeleton className="size-10 rounded-full" />
+              <div className="flex flex-1 flex-col gap-1.5">
+                <Skeleton className="h-4 w-2/5" />
+                <Skeleton className="h-3 w-1/4" />
+              </div>
+              <Skeleton className="h-4 w-16" />
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
 
-const LIMIT = 20;
+function ComingSoon({ icon, title, text }: { icon: typeof Repeat; title: string; text: string }) {
+  return <EmptyState icon={icon} title={title} description={<>{text} <span className="text-text-3">Arrives with Smart Input this week.</span></>} />;
+}
 
 export function TransactionsPage() {
   const { showToast } = useToast();
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
 
-  const pastMonthOptions = getMonthOptions();
-  const futureMonthOptions = getFutureMonthOptions();
+  const ym = parseYm(params.get('month'));
+  const now = currentYm();
+  const isCurrentMonth = ymIndex(ym) === ymIndex(now);
+  const canGoNext = ymIndex(ym) < ymIndex(now);
+  const canGoPrev = ymIndex(now) - ymIndex(ym) < MONTHS_BACK;
+  const tab = params.get('tab') ?? 'transactions';
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>('past');
-  const [pastMonthIdx, setPastMonthIdx] = useState(0);
-  const [futureMonthIdx, setFutureMonthIdx] = useState(0);
-  const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
-  const [page, setPage] = useState(1);
-  const [showForm, setShowForm] = useState(false);
+  const setParam = (key: string, value: string | null) => {
+    setParams(
+      (p) => {
+        const next = new URLSearchParams(p);
+        if (value === null) next.delete(key);
+        else next.set(key, value);
+        return next;
+      },
+      { replace: true },
+    );
+  };
 
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [totalPages, setTotalPages] = useState(1);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [balance, setBalance] = useState<BalanceSummary | null>(null);
-  const [balanceLoading, setBalanceLoading] = useState(true);
+  const shiftMonth = (delta: number) => {
+    const d = new Date(ym.y, ym.m - 1 + delta, 1);
+    const target = { y: d.getFullYear(), m: d.getMonth() + 1 };
+    setParam('month', ymIndex(target) === ymIndex(now) ? null : `${target.y}-${String(target.m).padStart(2, '0')}`);
+  };
 
-  const [detailTxn, setDetailTxn] = useState<Transaction | null>(null);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [editTxn, setEditTxn] = useState<Transaction | null>(null);
-  const [completingId, setCompletingId] = useState<string | null>(null);
+  // Data
+  const [txns, setTxns] = useState<ActivityTransaction[]>([]);
+  const [planned, setPlanned] = useState<ActivityTransaction[]>([]);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [error, setError] = useState('');
+  const requestId = useRef(0);
 
-  const currentMonthOptions = activeTab === 'past' ? pastMonthOptions : futureMonthOptions;
-  const currentMonthIdx = activeTab === 'past' ? pastMonthIdx : futureMonthIdx;
-  const { month, year } = currentMonthOptions[currentMonthIdx];
-
-  const fetchBalance = useCallback(async () => {
-    setBalanceLoading(true);
-    try {
-      const res = await api.get<BalanceSummary>('/finance/balance');
-      setBalance(res.data);
-    } catch {
-      // fail silently
-    } finally {
-      setBalanceLoading(false);
-    }
-  }, []);
-
-  const fetchTransactions = useCallback(
-    async (resetList = true) => {
-      if (resetList) {
-        setIsLoading(true);
-        setPage(1);
-      } else {
-        setIsLoadingMore(true);
-      }
-
+  const load = useCallback(
+    async (quiet = false) => {
+      const id = ++requestId.current;
+      if (!quiet) setStatus('loading');
       try {
-        const currentPage = resetList ? 1 : page + 1;
-        const params: Record<string, string | number | boolean> = {
-          month,
-          year,
-          page: currentPage,
-          limit: LIMIT,
-          pending: activeTab === 'future',
-        };
-        if (typeFilter !== 'all') params.type = typeFilter;
-
-        const txnRes = await api.get<PaginatedTransactions>('/finance/transactions', { params });
-
-        if (resetList) {
-          setTransactions(txnRes.data.data);
-        } else {
-          setTransactions((prev) => [...prev, ...txnRes.data.data]);
-          setPage(currentPage);
-        }
-        setTotalPages(txnRes.data.pagination.totalPages);
-      } catch {
-        showToast("Couldn't load transactions", 'error');
-      } finally {
-        setIsLoading(false);
-        setIsLoadingMore(false);
+        const [monthRes, plannedRes] = await Promise.all([
+          api.get<PaginatedTransactions>('/finance/transactions', { params: { month: ym.m, year: ym.y, limit: 1000 } }),
+          api.get<PaginatedTransactions>('/finance/transactions', { params: { pending: true, limit: 100 } }),
+        ]);
+        if (id !== requestId.current) return;
+        setTxns(monthRes.data.data as ActivityTransaction[]);
+        setPlanned(
+          (plannedRes.data.data as ActivityTransaction[]).slice().sort((a, b) => a.date.localeCompare(b.date)),
+        );
+        setStatus('ready');
+      } catch (err) {
+        if (id !== requestId.current) return;
+        setError(apiErrorMessage(err, 'Couldn’t load your activity.'));
+        setStatus('error');
       }
     },
-    [month, year, typeFilter, page, activeTab, showToast]
+    [ym.m, ym.y],
   );
 
   useEffect(() => {
-    fetchBalance();
-  }, []);
+    load();
+  }, [load]);
 
-  useEffect(() => {
-    fetchTransactions(true);
-  }, [month, year, typeFilter, activeTab]);
+  // Filters
+  const [query, setQuery] = useState('');
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
+  const [payFilter, setPayFilter] = useState<PayFilter>('all');
+  // Category filter lives in the URL (?category=id1,id2) so Home's donut can deep-link into it.
+  const categoryParam = params.get('category') ?? '';
+  const catFilter = useMemo(() => categoryParam.split(',').filter(Boolean), [categoryParam]);
+  const setCatFilter = (ids: string[]) => setParam('category', ids.length ? ids.join(',') : null);
+  const [sourceFilter, setSourceFilter] = useState<string[]>([]);
+  const [catSheetOpen, setCatSheetOpen] = useState(false);
 
-  const handleDelete = async (id: string) => {
-    try {
-      await api.delete(`/finance/transactions/${id}`);
-      showToast('Transaction deleted');
-      setConfirmDeleteId(null);
-      setDetailTxn(null);
-      fetchTransactions(true);
-      fetchBalance();
-    } catch {
-      showToast("Couldn't delete it", 'error');
-    }
+  const q = query.trim().toLowerCase();
+  const filtersActive = !!q || typeFilter !== 'all' || payFilter !== 'all' || catFilter.length > 0 || sourceFilter.length > 0;
+  const clearFilters = () => {
+    setQuery('');
+    setTypeFilter('all');
+    setPayFilter('all');
+    setCatFilter([]);
+    setSourceFilter([]);
   };
 
-  const handleComplete = async (id: string) => {
-    setCompletingId(id);
+  const applyFilters = useCallback(
+    (list: ActivityTransaction[]) =>
+      list.filter(
+        (t) =>
+          matchesSearch(t, q) &&
+          (typeFilter === 'all' || (typeFilter === 'income' ? t.type === 'income' : t.type !== 'income')) &&
+          (payFilter === 'all' || t.paymentMethod === payFilter) &&
+          (catFilter.length === 0 || catFilter.includes(t.categoryId)) &&
+          (sourceFilter.length === 0 || sourceFilter.includes(t.source ?? 'manual')),
+      ),
+    [q, typeFilter, payFilter, catFilter, sourceFilter],
+  );
+
+  const totals = useMemo(() => {
+    let income = 0;
+    let out = 0;
+    for (const t of txns) {
+      if (t.type === 'income') income += t.amount;
+      else out += t.amount;
+    }
+    return { income, out, net: income - out };
+  }, [txns]);
+
+  const monthCategories = useMemo<FilterCategory[]>(() => {
+    const map = new Map<string, FilterCategory>();
+    for (const t of txns) {
+      const c = map.get(t.categoryId);
+      if (c) c.count += 1;
+      else map.set(t.categoryId, { id: t.categoryId, name: t.category.name, icon: t.category.icon, color: t.category.color, count: 1 });
+    }
+    return [...map.values()].sort((a, b) => b.count - a.count);
+  }, [txns]);
+
+  const sources = useMemo(() => [...new Set(txns.map((t) => t.source ?? 'manual'))], [txns]);
+
+  const filtered = useMemo(() => applyFilters(txns), [applyFilters, txns]);
+  const filteredPlanned = useMemo(() => (isCurrentMonth ? applyFilters(planned) : []), [applyFilters, planned, isCurrentMonth]);
+
+  const groups = useMemo(() => {
+    const sorted = filtered.slice().sort((a, b) => b.date.localeCompare(a.date));
+    const out: { key: string; items: ActivityTransaction[]; net: number }[] = [];
+    for (const t of sorted) {
+      const key = dayKey(t.date);
+      let g = out[out.length - 1];
+      if (!g || g.key !== key) {
+        g = { key, items: [], net: 0 };
+        out.push(g);
+      }
+      g.items.push(t);
+      g.net += signedAmount(t);
+    }
+    return out;
+  }, [filtered]);
+
+  // Sheets & actions
+  const [sheet, setSheet] = useState<SheetState>({ mode: 'closed' });
+  const [completingId, setCompletingId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const closeSheet = () => setSheet({ mode: 'closed' });
+
+  const complete = async (t: ActivityTransaction) => {
+    setCompletingId(t.id);
     try {
-      await api.post(`/finance/transactions/${id}/complete`);
-      showToast('Marked as done ✓');
-      fetchTransactions(true);
-      fetchBalance();
-    } catch {
-      showToast("Couldn't mark it as done", 'error');
+      await api.post(`/finance/transactions/${t.id}/complete`);
+      showToast('Done. It counts toward your balance now.');
+      if (sheet.mode !== 'closed') closeSheet();
+      await load(true);
+    } catch (err) {
+      showToast(apiErrorMessage(err, 'Couldn’t mark it as done.'), 'error');
     } finally {
       setCompletingId(null);
     }
   };
 
-  const handleSuccess = () => {
-    setShowForm(false);
-    setEditTxn(null);
-    fetchTransactions(true);
-    fetchBalance();
+  const confirmDelete = async () => {
+    if (sheet.mode !== 'delete') return;
+    setDeleting(true);
+    try {
+      await api.delete(`/finance/transactions/${sheet.txn.id}`);
+      showToast('Deleted. Poof.');
+      closeSheet();
+      await load(true);
+    } catch (err) {
+      showToast(apiErrorMessage(err, 'Couldn’t delete it. Try again.'), 'error');
+    } finally {
+      setDeleting(false);
+    }
   };
 
-  const handleTabChange = (tab: ActiveTab) => {
-    setActiveTab(tab);
-    setTypeFilter('all');
-    setShowForm(false);
-    setEditTxn(null);
+  const afterSave = () => {
+    closeSheet();
+    load(true);
   };
+
+  const rowHandlers = (t: ActivityTransaction) => ({
+    onOpen: () => setSheet({ mode: 'detail', txn: t }),
+    onEdit: () => setSheet({ mode: 'edit', txn: t }),
+    onDelete: () => setSheet({ mode: 'delete', txn: t }),
+    onComplete: t.isPending ? () => complete(t) : undefined,
+    completing: completingId === t.id,
+  });
+
+  const sheetTitle =
+    sheet.mode === 'add' ? 'Add a transaction' : sheet.mode === 'edit' ? 'Edit transaction' : sheet.mode === 'delete' ? 'Delete this one?' : 'Transaction';
+
+  const monthLabel = formatMonth(ym.m, ym.y);
+  const typeOptions: { value: TypeFilter; label: string }[] = [
+    { value: 'all', label: 'All' },
+    { value: 'income', label: 'Money in' },
+    { value: 'expense', label: 'Money out' },
+  ];
 
   return (
-    <div className="container">
-      <div className="page-header">
-        <h1 className="page-title">Activity</h1>
-        <button
-          className="btn-ghost"
-          onClick={() => { setShowForm((v) => !v); setEditTxn(null); }}
-          style={{ fontSize: 13 }}
-        >
-          {showForm ? '✕ Close' : '+ New'}
-        </button>
-      </div>
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title="Activity"
+        description="Every money move, sorted and searchable."
+        actions={
+          <Button className="hidden lg:inline-flex" onClick={() => setSheet({ mode: 'add' })}>
+            <Plus aria-hidden="true" /> Add
+          </Button>
+        }
+      />
 
-      {/* Total balance card */}
-      {!balanceLoading && balance && (
-        <div className="balance-card">
-          <div className="balance-card-row">
-            <div className="balance-col">
-              <span className="balance-col-label">Available</span>
-              <span className={`balance-col-amount ${balance.available >= 0 ? 'income' : 'expense'}`}>
-                {fmt(balance.available)}
-              </span>
-            </div>
-            <div className="balance-col">
-              <span className="balance-col-label">Savings</span>
-              <span className="balance-col-amount savings">{fmt(balance.totalSavings)}</span>
-            </div>
-            <div className="balance-col">
-              <span className="balance-col-label">Total income</span>
-              <span className="balance-col-amount neutral">{fmt(balance.totalIncome)}</span>
-            </div>
-          </div>
-          {/* Cash/card breakdown */}
-          <div className="balance-breakdown">
-            <span className="breakdown-item">
-              💵 Cash: <strong>{fmt(balance.cashBalance)}</strong>
-            </span>
-            <span className="breakdown-item">
-              💳 Card: <strong>{fmt(balance.cardBalance)}</strong>
-            </span>
-          </div>
-          {/* Planned transactions summary */}
-          {(balance.pendingExpenses > 0 || balance.pendingIncomes > 0) && (
-            <div className="balance-pending-row">
-              <span className="balance-pending-label">📅 Planned:</span>
-              {balance.pendingExpenses > 0 && (
-                <span className="balance-pending-item expense">
-                  ↓ {fmt(balance.pendingExpenses)} expenses
-                </span>
-              )}
-              {balance.pendingIncomes > 0 && (
-                <span className="balance-pending-item income">
-                  ↑ {fmt(balance.pendingIncomes)} income
-                </span>
-              )}
-            </div>
-          )}
-        </div>
-      )}
+      <Tabs value={tab} onValueChange={(v) => setParam('tab', v === 'transactions' ? null : v)}>
+        <TabsList>
+          <TabsTrigger value="transactions">Transactions</TabsTrigger>
+          <TabsTrigger value="recurring">Recurring</TabsTrigger>
+          <TabsTrigger value="subscriptions">Subscriptions</TabsTrigger>
+        </TabsList>
 
-      {/* Add form */}
-      {(showForm || editTxn) && (
-        <div style={{ marginBottom: 16 }}>
-          <TransactionForm
-            onSuccess={handleSuccess}
-            editTransaction={editTxn}
-            onCancelEdit={() => { setEditTxn(null); setShowForm(false); }}
-          />
-        </div>
-      )}
-
-      {/* Past / Planned tabs */}
-      <div className="txn-tabs">
-        <button
-          className={`txn-tab ${activeTab === 'past' ? 'active' : ''}`}
-          onClick={() => handleTabChange('past')}
-        >
-          Past
-        </button>
-        <button
-          className={`txn-tab ${activeTab === 'future' ? 'active' : ''}`}
-          onClick={() => handleTabChange('future')}
-        >
-          📅 Planned
-          {balance && (balance.pendingExpenses > 0 || balance.pendingIncomes > 0) && (
-            <span className="txn-tab-badge" />
-          )}
-        </button>
-      </div>
-
-      {/* Filter bar */}
-      <div className="filter-bar">
-        <select
-          value={currentMonthIdx}
-          onChange={(e) => {
-            const idx = Number(e.target.value);
-            if (activeTab === 'past') setPastMonthIdx(idx);
-            else setFutureMonthIdx(idx);
-          }}
-        >
-          {currentMonthOptions.map((opt, idx) => (
-            <option key={idx} value={idx}>{opt.label}</option>
-          ))}
-        </select>
-
-        <div className="type-filter">
-          {(['all', 'income', 'expense'] as TypeFilter[]).map((f) => (
-            <button
-              key={f}
-              className={`type-filter-btn ${typeFilter === f ? 'active' : ''}`}
-              onClick={() => setTypeFilter(f)}
-            >
-              {f === 'all' ? 'All' : f === 'income' ? '↑ Income' : '↓ Expenses'}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* List */}
-      {isLoading ? (
-        <div className="loading-state"><div className="spinner" /></div>
-      ) : transactions.length === 0 ? (
-        <div className="empty-state">
-          <div className="empty-state-icon">{activeTab === 'future' ? '📅' : '🗒️'}</div>
-          <p>
-            {activeTab === 'future'
-              ? 'Nothing planned for this month yet.'
-              : 'Nothing here yet.'}
-          </p>
-        </div>
-      ) : (
-        <div className="txn-list">
-          {transactions.map((txn) => {
-            const isConfirming = confirmDeleteId === txn.id;
-            const isCompleting = completingId === txn.id;
-
-            return (
-              <div key={txn.id} className={`txn-item ${txn.isPending ? 'txn-pending' : ''}`}>
-                <div className="txn-main" onClick={() => setDetailTxn(txn)}>
-                  <div className="txn-icon">
-                    <CategoryIcon icon={txn.category.icon} size={20} />
-                  </div>
-
-                  <div className="txn-info">
-                    <div className="txn-category">{txn.category.name}</div>
-                    {(txn.subcategory || txn.note) && (
-                      <div className="txn-sub-note">
-                        {txn.subcategory?.name}
-                        {txn.subcategory && txn.note ? ' · ' : ''}
-                        {txn.note}
-                      </div>
-                    )}
-                    {txn.paymentMethod && (
-                      <div className="txn-payment-badge">
-                        {txn.paymentMethod === 'cash' ? '💵 Cash' : '💳 Card'}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="txn-right">
-                    <span className={`txn-amount ${txn.type}`}>
-                      {formatAmount(txn.amount, txn.type)}
-                    </span>
-                    <span className="txn-date">{formatShortDate(txn.date)}</span>
-                  </div>
-                </div>
-
-                {/* Done button for planned transactions */}
-                {activeTab === 'future' && !isConfirming && (
-                  <div className="txn-actions">
-                    <button
-                      className="btn-done"
-                      onClick={() => handleComplete(txn.id)}
-                      disabled={isCompleting}
-                    >
-                      {isCompleting ? '...' : '✓ Done'}
-                    </button>
-                    <button
-                      className="btn-ghost-sm"
-                      onClick={() => {
-                        setEditTxn(txn);
-                        setShowForm(true);
-                        setDetailTxn(null);
-                      }}
-                    >
-                      ✎ Edit
-                    </button>
-                    <button
-                      className="btn-danger-sm"
-                      onClick={() => setConfirmDeleteId(txn.id)}
-                    >
-                      🗑
-                    </button>
-                  </div>
-                )}
-
-                {isConfirming && (
-                  <div className="txn-actions">
-                    <div className="confirm-row">
-                      <span>Sure?</span>
-                      <button className="btn-danger" onClick={() => handleDelete(txn.id)}>Delete</button>
-                      <button className="btn-ghost" onClick={() => setConfirmDeleteId(null)}>No</button>
-                    </div>
-                  </div>
+        <TabsContent value="transactions" className="flex flex-col gap-4">
+          {/* Month switcher + totals */}
+          <section aria-label="Month" className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3 sm:p-4">
+            <div className="flex items-center justify-between gap-2">
+              <Button variant="ghost" size="icon" aria-label="Previous month" onClick={() => shiftMonth(-1)} disabled={!canGoPrev}>
+                <ChevronLeft />
+              </Button>
+              <div className="flex flex-col items-center">
+                <h2 className="font-display-tight text-xl text-text" aria-live="polite">
+                  {monthLabel}
+                </h2>
+                {!isCurrentMonth && (
+                  <button type="button" onClick={() => setParam('month', null)} className="text-caption text-brand-soft underline-offset-4 hover:underline">
+                    Back to this month
+                  </button>
                 )}
               </div>
-            );
-          })}
+              <Button variant="ghost" size="icon" aria-label="Next month" onClick={() => shiftMonth(1)} disabled={!canGoNext}>
+                <ChevronRight />
+              </Button>
+            </div>
+            <dl className="grid grid-cols-3 divide-x divide-border border-t border-border pt-3 text-center">
+              {[
+                { label: 'In', node: <Money amount={totals.income} kind="income" /> },
+                { label: 'Out', node: <Money amount={totals.out} kind="expense" /> },
+                { label: 'Net', node: <Money amount={totals.net} kind={totals.net >= 0 ? 'income' : 'expense'} /> },
+              ].map((s) => (
+                <div key={s.label} className="flex min-w-0 flex-col gap-0.5 px-1">
+                  <dt className="label-caps text-text-3">{s.label}</dt>
+                  <dd className="truncate text-sm font-semibold sm:text-base">
+                    {status === 'loading' ? <Skeleton className="mx-auto h-5 w-16" /> : s.node}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
 
-          {page < totalPages && (
-            <button
-              className="load-more-btn"
-              onClick={() => fetchTransactions(false)}
-              disabled={isLoadingMore}
-            >
-              {isLoadingMore ? 'Loading...' : 'Load more'}
-            </button>
+          {/* Search + filters */}
+          <div className="flex flex-col gap-2.5">
+            <div className="relative">
+              <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-text-3" strokeWidth={1.75} aria-hidden="true" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search merchant, note or category"
+                aria-label="Search transactions"
+                className="h-11 w-full rounded-md border border-border bg-surface-2 pr-11 pl-10 text-base text-text outline-none transition-colors placeholder:text-text-3 hover:border-border-strong focus-visible:border-brand-soft focus-visible:bg-surface focus:shadow-none [&::-webkit-search-cancel-button]:hidden"
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery('')}
+                  aria-label="Clear search"
+                  className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-sm text-text-3 hover:text-text focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                >
+                  <X className="size-4" strokeWidth={1.75} />
+                </button>
+              )}
+            </div>
+            <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0" role="group" aria-label="Filters">
+              {typeOptions.map((o) => (
+                <Chip key={o.value} selected={typeFilter === o.value} onClick={() => setTypeFilter(o.value)}>
+                  {o.label}
+                </Chip>
+              ))}
+              <span className="w-px shrink-0 self-stretch bg-border" aria-hidden="true" />
+              <Chip
+                selected={catFilter.length > 0}
+                className={cn(catFilter.length > 0 && 'order-first')}
+                onClick={() => setCatSheetOpen(true)}
+                icon={<SlidersHorizontal strokeWidth={1.75} aria-hidden="true" />}
+                aria-haspopup="dialog"
+              >
+                {catFilter.length === 1
+                  ? (monthCategories.find((c) => c.id === catFilter[0])?.name ?? 'Categories · 1')
+                  : catFilter.length > 1
+                    ? `Categories · ${catFilter.length}`
+                    : 'Categories'}
+              </Chip>
+              {(['card', 'cash'] as const).map((p) => (
+                <Chip key={p} selected={payFilter === p} onClick={() => setPayFilter(payFilter === p ? 'all' : p)}>
+                  {paymentLabel(p)}
+                </Chip>
+              ))}
+              {sources.length > 1 &&
+                sources.map((s) => (
+                  <Chip
+                    key={s}
+                    selected={sourceFilter.includes(s)}
+                    onClick={() => setSourceFilter((cur) => (cur.includes(s) ? cur.filter((x) => x !== s) : [...cur, s]))}
+                  >
+                    {SOURCE_LABELS[s] ?? s}
+                  </Chip>
+                ))}
+              {filtersActive && (
+                <Chip onClick={clearFilters} icon={<X strokeWidth={1.75} aria-hidden="true" />}>
+                  Clear
+                </Chip>
+              )}
+            </div>
+          </div>
+
+          {/* List */}
+          {status === 'loading' ? (
+            <ListSkeleton />
+          ) : status === 'error' ? (
+            <EmptyState
+              icon={AlertTriangle}
+              title="That didn’t load"
+              description={error}
+              action={<Button variant="secondary" onClick={() => load()}>Try again</Button>}
+            />
+          ) : txns.length === 0 && filteredPlanned.length === 0 ? (
+            <EmptyState
+              icon={CreditCard}
+              title={isCurrentMonth ? 'Nothing here yet' : `Quiet ${formatMonth(ym.m, ym.y, 'short').split(' ')[0]}`}
+              description={
+                isCurrentMonth
+                  ? 'Snap a receipt or import a statement — we’ll do the typing.'
+                  : 'No money moves this month. Either very disciplined or very asleep.'
+              }
+              action={
+                isCurrentMonth ? (
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <Button onClick={() => setSheet({ mode: 'add' })}>
+                      <Plus aria-hidden="true" /> Add one
+                    </Button>
+                    <Button variant="secondary" onClick={() => navigate('/snap')}>
+                      <Camera aria-hidden="true" /> Snap
+                    </Button>
+                    <Button variant="secondary" onClick={() => navigate('/import')}>
+                      <FileUp aria-hidden="true" /> Import
+                    </Button>
+                  </div>
+                ) : undefined
+              }
+            />
+          ) : filtered.length === 0 && filteredPlanned.length === 0 ? (
+            <EmptyState
+              icon={SearchX}
+              title="No matches"
+              description="Nothing fits those filters. Loosen them up a little."
+              action={<Button variant="secondary" onClick={clearFilters}>Clear filters</Button>}
+            />
+          ) : (
+            <div className="flex flex-col gap-4">
+              {filteredPlanned.length > 0 && (
+                <section aria-labelledby="planned-heading" className="flex flex-col gap-1 rounded-lg border border-caution/30 bg-caution/5 p-2">
+                  <h3 id="planned-heading" className="flex items-center gap-2 px-2 pt-1 pb-1.5 text-sm font-semibold text-text">
+                    <CalendarClock className="size-4 text-caution" strokeWidth={1.75} aria-hidden="true" />
+                    Planned
+                    <span className="text-caption font-normal text-text-3">· not in your balance yet</span>
+                  </h3>
+                  <ul className="flex flex-col">
+                    {filteredPlanned.map((t) => (
+                      <TransactionRow key={t.id} transaction={t} {...rowHandlers(t)} />
+                    ))}
+                  </ul>
+                </section>
+              )}
+
+              {groups.map((g) => (
+                <section key={g.key} aria-label={dayHeading(g.key)}>
+                  <div className="sticky top-(--topbar-h) z-10 -mx-1 flex items-center justify-between bg-bg/90 px-3 py-2 backdrop-blur-md lg:top-0">
+                    <h3 className="label-caps text-text-3">{dayHeading(g.key)}</h3>
+                    <span className="text-caption font-medium">
+                      <Money
+                        amount={g.net}
+                        kind={g.net > 0 ? 'income' : g.net < 0 ? 'expense' : 'neutral'}
+                        className={cn(g.net <= 0 && 'text-text-2')}
+                      />
+                    </span>
+                  </div>
+                  <ul className="flex flex-col">
+                    {g.items.map((t) => (
+                      <TransactionRow key={t.id} transaction={t} {...rowHandlers(t)} />
+                    ))}
+                  </ul>
+                </section>
+              ))}
+
+              {filtersActive && (
+                <p className="text-center text-caption text-text-3">
+                  Showing {filtered.length} of {txns.length} this month.
+                </p>
+              )}
+            </div>
           )}
-        </div>
-      )}
+        </TabsContent>
 
-      {/* Details modal */}
-      {detailTxn && (
-        <TransactionDetail
-          transaction={detailTxn}
-          onClose={() => { setDetailTxn(null); setConfirmDeleteId(null); }}
-          isAdmin={true}
-          onDelete={() => {
-            setConfirmDeleteId(detailTxn.id);
-            setDetailTxn(null);
-          }}
-          onEdit={() => {
-            setEditTxn(detailTxn);
-            setDetailTxn(null);
-            setShowForm(true);
-          }}
-        />
-      )}
+        <TabsContent value="recurring">
+          <ComingSoon icon={Repeat} title="Recurring money" text="Allowance, rent, the gym — set them once and Vireo adds them for you." />
+        </TabsContent>
+        <TabsContent value="subscriptions">
+          <ComingSoon icon={CreditCard} title="Subscriptions" text="We’ll spot the subscriptions hiding in your history and total them up." />
+        </TabsContent>
+      </Tabs>
+
+      <CategoryFilterSheet
+        open={catSheetOpen}
+        onOpenChange={setCatSheetOpen}
+        categories={monthCategories}
+        selected={catFilter}
+        onChange={setCatFilter}
+      />
+
+      <Sheet
+        open={sheet.mode !== 'closed'}
+        onOpenChange={(o) => !o && closeSheet()}
+        title={sheetTitle}
+        hideTitle={sheet.mode === 'detail'}
+        description={
+          sheet.mode === 'delete'
+            ? `${transactionTitle(sheet.txn)} will be gone for good. No undo.`
+            : undefined
+        }
+        footer={
+          sheet.mode === 'delete' ? (
+            <>
+              <Button variant="secondary" className="flex-1 shrink" onClick={closeSheet} disabled={deleting}>
+                Keep it
+              </Button>
+              <Button variant="danger" className="flex-1 shrink" onClick={confirmDelete} loading={deleting}>
+                Delete
+              </Button>
+            </>
+          ) : undefined
+        }
+      >
+        {sheet.mode === 'add' && <TransactionForm onSuccess={afterSave} />}
+        {sheet.mode === 'edit' && (
+          <TransactionForm key={sheet.txn.id} editTransaction={sheet.txn as Transaction} onSuccess={afterSave} onCancelEdit={closeSheet} />
+        )}
+        {sheet.mode === 'detail' && (
+          <TransactionDetailContent
+            transaction={sheet.txn}
+            onEdit={() => setSheet({ mode: 'edit', txn: sheet.txn })}
+            onDelete={() => setSheet({ mode: 'delete', txn: sheet.txn })}
+            onComplete={sheet.txn.isPending ? () => complete(sheet.txn) : undefined}
+            completing={completingId === sheet.txn.id}
+          />
+        )}
+        {sheet.mode === 'delete' && (
+          <div className="flex items-center justify-between rounded-md border border-border bg-surface-2 px-4 py-3">
+            <span className="truncate text-sm text-text-2">{formatDate(sheet.txn.date)}</span>
+            <Money amount={sheet.txn.amount} kind={sheet.txn.type === 'income' ? 'income' : 'expense'} className="font-semibold" />
+          </div>
+        )}
+      </Sheet>
     </div>
   );
 }
