@@ -1,291 +1,278 @@
-import { useState, useEffect, useCallback } from 'react';
-import api from '../lib/api';
-import { useToast } from '../context/ToastContext';
-import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-} from 'recharts';
-import { formatMoney, formatMonth, DEFAULT_CURRENCY } from '../lib/format';
-import type { MonthlySummary, TrendPoint } from '../types';
+import { useState } from 'react';
+import { ArrowDownLeft, ArrowUpRight, BarChart3, ChevronLeft, ChevronRight, PiggyBank, RotateCw, Scale } from 'lucide-react';
+import { PageHeader } from '@/components/ui/page-header';
+import { Card, CardDescription, CardHeader, CardLabel, CardTitle } from '@/components/ui/card';
+import { StatCard } from '@/components/ui/stat-card';
+import { Money } from '@/components/ui/money';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Segmented } from '@/components/ui/segmented';
+import { Skeleton } from '@/components/ui/skeleton';
+import { EmptyState } from '@/components/ui/empty-state';
+import { CategoryIcon, categoryColor, categoryTint } from '@/lib/categories';
+import { formatMoney, formatMonth } from '@/lib/format';
+import { CategoryBreakdown, DailyChart, TrendChart, TrendLegend } from '@/components/reports/ReportCharts';
+import { useMonthData, useTrends, type TopItem } from '@/components/reports/useReportsData';
 
-function Skeleton({ h = 80 }: { h?: number }) {
-  return <div className="skeleton" style={{ height: h, borderRadius: 8, marginBottom: 10 }} />;
+type Range = '3' | '6' | '12';
+type TopKind = 'merchants' | 'subcategories';
+
+function shiftMonth(month: number, year: number, delta: number) {
+  const d = new Date(year, month - 1 + delta, 1);
+  return { month: d.getMonth() + 1, year: d.getFullYear() };
 }
 
-function fmt(n: number) {
-  return formatMoney(n, DEFAULT_CURRENCY, { decimals: 0 });
+/** Percent change vs last month as a small badge. For spending, down is good. */
+function Delta({ curr, prev, prevLabel, goodWhenDown = false }: { curr: number; prev: number; prevLabel: string; goodWhenDown?: boolean }) {
+  if (prev <= 0) return <span className="text-caption text-text-3">Nothing in {prevLabel}</span>;
+  if (curr === prev) return <span className="text-caption text-text-3">Same as {prevLabel}</span>;
+  const pct = ((curr - prev) / prev) * 100;
+  const up = pct > 0;
+  const good = goodWhenDown ? !up : up;
+  return (
+    <span className="flex items-center gap-1.5 text-caption text-text-3">
+      <Badge tone={good ? 'positive' : 'caution'}>
+        {up ? '↑' : '↓'} {Math.abs(pct) >= 999 ? '999+' : Math.abs(pct).toFixed(0)}%
+      </Badge>
+      vs {prevLabel}
+    </span>
+  );
 }
 
-function monthLabel(m: number, y: number) {
-  return formatMonth(m, y);
+function ErrorCard({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <Card className="items-start">
+      <CardTitle>That didn't load</CardTitle>
+      <CardDescription>{message}</CardDescription>
+      <Button variant="secondary" size="sm" onClick={onRetry}>
+        <RotateCw /> Try again
+      </Button>
+    </Card>
+  );
 }
 
-function getMonthOptions() {
-  const options: { label: string; month: number; year: number }[] = [];
-  const now = new Date();
-  for (let i = 0; i < 24; i++) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const m = d.getMonth() + 1;
-    const y = d.getFullYear();
-    options.push({ label: formatMonth(m, y), month: m, year: y });
-  }
-  return options;
-}
-
-interface DailyData {
-  day: number;
-  expense: number;
-  income: number;
-}
-
-interface SubcategoryTotal {
-  subcategoryId: string;
-  subcategoryName: string;
-  categoryName: string;
-  total: number;
-}
-
-interface ReportsData {
-  daily: DailyData[];
-  topSubcategories: SubcategoryTotal[];
-  summary: MonthlySummary;
+function TopList({ items, empty }: { items: TopItem[]; empty: string }) {
+  if (!items.length) return <p className="py-4 text-sm text-text-3">{empty}</p>;
+  const max = items[0].total;
+  return (
+    <ol className="flex flex-col">
+      {items.map((t, i) => (
+        <li key={t.key} className="flex items-center gap-3 border-b border-border py-3 last:border-b-0">
+          <span className="tabular w-4 shrink-0 text-caption text-text-3">{i + 1}</span>
+          <span
+            className="grid size-9 shrink-0 place-items-center rounded-full"
+            style={{ background: categoryTint(t.color), color: categoryColor(t.color) }}
+          >
+            <CategoryIcon icon={t.icon} size={18} />
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="truncate text-sm font-medium text-text">{t.name}</span>
+              <span className="tabular shrink-0 text-sm font-medium text-text">{formatMoney(t.total)}</span>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="truncate text-caption text-text-3">
+                {t.detail} · {t.count} {t.count === 1 ? 'time' : 'times'}
+              </span>
+              <span className="ml-auto h-1 w-16 shrink-0 overflow-hidden rounded-full bg-surface-3">
+                <span className="block h-full rounded-full bg-brand-soft" style={{ width: `${(t.total / max) * 100}%` }} />
+              </span>
+            </div>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
 }
 
 export function ReportsPage() {
-  const { showToast } = useToast();
-  const monthOptions = getMonthOptions();
-  const [selectedIdx, setSelectedIdx] = useState(0);
-  const [data, setData] = useState<ReportsData | null>(null);
-  const [prevSummary, setPrevSummary] = useState<MonthlySummary | null>(null);
-  const [trends, setTrends] = useState<TrendPoint[]>([]);
-  const [loading, setLoading] = useState(true);
+  const now = new Date();
+  const current = { month: now.getMonth() + 1, year: now.getFullYear() };
+  const [period, setPeriod] = useState(current);
+  const [range, setRange] = useState<Range>('6');
+  const [topKind, setTopKind] = useState<TopKind>('merchants');
 
-  const { month, year } = monthOptions[selectedIdx];
+  const { month, year } = period;
+  const isCurrent = month === current.month && year === current.year;
+  const oldest = shiftMonth(current.month, current.year, -23);
+  const isOldest = month === oldest.month && year === oldest.year;
 
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    try {
-      // Previous month, for comparison
-      const prevDate = new Date(year, month - 2, 1);
-      const prevM = prevDate.getMonth() + 1;
-      const prevY = prevDate.getFullYear();
-
-      const [summaryRes, prevRes, trendsRes, txnRes] = await Promise.all([
-        api.get<MonthlySummary>(`/finance/summary?month=${month}&year=${year}`),
-        api.get<MonthlySummary>(`/finance/summary?month=${prevM}&year=${prevY}`),
-        api.get<TrendPoint[]>('/finance/trends?months=6'),
-        api.get(`/finance/transactions?month=${month}&year=${year}&limit=200`),
-      ]);
-
-      // Build the daily breakdown from transactions
-      const txns = (txnRes.data as { data: Array<{ date: string; type: string; amount: number }> }).data;
-      const dailyMap: Record<number, DailyData> = {};
-      txns.forEach((t) => {
-        const day = new Date(t.date).getDate();
-        if (!dailyMap[day]) dailyMap[day] = { day, expense: 0, income: 0 };
-        if (t.type === 'expense') dailyMap[day].expense += t.amount;
-        if (t.type === 'income')  dailyMap[day].income  += t.amount;
-      });
-      const daily = Object.values(dailyMap).sort((a, b) => a.day - b.day);
-
-      // Top expense subcategories
-      const subMap: Record<string, SubcategoryTotal> = {};
-      (txnRes.data as { data: Array<{ type: string; amount: number; subcategoryId: string | null; subcategory: { name: string } | null; category: { name: string } }> }).data
-        .filter((t) => t.type === 'expense' && t.subcategoryId)
-        .forEach((t) => {
-          const key = t.subcategoryId!;
-          if (!subMap[key]) subMap[key] = { subcategoryId: key, subcategoryName: t.subcategory?.name ?? key, categoryName: t.category.name, total: 0 };
-          subMap[key].total += t.amount;
-        });
-      const topSubcategories = Object.values(subMap)
-        .sort((a, b) => b.total - a.total)
-        .slice(0, 5);
-
-      setData({ daily, topSubcategories, summary: summaryRes.data });
-      setPrevSummary(prevRes.data);
-      setTrends(trendsRes.data);
-    } catch {
-      showToast("Couldn't load your reports", 'error');
-    } finally {
-      setLoading(false);
-    }
-  }, [month, year]);
-
-  useEffect(() => { fetchData(); }, [fetchData]);
-
-  const pctChange = (curr: number, prev: number) => {
-    if (prev === 0) return null;
-    return ((curr - prev) / prev) * 100;
-  };
-
-  const fmtPct = (p: number | null) => {
-    if (p === null) return '—';
-    return `${p > 0 ? '+' : ''}${p.toFixed(1)}%`;
-  };
-
-  const pctClass = (p: number | null, inverted = false) => {
-    if (p === null) return 'same';
-    if (inverted) return p > 0 ? 'down' : 'up';
-    return p > 0 ? 'up' : 'down';
-  };
+  const monthQ = useMonthData(month, year);
+  const trendQ = useTrends(Number(range));
+  const d = monthQ.data;
+  const hasActivity = d ? d.summary.totalIncome + d.summary.totalExpenses + d.summary.totalSavings > 0 : false;
+  const pm = shiftMonth(month, year, -1);
+  const prevLabel = formatMonth(pm.month, pm.year, 'short').split(' ')[0];
+  const net = d ? d.summary.totalIncome - d.summary.totalExpenses : 0;
 
   return (
-    <div className="container" style={{ paddingBottom: 24 }}>
-      <div className="page-header">
-        <h1 className="page-title">Reports</h1>
-      </div>
+    <div className="flex flex-col gap-6">
+      <PageHeader title="Reports" description="Where your money came from, where it went, and how this month stacks up." />
 
-      {/* Month picker */}
-      <div style={{ marginBottom: 16 }}>
-        <select
-          value={selectedIdx}
-          onChange={(e) => setSelectedIdx(Number(e.target.value))}
-          aria-label="Month"
-          style={{ fontSize: 13 }}
+      {/* Period switcher */}
+      <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-surface p-1.5">
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Previous month"
+          disabled={isOldest}
+          onClick={() => setPeriod(shiftMonth(month, year, -1))}
         >
-          {monthOptions.map((opt, idx) => (
-            <option key={idx} value={idx}>{opt.label}</option>
-          ))}
-        </select>
+          <ChevronLeft />
+        </Button>
+        <div className="flex flex-col items-center" aria-live="polite">
+          <span className="font-display-tight text-lg text-text">{formatMonth(month, year)}</span>
+          <span className="text-caption text-text-3">{isCurrent ? 'This month so far' : 'Full month'}</span>
+        </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Next month"
+          disabled={isCurrent}
+          onClick={() => setPeriod(shiftMonth(month, year, 1))}
+        >
+          <ChevronRight />
+        </Button>
       </div>
 
-      {loading ? (
-        <>
-          <Skeleton h={200} />
-          <Skeleton h={140} />
-          <Skeleton h={180} />
-        </>
-      ) : data ? (
-        <>
-          {/* ── Monthly summary ── */}
-          <div className="reports-section">
-            <div className="reports-section-title">Summary — {monthLabel(month, year)}</div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
-              {[
-                { label: 'Income', val: data.summary.totalIncome, cls: 'income' },
-                { label: 'Expenses', val: data.summary.totalExpenses, cls: 'expense' },
-                { label: 'Savings', val: data.summary.totalSavings, cls: 'savings' },
-              ].map((item) => (
-                <div
-                  key={item.label}
-                  style={{
-                    background: 'var(--surface-2)',
-                    border: '1px solid var(--border)',
-                    borderRadius: 6,
-                    padding: '10px 12px',
-                  }}
-                >
-                  <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.8px', color: 'var(--text-3)', marginBottom: 4 }}>
-                    {item.label}
-                  </div>
-                  <div style={{ fontSize: 15, fontWeight: 700, color: `var(--${item.cls})` }}>
-                    {fmt(item.val)}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* ── Daily spending chart ── */}
-          {data.daily.length > 0 && (
-            <div className="reports-section">
-              <div className="reports-section-title">Spending by day</div>
-              <ResponsiveContainer width="100%" height={180}>
-                <BarChart data={data.daily} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                  <XAxis dataKey="day" tick={{ fontSize: 11 }} />
-                  <YAxis tick={{ fontSize: 11 }} />
-                  <Tooltip
-                    contentStyle={{
-                      background: 'var(--surface-2)',
-                      border: '1px solid var(--border)',
-                      borderRadius: 6,
-                      fontSize: 12,
-                    }}
-                    formatter={(v: number) => [fmt(v)]}
-                    labelFormatter={(l) => `Day ${l}`}
-                  />
-                  <Bar dataKey="expense" fill="var(--expense)" radius={[3,3,0,0]} name="Expenses" />
-                  <Bar dataKey="income"  fill="var(--income)"  radius={[3,3,0,0]} name="Income" />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-
-          {/* ── Top 5 subcategories ── */}
-          {data.topSubcategories.length > 0 && (
-            <div className="reports-section">
-              <div className="reports-section-title">Top spending subcategories</div>
-              {data.topSubcategories.map((s, i) => (
-                <div key={s.subcategoryId} className="top-sub-row">
-                  <span className="top-sub-rank">#{i + 1}</span>
-                  <span className="top-sub-name">
-                    {s.subcategoryName}
-                    <span style={{ color: 'var(--text-3)', fontSize: 11 }}> · {s.categoryName}</span>
-                  </span>
-                  <span className="top-sub-amount">{fmt(s.total)}</span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* ── Compared with the previous month ── */}
-          {prevSummary && (
-            <div className="reports-section">
-              <div className="reports-section-title">
-                vs. {monthLabel(month === 1 ? 12 : month - 1, month === 1 ? year - 1 : year)}
-              </div>
-              {[
-                { label: 'Income', curr: data.summary.totalIncome, prev: prevSummary.totalIncome, inv: false },
-                { label: 'Expenses', curr: data.summary.totalExpenses, prev: prevSummary.totalExpenses, inv: true },
-                { label: 'Savings', curr: data.summary.totalSavings, prev: prevSummary.totalSavings, inv: false },
-              ].map((row) => {
-                const p = pctChange(row.curr, row.prev);
-                return (
-                  <div key={row.label} className="compare-row">
-                    <span className="compare-label">{row.label}</span>
-                    <span style={{ fontSize: 13, color: 'var(--text-2)' }}>
-                      {fmt(row.curr)}
-                    </span>
-                    <span className={`compare-val ${pctClass(p, row.inv)}`}>
-                      {fmtPct(p)}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {/* ── 6-month trend ── */}
-          {trends.length > 0 && (
-            <div className="reports-section">
-              <div className="reports-section-title">6-month trend</div>
-              <ResponsiveContainer width="100%" height={160}>
-                <BarChart data={trends} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                  <XAxis dataKey="month" tick={{ fontSize: 10 }} />
-                  <YAxis tick={{ fontSize: 10 }} />
-                  <Tooltip
-                    contentStyle={{
-                      background: 'var(--surface-2)',
-                      border: '1px solid var(--border)',
-                      borderRadius: 6,
-                      fontSize: 12,
-                    }}
-                    formatter={(v: number) => [fmt(v)]}
-                  />
-                  <Bar dataKey="totalIncome"   fill="var(--income)"  radius={[2,2,0,0]} name="Income" />
-                  <Bar dataKey="totalExpenses" fill="var(--expense)" radius={[2,2,0,0]} name="Expenses" />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </>
+      {/* Month summary */}
+      {monthQ.error ? (
+        <ErrorCard message={monthQ.error} onRetry={monthQ.retry} />
       ) : (
-        <div className="empty-state">
-          <div className="empty-state-icon">📊</div>
-          <p>Nothing here yet for this period.</p>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <StatCard
+            label="Money in"
+            icon={ArrowDownLeft}
+            loading={monthQ.loading}
+            value={d && <Money amount={d.summary.totalIncome} kind="income" />}
+            hint={d && <Delta curr={d.summary.totalIncome} prevLabel={prevLabel} prev={d.prev.totalIncome} />}
+          />
+          <StatCard
+            label="Money out"
+            icon={ArrowUpRight}
+            loading={monthQ.loading}
+            value={d && <Money amount={d.summary.totalExpenses} kind="expense" />}
+            hint={d && <Delta curr={d.summary.totalExpenses} prevLabel={prevLabel} prev={d.prev.totalExpenses} goodWhenDown />}
+          />
+          <StatCard
+            label="Saved"
+            icon={PiggyBank}
+            loading={monthQ.loading}
+            value={d && <Money amount={d.summary.totalSavings} kind="savings" />}
+            hint={d && <Delta curr={d.summary.totalSavings} prevLabel={prevLabel} prev={d.prev.totalSavings} />}
+          />
+          <StatCard
+            label="Net"
+            icon={Scale}
+            loading={monthQ.loading}
+            value={d && <Money amount={net} kind={net >= 0 ? 'income' : 'neutral'} />}
+            hint={d && (net >= 0 ? 'More in than out. Nice.' : 'Spent more than came in.')}
+          />
         </div>
       )}
+
+      {/* Trend */}
+      <Card>
+        <CardHeader className="flex-wrap">
+          <div className="flex flex-col gap-1">
+            <CardLabel>Trend</CardLabel>
+            <CardTitle>Money in vs money out</CardTitle>
+          </div>
+          <Segmented
+            size="sm"
+            label="Trend range"
+            value={range}
+            onChange={setRange}
+            options={[
+              { value: '3', label: '3M' },
+              { value: '6', label: '6M' },
+              { value: '12', label: '12M' },
+            ]}
+          />
+        </CardHeader>
+        {trendQ.error ? (
+          <div className="flex flex-col items-start gap-3">
+            <p className="text-sm text-text-2">{trendQ.error}</p>
+            <Button variant="secondary" size="sm" onClick={trendQ.retry}>
+              <RotateCw /> Try again
+            </Button>
+          </div>
+        ) : trendQ.loading || !trendQ.data ? (
+          <Skeleton className="h-56 w-full" />
+        ) : trendQ.data.every((p) => p.totalIncome === 0 && p.totalExpenses === 0) ? (
+          <p className="py-6 text-center text-sm text-text-3">No history yet. Give it a month and this fills itself in.</p>
+        ) : (
+          <>
+            <TrendChart data={trendQ.data} />
+            <TrendLegend />
+          </>
+        )}
+      </Card>
+
+      {monthQ.loading ? (
+        <div className="grid gap-6">
+          <Skeleton className="h-72 w-full rounded-lg" />
+          <Skeleton className="h-56 w-full rounded-lg" />
+        </div>
+      ) : d && !hasActivity ? (
+        <EmptyState
+          icon={BarChart3}
+          title="A quiet month"
+          description={
+            isCurrent
+              ? 'Nothing logged yet this month. Add a transaction and your charts wake up.'
+              : `Nothing was logged in ${formatMonth(month, year)}. Try another month.`
+          }
+        />
+      ) : d ? (
+        <>
+          <Card>
+            <div className="flex flex-col gap-1">
+              <CardLabel>Spending by category</CardLabel>
+              <CardTitle>Where it went</CardTitle>
+            </div>
+            {d.summary.byCategory.some((c) => c.total > 0) ? (
+              <CategoryBreakdown categories={d.summary.byCategory} />
+            ) : (
+              <p className="py-4 text-sm text-text-3">No spending this month. Your wallet says thanks.</p>
+            )}
+          </Card>
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Card>
+              <div className="flex flex-col gap-1">
+                <CardLabel>Day by day</CardLabel>
+                <CardTitle>Daily spending</CardTitle>
+              </div>
+              <DailyChart data={d.daily} month={month} year={year} />
+            </Card>
+
+            <Card>
+              <CardHeader className="flex-wrap">
+                <div className="flex flex-col gap-1">
+                  <CardLabel>Top 5</CardLabel>
+                  <CardTitle>Biggest spends</CardTitle>
+                </div>
+                <Segmented
+                  size="sm"
+                  label="Group top spends by"
+                  value={topKind}
+                  onChange={setTopKind}
+                  options={[
+                    { value: 'merchants', label: 'Places' },
+                    { value: 'subcategories', label: 'Subcategories' },
+                  ]}
+                />
+              </CardHeader>
+              {topKind === 'merchants' ? (
+                <TopList items={d.topMerchants} empty="No places logged this month. Add a merchant to a transaction to see it here." />
+              ) : (
+                <TopList items={d.topSubcategories} empty="No subcategories used this month." />
+              )}
+            </Card>
+          </div>
+        </>
+      ) : null}
     </div>
   );
 }
