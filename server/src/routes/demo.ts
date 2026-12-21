@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { handle, rateLimit } from '../lib/http';
 import { signToken, toPublicUser } from '../lib/users';
 import { createAlexDemo, deleteExpiredDemoUsers } from '../demo/alex';
+import { buildAlexStatementCsv } from '../demo/statement';
 
 const router = Router();
 
@@ -15,5 +16,13 @@ router.post(
     res.status(201).json({ token: signToken(user, '1d'), user: toPublicUser(user) });
   }),
 );
+
+// GET /api/demo/sample-statement.csv — fictional bank statement for trying Import (dates relative to today)
+router.get('/sample-statement.csv', (_req, res) => {
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', 'attachment; filename="alex-revolut-statement.csv"');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  res.send(buildAlexStatementCsv());
+});
 
 export default router;
