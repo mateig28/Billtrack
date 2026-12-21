@@ -1,9 +1,8 @@
 import { Router, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
-import { authenticate, requireAdmin, AuthRequest } from '../middleware/auth';
+import { prisma } from '../db';
+import { authenticate, AuthRequest } from '../middleware/auth';
 
 const router = Router();
-const prisma = new PrismaClient();
 
 // GET /api/finance/budgets?month=X&year=Y — the month's budgets with the computed amount spent
 router.get('/budgets', authenticate, async (req: AuthRequest, res: Response) => {
@@ -68,8 +67,8 @@ router.get('/budgets', authenticate, async (req: AuthRequest, res: Response) => 
   }
 });
 
-// POST /api/finance/budgets — create or update a budget (upsert, admin only)
-router.post('/budgets', authenticate, requireAdmin, async (req: AuthRequest, res: Response) => {
+// POST /api/finance/budgets — create or update a budget (upsert)
+router.post('/budgets', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { amount, month, year, categoryId } = req.body;
 
@@ -125,8 +124,8 @@ router.post('/budgets', authenticate, requireAdmin, async (req: AuthRequest, res
   }
 });
 
-// PUT /api/finance/budgets/:id — change the budget amount (admin only)
-router.put('/budgets/:id', authenticate, requireAdmin, async (req: AuthRequest, res: Response) => {
+// PUT /api/finance/budgets/:id — change the budget amount
+router.put('/budgets/:id', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
     const { amount } = req.body;
@@ -142,7 +141,7 @@ router.put('/budgets/:id', authenticate, requireAdmin, async (req: AuthRequest, 
     }
 
     const existing = await prisma.monthlyBudget.findUnique({ where: { id } });
-    if (!existing) {
+    if (!existing || existing.userId !== req.user!.userId) {
       res.status(404).json({ error: 'Budget not found' });
       return;
     }
@@ -156,6 +155,21 @@ router.put('/budgets/:id', authenticate, requireAdmin, async (req: AuthRequest, 
     res.status(200).json(updated);
   } catch (err) {
     console.error('Failed to update budget:', err);
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
+  }
+});
+
+// DELETE /api/finance/budgets/:id
+router.delete('/budgets/:id', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { count } = await prisma.monthlyBudget.deleteMany({ where: { id: req.params.id, userId: req.user!.userId } });
+    if (!count) {
+      res.status(404).json({ error: 'Budget not found' });
+      return;
+    }
+    res.status(204).end();
+  } catch (err) {
+    console.error('Failed to delete budget:', err);
     res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
   }
 });

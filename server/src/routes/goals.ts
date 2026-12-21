@@ -1,18 +1,14 @@
 import { Router, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
 
 const router = Router();
-const prisma = new PrismaClient();
 
-// Compute goal progress from the savings pool (in priority order)
+// Compute goal progress from the savings pool.
+// Deposits marked for a goal count for that goal first; the rest of the pool fills goals in priority order.
 async function calculateGoalProgress(userId: string) {
-  // Total deposits (all time)
-  const depositsResult = await prisma.savingsDeposit.aggregate({
-    where: { userId },
-    _sum: { amount: true },
-  });
-  const totalDeposits = depositsResult._sum.amount ?? 0;
+  const deposits = await prisma.savingsDeposit.findMany({ where: { userId }, select: { amount: true, goalId: true } });
+  const totalDeposits = deposits.reduce((sum, d) => sum + d.amount, 0);
 
   // Active goals ordered by priority
   const goals = await prisma.savingGoal.findMany({
@@ -29,10 +25,21 @@ async function calculateGoalProgress(userId: string) {
   // Pool available for goals = deposits - what was spent on completed goals
   let remainingPool = Math.max(0, totalDeposits - completedAmount);
 
-  // Allocate in priority order
+  // 1) Earmarked deposits
+  const earmarked = new Map<string, number>();
+  for (const g of goals) {
+    const tagged = deposits.filter((d) => d.goalId === g.id).reduce((sum, d) => sum + d.amount, 0);
+    const take = Math.min(tagged, g.targetAmount, remainingPool);
+    earmarked.set(g.id, take);
+    remainingPool -= take;
+  }
+
+  // 2) The rest in priority order
   const goalsWithProgress = goals.map((goal) => {
-    const allocated = Math.min(remainingPool, goal.targetAmount);
-    remainingPool -= allocated;
+    const base = earmarked.get(goal.id) ?? 0;
+    const extra = Math.min(remainingPool, goal.targetAmount - base);
+    remainingPool -= extra;
+    const allocated = base + extra;
     const progressPercent = goal.targetAmount > 0
       ? Math.min(100, Math.round((allocated / goal.targetAmount) * 100))
       : 0;
@@ -105,6 +112,34 @@ router.post('/goals', authenticate, async (req: AuthRequest, res: Response) => {
     res.status(201).json(goal);
   } catch (err) {
     console.error('Failed to create goal:', err);
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
+  }
+});
+
+// PUT /api/finance/goals/reorder — reorder goal priorities
+router.put('/goals/reorder', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { orderedIds } = req.body as { orderedIds: string[] };
+    const userId = req.user!.userId;
+
+    if (!Array.isArray(orderedIds)) {
+      res.status(400).json({ error: 'orderedIds must be an array' });
+      return;
+    }
+
+    // Update priorities in order
+    await prisma.$transaction(
+      orderedIds.map((goalId, index) =>
+        prisma.savingGoal.updateMany({
+          where: { id: goalId, userId },
+          data: { priority: index + 1 },
+        })
+      )
+    );
+
+    res.status(200).json({ message: 'Order updated' });
+  } catch (err) {
+    console.error('Failed to reorder goals:', err);
     res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
   }
 });
@@ -214,33 +249,6 @@ router.post('/goals/:id/complete', authenticate, async (req: AuthRequest, res: R
   }
 });
 
-// PUT /api/finance/goals/reorder — reorder goal priorities
-router.put('/goals/reorder', authenticate, async (req: AuthRequest, res: Response) => {
-  try {
-    const { orderedIds } = req.body as { orderedIds: string[] };
-    const userId = req.user!.userId;
-
-    if (!Array.isArray(orderedIds)) {
-      res.status(400).json({ error: 'orderedIds must be an array' });
-      return;
-    }
-
-    // Update priorities in order
-    await prisma.$transaction(
-      orderedIds.map((goalId, index) =>
-        prisma.savingGoal.updateMany({
-          where: { id: goalId, userId },
-          data: { priority: index + 1 },
-        })
-      )
-    );
-
-    res.status(200).json({ message: 'Order updated' });
-  } catch (err) {
-    console.error('Failed to reorder goals:', err);
-    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
-  }
-});
 
 // DELETE /api/finance/goals/:id — delete a goal
 router.delete('/goals/:id', authenticate, async (req: AuthRequest, res: Response) => {

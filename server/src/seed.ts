@@ -23,7 +23,7 @@ function requireEnv(name: string): string {
 
 const defaultUsers = [
   { username: 'mg', password: requireEnv('SEED_ADMIN_PASSWORD'), role: 'admin' },
-  { username: 'guest', password: requireEnv('SEED_GUEST_PASSWORD'), role: 'guest' },
+  { username: 'guest', password: requireEnv('SEED_GUEST_PASSWORD'), role: 'user' },
 ];
 
 async function seed() {

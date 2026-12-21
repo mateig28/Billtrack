@@ -1,9 +1,8 @@
 import { Router, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
 
 const router = Router();
-const prisma = new PrismaClient();
 
 // POST /api/finance/transactions — create a new transaction (any authenticated user)
 router.post('/transactions', authenticate, async (req: AuthRequest, res: Response) => {

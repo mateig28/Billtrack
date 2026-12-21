@@ -1,11 +1,10 @@
 import { Router, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../db';
 import bcrypt from 'bcrypt';
 import { authenticate, requireAdmin, AuthRequest } from '../middleware/auth';
 import { ensureUserSubcategories } from './categories';
 
 const router = Router();
-const prisma = new PrismaClient();
 
 // Every admin route requires authentication + the admin role
 router.use(authenticate, requireAdmin);
@@ -44,7 +43,7 @@ router.post('/users', async (req: AuthRequest, res: Response) => {
 
     const passwordHash = await bcrypt.hash(password, 10);
     const user = await prisma.user.create({
-      data: { username, passwordHash, role: role || 'guest' },
+      data: { username, passwordHash, role: role || 'user' },
       select: { id: true, username: true, role: true, createdAt: true },
     });
 

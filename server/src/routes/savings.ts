@@ -1,9 +1,8 @@
 import { Router, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
 
 const router = Router();
-const prisma = new PrismaClient();
 
 // GET /api/finance/savings-deposits — list the user's savings deposits
 router.get('/savings-deposits', authenticate, async (req: AuthRequest, res: Response) => {
@@ -43,7 +42,7 @@ router.get('/savings-deposits', authenticate, async (req: AuthRequest, res: Resp
 // POST /api/finance/savings-deposits — add a new deposit
 router.post('/savings-deposits', authenticate, async (req: AuthRequest, res: Response) => {
   try {
-    const { amount, paymentMethod, note, date } = req.body;
+    const { amount, paymentMethod, note, date, goalId } = req.body;
     const userId = req.user!.userId;
 
     if (!amount || typeof amount !== 'number' || amount <= 0) {
@@ -56,8 +55,20 @@ router.post('/savings-deposits', authenticate, async (req: AuthRequest, res: Res
       return;
     }
 
+    // Optional: earmark the deposit for one of the user's goals
+    let ownedGoalId: string | null = null;
+    if (typeof goalId === 'string' && goalId) {
+      const goal = await prisma.savingGoal.findFirst({ where: { id: goalId, userId }, select: { id: true } });
+      if (!goal) {
+        res.status(404).json({ error: 'Goal not found' });
+        return;
+      }
+      ownedGoalId = goal.id;
+    }
+
     const deposit = await prisma.savingsDeposit.create({
       data: {
+        goalId: ownedGoalId,
         amount,
         paymentMethod,
         note: note || null,

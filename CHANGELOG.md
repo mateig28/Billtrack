@@ -18,6 +18,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Smarter budget suggestions** — one tap fills in sensible budgets from this month's income and leaves room to save.
 
 ### Fixed
+- **Your budgets stay yours** — a budget can now only be changed by the person who made it.
+- **Goal order sticks** — reordering your goals now actually saves.
+- **Savings land where you meant** — money you put aside for a specific goal now counts toward that goal first.
 - **Safer default accounts** — seeded accounts no longer ship with guessable passwords.
 
 ### Removed

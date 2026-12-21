@@ -1,7 +1,7 @@
 generator client {
   provider      = "prisma-client-js"
   output        = "../server/node_modules/.prisma/client"
-  // native = local/Railway; rhel-openssl-3.0.x = Vercel serverless runtime
+  // native = local; rhel-openssl-3.0.x = Vercel serverless runtime
   binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
@@ -11,63 +11,107 @@ datasource db {
 }
 
 model User {
-  id              String           @id @default(cuid())
-  username        String           @unique
-  passwordHash    String
-  role            String           @default("guest")
-  createdAt       DateTime         @default(now())
+  id                  String    @id @default(cuid())
+  username            String    @unique
+  passwordHash        String
+  // "admin" | "user"
+  role                String    @default("user")
+  createdAt           DateTime  @default(now())
+
+  displayName         String?
+  currency            String    @default("EUR")
+  birthYear           Int?
+  // Typical money in per month (allowance + job)
+  monthlyIncome       Float?
+  // Day of month money usually arrives
+  payday              Int?
+  // Optional, for Impulse Guard "hours of work"
+  hourlyRate          Float?
+  cooldownHours       Int       @default(48)
+  onboardingCompleted Boolean   @default(false)
+  isDemo              Boolean   @default(false)
+  demoExpiresAt       DateTime?
+
   transactions    Transaction[]
   budgets         MonthlyBudget[]
   goals           SavingGoal[]
   savingsDeposits SavingsDeposit[]
   subcategories   Subcategory[]
+  recurringRules  RecurringRule[]
+  merchantRules   MerchantRule[]
+  importBatches   ImportBatch[]
+  wishlist        WishlistItem[]
+  chatMessages    ChatMessage[]
+  dismissals      Dismissal[]
+
+  @@index([isDemo, demoExpiresAt])
 }
 
 model Category {
-  id            String         @id @default(cuid())
-  name          String
-  type          String
-  icon          String?
-  color         String?
-  sortOrder     Int            @default(0)
-  isDefault     Boolean        @default(false)
-  subcategories Subcategory[]
-  transactions  Transaction[]
-  budgets       MonthlyBudget[]
+  id             String          @id @default(cuid())
+  name           String
+  type           String
+  // lucide icon name
+  icon           String?
+  // chart token name, e.g. "chart-3"
+  color          String?
+  sortOrder      Int             @default(0)
+  isDefault      Boolean         @default(false)
+  subcategories  Subcategory[]
+  transactions   Transaction[]
+  budgets        MonthlyBudget[]
+  recurringRules RecurringRule[]
+  merchantRules  MerchantRule[]
 }
 
 model Subcategory {
   id           String        @id @default(cuid())
   name         String
   categoryId   String
-  category     Category      @relation(fields: [categoryId], references: [id])
+  category     Category      @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   sortOrder    Int           @default(0)
   // null = global template; userId = the user's personal subcategory
   userId       String?
-  user         User?         @relation(fields: [userId], references: [id])
+  user         User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
   transactions Transaction[]
   goals        SavingGoal[]
 }
 
 model Transaction {
-  id            String       @id @default(cuid())
-  type          String
-  amount        Float
-  currency      String       @default("EUR")
-  note          String?
-  date          DateTime     @default(now())
-  categoryId    String
-  category      Category     @relation(fields: [categoryId], references: [id])
-  subcategoryId String?
-  subcategory   Subcategory? @relation(fields: [subcategoryId], references: [id])
-  userId        String
-  user          User         @relation(fields: [userId], references: [id])
+  id              String         @id @default(cuid())
+  type            String
+  amount          Float
+  currency        String         @default("EUR")
+  note            String?
+  date            DateTime       @default(now())
+  categoryId      String
+  category        Category       @relation(fields: [categoryId], references: [id])
+  subcategoryId   String?
+  subcategory     Subcategory?   @relation(fields: [subcategoryId], references: [id], onDelete: SetNull)
+  userId          String
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   // "cash" | "card" | null (older transactions)
-  paymentMethod String?
+  paymentMethod   String?
   // true = planned (future) transaction; does not affect the balance until marked done
-  isPending     Boolean      @default(false)
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
+  isPending       Boolean        @default(false)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  merchant        String?
+  // manual | csv | snap | recurring | demo
+  source          String         @default("manual")
+  importHash      String?
+  importBatchId   String?
+  importBatch     ImportBatch?   @relation(fields: [importBatchId], references: [id], onDelete: Cascade)
+  recurringRuleId String?
+  recurringRule   RecurringRule? @relation(fields: [recurringRuleId], references: [id], onDelete: SetNull)
+  // For recurring idempotency
+  occurrenceDate  DateTime?
+  aiCategorized   Boolean        @default(false)
+
+  @@unique([userId, importHash])
+  @@unique([recurringRuleId, occurrenceDate])
+  @@index([userId, date])
 }
 
 model SavingsDeposit {
@@ -77,8 +121,10 @@ model SavingsDeposit {
   // "cash" | "card"
   paymentMethod String
   note          String?
+  // Optional: which goal this deposit was meant for
+  goalId        String?
   userId        String
-  user          User     @relation(fields: [userId], references: [id])
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt     DateTime @default(now())
 }
 
@@ -88,9 +134,9 @@ model MonthlyBudget {
   month      Int
   year       Int
   categoryId String
-  category   Category @relation(fields: [categoryId], references: [id])
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   userId     String
-  user       User     @relation(fields: [userId], references: [id])
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([categoryId, month, year, userId])
 }
@@ -103,10 +149,114 @@ model SavingGoal {
   priority            Int          @default(1)
   deadline            DateTime?
   linkedSubcategoryId String?
-  linkedSubcategory   Subcategory? @relation(fields: [linkedSubcategoryId], references: [id])
+  linkedSubcategory   Subcategory? @relation(fields: [linkedSubcategoryId], references: [id], onDelete: SetNull)
   isCompleted         Boolean      @default(false)
   completedAt         DateTime?
   userId              String
-  user                User         @relation(fields: [userId], references: [id])
+  user                User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt           DateTime     @default(now())
+}
+
+model RecurringRule {
+  id             String        @id @default(cuid())
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // income | expense
+  type           String
+  name           String
+  merchant       String?
+  amount         Float
+  categoryId     String
+  category       Category      @relation(fields: [categoryId], references: [id])
+  subcategoryId  String?
+  // weekly | monthly | yearly
+  frequency      String
+  interval       Int           @default(1)
+  nextDate       DateTime
+  endDate        DateTime?
+  active         Boolean       @default(true)
+  isSubscription Boolean       @default(false)
+  // manual | detected | onboarding | demo
+  origin         String        @default("manual")
+  createdAt      DateTime      @default(now())
+  transactions   Transaction[]
+
+  @@index([userId, active])
+}
+
+// Learned categorization: "uber eats" -> Eating Out
+model MerchantRule {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // normalized merchant key
+  pattern       String
+  categoryId    String
+  category      Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  subcategoryId String?
+
+  @@unique([userId, pattern])
+}
+
+model ImportBatch {
+  id             String        @id @default(cuid())
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // csv | snap
+  source         String
+  // file name or "Receipt – Lidl"
+  label          String
+  rowCount       Int
+  importedCount  Int
+  duplicateCount Int
+  createdAt      DateTime      @default(now())
+  transactions   Transaction[]
+}
+
+model WishlistItem {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name           String
+  price          Float
+  emoji          String?
+  url            String?
+  reason         String?
+  // cooling | ready | bought | skipped
+  status         String    @default("cooling")
+  cooldownEndsAt DateTime
+  decidedAt      DateTime?
+  transactionId  String?
+  createdAt      DateTime  @default(now())
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // user | model
+  role      String
+  content   String
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+// Dismissed insights / subscription suggestions
+model Dismissal {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  key       String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, key])
+}
+
+model AiCache {
+  key       String    @id
+  feature   String
+  response  Json
+  createdAt DateTime  @default(now())
+  expiresAt DateTime?
 }
