@@ -83,9 +83,17 @@ const defaultCategories = [
   },
 ];
 
+function requireEnv(name: string): string {
+  const value = process.env[name];
+  if (!value || value.length < 12) {
+    throw new Error(`${name} is missing or shorter than 12 characters. Set it in .env before seeding.`);
+  }
+  return value;
+}
+
 const defaultUsers = [
-  { username: 'mg', password: 'mgadmin', role: 'admin' },
-  { username: 'guest', password: 'guestbill', role: 'guest' },
+  { username: 'mg', password: requireEnv('SEED_ADMIN_PASSWORD'), role: 'admin' },
+  { username: 'guest', password: requireEnv('SEED_GUEST_PASSWORD'), role: 'guest' },
 ];
 
 async function ensureUserSubcategories(userId: string) {
