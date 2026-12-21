@@ -4,16 +4,17 @@
 :root {
   color-scheme: dark;
 
-  --bg: #07120d;
-  --surface: #0c1a13;
-  --surface-2: #11231a;
-  --surface-3: #173024;
-  --border: #1f3a2c;
-  --border-strong: #2c4d3b;
+  /* Near-black charcoal with only a whisper of green: the green lives in the accents. */
+  --bg: #0b0d0c;
+  --surface: #121513;
+  --surface-2: #181c1a;
+  --surface-3: #202522;
+  --border: #272d2a;
+  --border-strong: #363e3a;
 
   --text: #f4f1e8;
-  --text-2: #a9bbaf;
-  --text-3: #7d9486; /* lifted from #6B8274 to pass WCAG AA on --surface */
+  --text-2: #b3b9b5;
+  --text-3: #8a918d; /* WCAG AA on --surface and --surface-2 */
 
   --brand: #267a50; /* deepened from #2F8F5F so ivory button text passes WCAG AA (4.7:1) */
   --brand-strong: #226f49;
@@ -34,8 +35,8 @@
   --chart-5: #d9efe2;
   --chart-6: #5e8c72;
 
-  --elev-float: 0 12px 40px rgba(0, 0, 0, 0.35);
-  --overlay: rgba(3, 8, 6, 0.6);
+  --elev-float: 0 12px 40px rgba(0, 0, 0, 0.45);
+  --overlay: rgba(5, 6, 6, 0.62);
 
   --ff-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --ff-display: 'Fraunces Variable', ui-serif, Georgia, serif;

@@ -24,7 +24,7 @@ export function AmountInput({ id, value, onChange, currency, placeholder = '0', 
         invalid && 'border-negative hover:border-negative',
       )}
     >
-      <span className={cn('shrink-0 text-text-3', size === 'lg' ? 'font-display text-2xl' : 'text-base')} aria-hidden="true">
+      <span className={cn('shrink-0 text-text-3', size === 'lg' ? 'font-numeric text-2xl' : 'text-base')} aria-hidden="true">
         {symbol}
       </span>
       <input
@@ -40,7 +40,7 @@ export function AmountInput({ id, value, onChange, currency, placeholder = '0', 
         onChange={(e) => onChange(e.target.value.replace(/[^\d.,]/g, ''))}
         className={cn(
           'tabular h-full w-full min-w-0 rounded-none border-0 bg-transparent p-0 shadow-none focus:shadow-none text-text outline-none placeholder:text-text-3 focus-visible:outline-none',
-          size === 'lg' ? 'font-display text-3xl' : 'text-base',
+          size === 'lg' ? 'font-numeric text-3xl' : 'text-base',
         )}
       />
       <span className="shrink-0 text-caption font-medium text-text-3">{currency}</span>

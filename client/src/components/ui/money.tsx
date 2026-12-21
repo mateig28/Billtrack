@@ -11,7 +11,7 @@ interface MoneyProps {
   kind?: MoneyKind;
   decimals?: 0 | 2;
   countUp?: boolean;
-  /** Fraunces display style for hero numbers. */
+  /** Large hero-number style (sans-serif, semibold, tabular). */
   display?: boolean;
   /** Use --negative (only for genuinely bad states: over budget, projected below zero). */
   warn?: boolean;
@@ -30,7 +30,7 @@ export function Money({ amount, currency, kind = 'neutral', decimals = 2, countU
       data-money
       className={cn(
         'tabular whitespace-nowrap',
-        display && 'font-display-tight',
+        display && 'font-numeric',
         kind === 'income' && 'text-positive',
         kind === 'expense' && 'text-text',
         kind === 'savings' && 'text-brand-soft',

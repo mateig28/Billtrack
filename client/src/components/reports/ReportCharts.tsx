@@ -136,7 +136,7 @@ export function CategoryBreakdown({ categories }: { categories: SummaryCategory[
         </ResponsiveContainer>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
           <span className="label-caps">Spent</span>
-          <span className="tabular font-display-tight text-xl text-text">{formatMoney(total, undefined, { decimals: 0 })}</span>
+          <span className="tabular font-numeric text-xl text-text">{formatMoney(total, undefined, { decimals: 0 })}</span>
           <span className="text-caption text-text-3">{sorted.length} {sorted.length === 1 ? 'category' : 'categories'}</span>
         </div>
       </div>

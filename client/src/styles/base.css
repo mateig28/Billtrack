@@ -95,4 +95,21 @@
   font-weight: 500;
   letter-spacing: -0.02em;
   font-variation-settings: 'opsz' 144;
+  /* Lining figures so digits in headings (e.g. "December 2026") read cleanly */
+  font-variant-numeric: lining-nums;
+}
+
+/* Big amounts: clean sans-serif, tabular figures, slightly tight. Readability beats flourish for numbers. */
+@utility font-numeric {
+  font-family: var(--ff-sans);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: 'tnum' 1, 'cv11' 1;
+}
+
+/* Unlayered on purpose: beats any utility, so an amount can never end up in the serif display face. */
+[data-money] {
+  font-family: var(--ff-sans);
+  font-variation-settings: normal;
 }

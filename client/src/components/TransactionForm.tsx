@@ -158,7 +158,7 @@ export function TransactionForm({
             errors.amount ? 'border-negative' : 'border-border',
           )}
         >
-          <span className="font-display-tight text-3xl text-text-3" aria-hidden="true">
+          <span className="font-numeric text-3xl text-text-3" aria-hidden="true">
             {symbol}
           </span>
           <input
@@ -175,7 +175,7 @@ export function TransactionForm({
             }}
             aria-invalid={!!errors.amount || undefined}
             aria-describedby={errors.amount ? 'txn-amount-error' : undefined}
-            className="tabular field-sizing-content w-auto min-w-16 max-w-56 rounded-none border-0 bg-transparent p-0 text-center font-display-tight text-4xl text-text shadow-none outline-none placeholder:text-text-3 focus:shadow-none"
+            className="tabular field-sizing-content w-auto min-w-16 max-w-56 rounded-none border-0 bg-transparent p-0 text-center font-numeric text-4xl text-text shadow-none outline-none placeholder:text-text-3 focus:shadow-none"
           />
         </div>
         {errors.amount && (

@@ -4,7 +4,7 @@ export type Theme = 'dark' | 'light';
 export const THEME_STORAGE_KEY = 'vireo-theme';
 
 // Browser chrome colors per theme (match --bg in styles/tokens.css).
-const CHROME_COLOR: Record<Theme, string> = { dark: '#07120D', light: '#F7F5EF' };
+const CHROME_COLOR: Record<Theme, string> = { dark: '#0B0D0C', light: '#F7F5EF' };
 
 function readTheme(): Theme {
   return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';

@@ -19,6 +19,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **One "+" for everything** — add a transaction by hand, snap a receipt or import a statement from the same menu (receipts and statements land later this week).
 
 ### Changed
+- **Easier-to-read numbers** — every amount now uses a clean, even-width typeface, so balances and prices read at a glance.
+- **A calmer dark mode** — near-black charcoal backgrounds, with green saved for what matters.
 - **Home, rebuilt** — a greeting, your balance front and centre, a "safe to spend" estimate, where this month's money went, your goals and your latest moves on one screen.
 - **Activity that finds things** — search by shop, note or category, filter with chips, see each day's total, and open any transaction for the full story.
 - **Adding money moves is faster** — amount first in big type, categories as a tap-able grid, and the shop name saved with it.

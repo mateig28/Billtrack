@@ -11,7 +11,7 @@ export const MoneyInput = forwardRef<HTMLInputElement, Omit<ComponentProps<'inpu
         <span
           className={cn(
             'pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-text-3',
-            large ? 'font-display-tight text-xl' : 'text-base',
+            large ? 'font-numeric text-xl' : 'text-base',
           )}
           aria-hidden="true"
         >
@@ -23,7 +23,7 @@ export const MoneyInput = forwardRef<HTMLInputElement, Omit<ComponentProps<'inpu
           inputMode="decimal"
           autoComplete="off"
           placeholder="0"
-          className={cn('tabular pl-8', large && 'h-14 pl-9 font-display-tight text-2xl', className)}
+          className={cn('tabular pl-8', large && 'h-14 pl-9 font-numeric text-2xl', className)}
           {...props}
         />
       </div>
