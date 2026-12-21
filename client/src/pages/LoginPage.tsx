@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { Logo } from '@/components/ui/logo';
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -36,8 +37,9 @@ export function LoginPage() {
     <div className="login-page">
       <div className="login-card">
         <div className="login-logo">
-          <span className="login-logo-icon">💸</span>
-          <h1>Vireo</h1>
+          <h1 className="mb-2 flex justify-center">
+            <Logo variant="stacked" className="h-24" title="Vireo" />
+          </h1>
           <p>Money that grows with you.</p>
         </div>
 
