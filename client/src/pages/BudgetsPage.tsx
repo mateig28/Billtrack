@@ -2,14 +2,16 @@ import { useState, useEffect, useCallback } from 'react';
 import api from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { formatMoney, formatMonth, DEFAULT_CURRENCY } from '../lib/format';
+import { CategoryIcon } from '../lib/categories';
 import type { BudgetEntry, Category, MonthlySummary } from '../types';
 
-// ─── Skeleton simplu
+// ─── Simple skeleton
 function Skeleton({ h = 80 }: { h?: number }) {
   return <div className="skeleton" style={{ height: h, borderRadius: 12, marginBottom: 10 }} />;
 }
 
-// ─── Clasificare bară
+// ─── Bar classification
 function barClass(pct: number) {
   if (pct >= 90) return 'over';
   if (pct >= 75) return 'warn';
@@ -22,7 +24,7 @@ function barColor(pct: number) {
   return 'var(--income)';
 }
 
-// ─── Modal setare bugete
+// ─── Set budgets modal
 interface BudgetModalProps {
   month: number;
   year: number;
@@ -36,10 +38,10 @@ interface BudgetModalProps {
 function BudgetModal({ month, year, categories, existing, totalIncome, onClose, onSaved }: BudgetModalProps) {
   const { showToast } = useToast();
 
-  // Categorii de cheltuieli — pe acestea setăm bugete
+  // Expense categories — these are the ones we budget
   const expenseCats = categories.filter((c) => c.type === 'expense');
 
-  // Inițializăm câmpurile cu valorile existente
+  // Pre-fill the inputs with existing values
   const [values, setValues] = useState<Record<string, string>>(() => {
     const init: Record<string, string> = {};
     expenseCats.forEach((c) => {
@@ -51,26 +53,38 @@ function BudgetModal({ month, year, categories, existing, totalIncome, onClose, 
 
   const [saving, setSaving] = useState(false);
 
-  // Aplică regula 60/30/10 pe baza venitului total
-  const apply601030 = () => {
+  // Suggest budgets as shares of this month's income (~70% spent, the rest left to save)
+  const SUGGESTED_SHARES: Record<string, number> = {
+    Groceries: 0.15,
+    'Eating Out': 0.08,
+    'Food Delivery': 0.05,
+    Transport: 0.08,
+    Shopping: 0.07,
+    'Clothes & Sneakers': 0.06,
+    'Tech & Gaming': 0.05,
+    Subscriptions: 0.04,
+    Entertainment: 0.06,
+    'Health & Fitness': 0.03,
+    'Personal Care': 0.03,
+  };
+  const applySuggestedBudgets = () => {
     if (totalIncome <= 0) {
-      showToast('Nu există venituri înregistrate luna asta pentru a aplica regula', 'error');
+      showToast('No income logged this month, so there is nothing to split yet', 'error');
       return;
     }
     const newVals = { ...values };
     expenseCats.forEach((c) => {
-      if (c.name === 'Economii') newVals[c.id] = (totalIncome * 0.6).toFixed(0);
-      else if (c.name === 'Liber') newVals[c.id] = (totalIncome * 0.3).toFixed(0);
-      else if (c.name === 'Investiție în mine') newVals[c.id] = (totalIncome * 0.1).toFixed(0);
+      const share = SUGGESTED_SHARES[c.name];
+      if (share) newVals[c.id] = (totalIncome * share).toFixed(0);
     });
     setValues(newVals);
-    showToast('Regula 60/30/10 aplicată ✓');
+    showToast('Suggested budgets filled in. Tweak anything you like.');
   };
 
   const handleSave = async () => {
     setSaving(true);
     try {
-      // Salvăm fiecare categorie care are o valoare introdusă
+      // Save every category that has a value filled in
       const promises = expenseCats
         .filter((c) => values[c.id] && parseFloat(values[c.id]) > 0)
         .map((c) =>
@@ -82,11 +96,11 @@ function BudgetModal({ month, year, categories, existing, totalIncome, onClose, 
           })
         );
       await Promise.all(promises);
-      showToast('Bugete salvate ✓');
+      showToast('Budgets saved ✓');
       onSaved();
       onClose();
     } catch {
-      showToast('Eroare la salvarea bugetelor', 'error');
+      showToast("Couldn't save your budgets", 'error');
     } finally {
       setSaving(false);
     }
@@ -96,27 +110,27 @@ function BudgetModal({ month, year, categories, existing, totalIncome, onClose, 
     <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal">
         <div className="modal-header">
-          <span className="modal-title">Setează bugete lunare</span>
+          <span className="modal-title">Set monthly budgets</span>
           <button className="modal-close" onClick={onClose}>✕</button>
         </div>
 
         <div className="modal-body">
-          {/* Buton regulă 60/30/10 */}
+          {/* Suggested budgets button */}
           <div>
-            <button className="rule-btn" onClick={apply601030} type="button">
-              ✨ Aplică regula 60/30/10
+            <button className="rule-btn" onClick={applySuggestedBudgets} type="button">
+              ✨ Suggest budgets from my income
             </button>
             <p className="rule-hint">
-              60% Economii · 30% Liber · 10% Investiție în mine
-              {totalIncome > 0 && ` — din ${totalIncome.toLocaleString('ro-RO')} RON venit`}
+              Uses about 70% of this month's income and leaves the rest for saving
+              {totalIncome > 0 && ` — of ${formatMoney(totalIncome)} income`}
             </p>
           </div>
 
-          {/* Input per categorie */}
+          {/* One input per category */}
           {expenseCats.map((cat) => (
             <div key={cat.id} className="budget-set-row">
               <label className="budget-set-label">
-                <span style={{ fontSize: 18 }}>{cat.icon ?? '📦'}</span>
+                <span style={{ fontSize: 18 }}><CategoryIcon icon={cat.icon} size={18} /></span>
                 <span>{cat.name}</span>
               </label>
               <input
@@ -129,15 +143,15 @@ function BudgetModal({ month, year, categories, existing, totalIncome, onClose, 
                 value={values[cat.id] ?? ''}
                 onChange={(e) => setValues((v) => ({ ...v, [cat.id]: e.target.value }))}
               />
-              <span style={{ fontSize: 12, color: 'var(--text-3)', flexShrink: 0 }}>RON</span>
+              <span style={{ fontSize: 12, color: 'var(--text-3)', flexShrink: 0 }}>{DEFAULT_CURRENCY}</span>
             </div>
           ))}
         </div>
 
         <div className="modal-footer">
-          <button className="btn-ghost" onClick={onClose}>Anulează</button>
+          <button className="btn-ghost" onClick={onClose}>Cancel</button>
           <button className="btn-primary" onClick={handleSave} disabled={saving} style={{ padding: '12px' }}>
-            {saving ? 'Se salvează...' : 'Salvează bugete'}
+            {saving ? 'Saving...' : 'Save budgets'}
           </button>
         </div>
       </div>
@@ -145,7 +159,7 @@ function BudgetModal({ month, year, categories, existing, totalIncome, onClose, 
   );
 }
 
-// ─── Pagina principală
+// ─── Main page
 export function BudgetsPage() {
   const { isAdmin } = useAuth();
   const now = new Date();
@@ -158,8 +172,7 @@ export function BudgetsPage() {
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
 
-  const monthLabel = new Date(year, month - 1, 1)
-    .toLocaleDateString('ro-RO', { month: 'long', year: 'numeric' });
+  const monthLabel = formatMonth(month, year);
 
   const isCurrentMonth = month === now.getMonth() + 1 && year === now.getFullYear();
 
@@ -186,7 +199,7 @@ export function BudgetsPage() {
       setCategories(catsRes.data);
       setSummary(summaryRes.data);
     } catch {
-      // stare goală
+      // empty state
     } finally {
       setLoading(false);
     }
@@ -194,48 +207,49 @@ export function BudgetsPage() {
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
-  // ─── Calcule sumar
+  // ─── Summary totals
   const totalBudgeted = budgets.reduce((s, b) => s + b.amount, 0);
   const totalSpent = budgets.reduce((s, b) => s + b.spent, 0);
   const totalRemaining = totalBudgeted - totalSpent;
 
-  // ─── Categorii de cheltuieli fără buget — le afișăm separate
+  // ─── Expense categories without a budget — shown separately
   const expenseCats = categories.filter((c) => c.type === 'expense');
   const catsWithoutBudget = expenseCats.filter(
     (c) => !budgets.find((b) => b.categoryId === c.id)
   );
 
-  const fmt = (n: number) => n.toLocaleString('ro-RO', { maximumFractionDigits: 0 }) + ' RON';
+  const fmt = (n: number) => formatMoney(n, DEFAULT_CURRENCY, { decimals: 0 });
 
   return (
     <div className="container" style={{ paddingBottom: 24 }}>
       {/* ── Header ── */}
       <div className="page-header">
-        <h1 className="page-title">Bugete</h1>
+        <h1 className="page-title">Budgets</h1>
         {isAdmin && (
           <button
             className="btn-ghost"
             onClick={() => setShowModal(true)}
             style={{ fontSize: 13 }}
           >
-            ✏️ Setează
+            ✏️ Set
           </button>
         )}
       </div>
 
-      {/* ── Selector lună ── */}
+      {/* ── Month picker ── */}
       <div className="month-nav">
-        <button className="month-nav-btn" onClick={prevMonth}>‹</button>
+        <button className="month-nav-btn" onClick={prevMonth} aria-label="Previous month">‹</button>
         <span className="month-nav-label">{monthLabel}</span>
         <button
           className="month-nav-btn"
           onClick={nextMonth}
+          aria-label="Next month"
           disabled={isCurrentMonth}
           style={{ opacity: isCurrentMonth ? 0.3 : 1 }}
         >›</button>
       </div>
 
-      {/* ── Carduri sumar ── */}
+      {/* ── Summary cards ── */}
       {loading ? (
         <div className="budget-page-summary">
           <Skeleton h={64} />
@@ -245,15 +259,15 @@ export function BudgetsPage() {
       ) : (
         <div className="budget-page-summary">
           <div className="bps-card">
-            <span className="bps-label">Bugetat</span>
+            <span className="bps-label">Budgeted</span>
             <span className="bps-value neutral">{fmt(totalBudgeted)}</span>
           </div>
           <div className="bps-card">
-            <span className="bps-label">Cheltuit</span>
+            <span className="bps-label">Spent</span>
             <span className="bps-value expense">{fmt(totalSpent)}</span>
           </div>
           <div className="bps-card">
-            <span className="bps-label">Rămas</span>
+            <span className="bps-label">Left</span>
             <span className={`bps-value ${totalRemaining >= 0 ? 'income' : 'expense'}`}>
               {fmt(totalRemaining)}
             </span>
@@ -261,7 +275,7 @@ export function BudgetsPage() {
         </div>
       )}
 
-      {/* ── Lista bugetelor ── */}
+      {/* ── Budget list ── */}
       {loading ? (
         <>
           <Skeleton h={72} />
@@ -271,20 +285,20 @@ export function BudgetsPage() {
       ) : budgets.length === 0 ? (
         <div className="empty-state">
           <div className="empty-state-icon">💰</div>
-          <p>Niciun buget setat pentru această lună.</p>
+          <p>No budgets for this month yet.</p>
           {isAdmin && (
             <button
               className="btn-primary"
               onClick={() => setShowModal(true)}
               style={{ marginTop: 16, maxWidth: 200 }}
             >
-              + Setează bugete
+              + Set budgets
             </button>
           )}
         </div>
       ) : (
         <div className="dash-section" style={{ marginBottom: 14 }}>
-          <div className="dash-section-title">Categorii cu buget</div>
+          <div className="dash-section-title">Budgeted categories</div>
           <div className="budget-list">
             {budgets.map((b) => {
               const pct = b.amount > 0 ? Math.min(100, (b.spent / b.amount) * 100) : 0;
@@ -293,13 +307,13 @@ export function BudgetsPage() {
                 <div key={b.id} className="budget-item">
                   <div className="budget-item-header">
                     <div className="budget-item-left">
-                      <span className="budget-item-icon">{b.category.icon ?? '📦'}</span>
+                      <span className="budget-item-icon"><CategoryIcon icon={b.category.icon} size={18} /></span>
                       <span className="budget-item-name">{b.category.name}</span>
                     </div>
                     <span className="budget-item-amounts">
-                      {b.spent.toLocaleString('ro-RO', { maximumFractionDigits: 0 })}
+                      {fmt(b.spent)}
                       {' / '}
-                      {b.amount.toLocaleString('ro-RO', { maximumFractionDigits: 0 })} RON
+                      {fmt(b.amount)}
                     </span>
                   </div>
                   <div className="budget-bar-track">
@@ -310,8 +324,8 @@ export function BudgetsPage() {
                   </div>
                   <div className={`budget-item-pct ${cls}`}>
                     {pct.toFixed(0)}%
-                    {pct >= 100 && ' — Depășit!'}
-                    {pct >= 90 && pct < 100 && ' — Aproape depășit'}
+                    {pct >= 100 && ' — Over budget!'}
+                    {pct >= 90 && pct < 100 && ' — Nearly maxed out'}
                   </div>
                 </div>
               );
@@ -320,30 +334,30 @@ export function BudgetsPage() {
         </div>
       )}
 
-      {/* ── Categorii fără buget setat ── */}
+      {/* ── Categories without a budget ── */}
       {!loading && catsWithoutBudget.length > 0 && budgets.length > 0 && (
         <div className="dash-section">
-          <div className="dash-section-title">Fără buget setat</div>
+          <div className="dash-section-title">No budget set</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {catsWithoutBudget.map((c) => {
-              // Suma cheltuită din summary
+              // Amount spent, from the summary
               const spent = summary?.byCategory.find((s) => s.categoryId === c.id)?.total ?? 0;
               return (
                 <div key={c.id} className="budget-item">
                   <div className="budget-item-header">
                     <div className="budget-item-left">
-                      <span className="budget-item-icon">{c.icon ?? '📦'}</span>
+                      <span className="budget-item-icon"><CategoryIcon icon={c.icon} size={18} /></span>
                       <span className="budget-item-name">{c.name}</span>
                     </div>
                     <span className="budget-item-amounts" style={{ color: 'var(--text-3)' }}>
-                      {spent.toLocaleString('ro-RO', { maximumFractionDigits: 0 })} RON cheltuit
+                      {fmt(spent)} spent
                     </span>
                   </div>
                   <div className="budget-bar-track">
                     <div style={{ width: '0%' }} />
                   </div>
                   <div style={{ fontSize: 11, color: 'var(--text-3)', marginTop: 4 }}>
-                    Niciun buget setat
+                    No budget yet
                   </div>
                 </div>
               );
@@ -352,7 +366,7 @@ export function BudgetsPage() {
         </div>
       )}
 
-      {/* ── Modal setare bugete ── */}
+      {/* ── Set budgets modal ── */}
       {showModal && (
         <BudgetModal
           month={month}

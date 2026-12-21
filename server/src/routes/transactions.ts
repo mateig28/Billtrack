@@ -5,34 +5,34 @@ import { authenticate, AuthRequest } from '../middleware/auth';
 const router = Router();
 const prisma = new PrismaClient();
 
-// POST /api/finance/transactions — creează o tranzacție nouă (orice user autentificat)
+// POST /api/finance/transactions — create a new transaction (any authenticated user)
 router.post('/transactions', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { type, amount, currency, note, date, categoryId, subcategoryId, paymentMethod, isPending } = req.body;
 
     if (!type || amount === undefined || !categoryId) {
-      res.status(400).json({ error: 'type, amount și categoryId sunt obligatorii' });
+      res.status(400).json({ error: 'Type, amount and category are required' });
       return;
     }
 
     if (!['income', 'expense', 'savings'].includes(type)) {
-      res.status(400).json({ error: 'type trebuie să fie "income", "expense" sau "savings"' });
+      res.status(400).json({ error: 'Type must be "income", "expense" or "savings"' });
       return;
     }
 
     if (typeof amount !== 'number' || amount <= 0) {
-      res.status(400).json({ error: 'amount trebuie să fie un număr pozitiv' });
+      res.status(400).json({ error: 'Amount must be a positive number' });
       return;
     }
 
     if (paymentMethod && !['cash', 'card'].includes(paymentMethod)) {
-      res.status(400).json({ error: 'paymentMethod trebuie să fie "cash" sau "card"' });
+      res.status(400).json({ error: 'Payment method must be "cash" or "card"' });
       return;
     }
 
     const category = await prisma.category.findUnique({ where: { id: categoryId } });
     if (!category) {
-      res.status(400).json({ error: 'Categoria specificată nu există' });
+      res.status(400).json({ error: 'That category does not exist' });
       return;
     }
 
@@ -40,7 +40,7 @@ router.post('/transactions', authenticate, async (req: AuthRequest, res: Respons
       data: {
         type,
         amount,
-        currency: currency || 'RON',
+        currency: currency || 'EUR',
         note: note || null,
         date: date ? new Date(date) : new Date(),
         categoryId,
@@ -57,13 +57,13 @@ router.post('/transactions', authenticate, async (req: AuthRequest, res: Respons
 
     res.status(201).json(transaction);
   } catch (err) {
-    console.error('Eroare la crearea tranzacției:', err);
-    res.status(500).json({ error: 'Eroare internă de server' });
+    console.error('Failed to create transaction:', err);
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
   }
 });
 
-// GET /api/finance/transactions — listare cu filtre și paginare
-// Query param `pending=true` returnează tranzacțiile planificate, altfel le returnează pe cele normale
+// GET /api/finance/transactions — list with filters and pagination
+// Query param `pending=true` returns planned transactions, otherwise regular ones
 router.get('/transactions', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const {
@@ -122,47 +122,47 @@ router.get('/transactions', authenticate, async (req: AuthRequest, res: Response
       },
     });
   } catch (err) {
-    console.error('Eroare la listarea tranzacțiilor:', err);
-    res.status(500).json({ error: 'Eroare internă de server' });
+    console.error('Failed to list transactions:', err);
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
   }
 });
 
-// PUT /api/finance/transactions/:id — editează propria tranzacție
+// PUT /api/finance/transactions/:id — edit your own transaction
 router.put('/transactions/:id', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
 
     const existing = await prisma.transaction.findUnique({ where: { id } });
     if (!existing) {
-      res.status(404).json({ error: 'Tranzacția nu a fost găsită' });
+      res.status(404).json({ error: 'Transaction not found' });
       return;
     }
     if (existing.userId !== req.user!.userId) {
-      res.status(403).json({ error: 'Nu ai permisiunea să editezi această tranzacție' });
+      res.status(403).json({ error: "You don't have permission to edit this transaction" });
       return;
     }
 
     const { type, amount, currency, note, date, categoryId, subcategoryId, paymentMethod, isPending } = req.body;
 
     if (type && !['income', 'expense', 'savings'].includes(type)) {
-      res.status(400).json({ error: 'type trebuie să fie "income", "expense" sau "savings"' });
+      res.status(400).json({ error: 'Type must be "income", "expense" or "savings"' });
       return;
     }
 
     if (amount !== undefined && (typeof amount !== 'number' || amount <= 0)) {
-      res.status(400).json({ error: 'amount trebuie să fie un număr pozitiv' });
+      res.status(400).json({ error: 'Amount must be a positive number' });
       return;
     }
 
     if (paymentMethod && !['cash', 'card'].includes(paymentMethod)) {
-      res.status(400).json({ error: 'paymentMethod trebuie să fie "cash" sau "card"' });
+      res.status(400).json({ error: 'Payment method must be "cash" or "card"' });
       return;
     }
 
     if (categoryId) {
       const category = await prisma.category.findUnique({ where: { id: categoryId } });
       if (!category) {
-        res.status(400).json({ error: 'Categoria specificată nu există' });
+        res.status(400).json({ error: 'That category does not exist' });
         return;
       }
     }
@@ -185,28 +185,28 @@ router.put('/transactions/:id', authenticate, async (req: AuthRequest, res: Resp
 
     res.status(200).json(updated);
   } catch (err) {
-    console.error('Eroare la editarea tranzacției:', err);
-    res.status(500).json({ error: 'Eroare internă de server' });
+    console.error('Failed to update transaction:', err);
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
   }
 });
 
-// POST /api/finance/transactions/:id/complete — marchează o tranzacție planificată ca done
-// Data devine azi, isPending devine false → tranzacția intră în sold
+// POST /api/finance/transactions/:id/complete — mark a planned transaction as done
+// Date becomes today, isPending becomes false → the transaction counts toward the balance
 router.post('/transactions/:id/complete', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
 
     const existing = await prisma.transaction.findUnique({ where: { id } });
     if (!existing) {
-      res.status(404).json({ error: 'Tranzacția nu a fost găsită' });
+      res.status(404).json({ error: 'Transaction not found' });
       return;
     }
     if (existing.userId !== req.user!.userId) {
-      res.status(403).json({ error: 'Nu ai permisiunea să modifici această tranzacție' });
+      res.status(403).json({ error: "You don't have permission to change this transaction" });
       return;
     }
     if (!existing.isPending) {
-      res.status(400).json({ error: 'Tranzacția nu este planificată' });
+      res.status(400).json({ error: 'This transaction is not planned' });
       return;
     }
 
@@ -221,31 +221,31 @@ router.post('/transactions/:id/complete', authenticate, async (req: AuthRequest,
 
     res.status(200).json(completed);
   } catch (err) {
-    console.error('Eroare la completarea tranzacției planificate:', err);
-    res.status(500).json({ error: 'Eroare internă de server' });
+    console.error('Failed to complete planned transaction:', err);
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
   }
 });
 
-// DELETE /api/finance/transactions/:id — șterge propria tranzacție
+// DELETE /api/finance/transactions/:id — delete your own transaction
 router.delete('/transactions/:id', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
 
     const existing = await prisma.transaction.findUnique({ where: { id } });
     if (!existing) {
-      res.status(404).json({ error: 'Tranzacția nu a fost găsită' });
+      res.status(404).json({ error: 'Transaction not found' });
       return;
     }
     if (existing.userId !== req.user!.userId) {
-      res.status(403).json({ error: 'Nu ai permisiunea să ștergi această tranzacție' });
+      res.status(403).json({ error: "You don't have permission to delete this transaction" });
       return;
     }
 
     await prisma.transaction.delete({ where: { id } });
-    res.status(200).json({ message: 'Tranzacție ștearsă cu succes' });
+    res.status(200).json({ message: 'Transaction deleted' });
   } catch (err) {
-    console.error('Eroare la ștergerea tranzacției:', err);
-    res.status(500).json({ error: 'Eroare internă de server' });
+    console.error('Failed to delete transaction:', err);
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
   }
 });
 

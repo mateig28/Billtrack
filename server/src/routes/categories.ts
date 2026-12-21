@@ -5,13 +5,13 @@ import { authenticate, requireAdmin, AuthRequest } from '../middleware/auth';
 const router = Router();
 const prisma = new PrismaClient();
 
-// Copiază subcategoriile template (userId=null) pentru un user dat
+// Copy the template subcategories (userId=null) for a given user
 async function ensureUserSubcategories(userId: string) {
-  // Verifică dacă userul are deja subcategorii proprii
+  // Check whether the user already has their own subcategories
   const count = await prisma.subcategory.count({ where: { userId } });
   if (count > 0) return;
 
-  // Copiază toate template-urile (userId=null)
+  // Copy all templates (userId=null)
   const templates = await prisma.subcategory.findMany({ where: { userId: null } });
   if (templates.length === 0) return;
 
@@ -25,12 +25,12 @@ async function ensureUserSubcategories(userId: string) {
   });
 }
 
-// GET /api/finance/categories — categorii cu subcategoriile userului curent
+// GET /api/finance/categories — categories with the current user's subcategories
 router.get('/categories', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.user!.userId;
 
-    // Asigurăm că userul are subcategorii proprii (copiate din template la primul acces)
+    // Make sure the user has their own subcategories (copied from templates on first access)
     await ensureUserSubcategories(userId);
 
     const categories = await prisma.category.findMany({
@@ -45,23 +45,23 @@ router.get('/categories', authenticate, async (req: AuthRequest, res: Response) 
 
     res.status(200).json(categories);
   } catch (err) {
-    console.error('Eroare la listarea categoriilor:', err);
-    res.status(500).json({ error: 'Eroare internă de server' });
+    console.error('Failed to list categories:', err);
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
   }
 });
 
-// POST /api/finance/categories — creează o categorie nouă (doar admin)
+// POST /api/finance/categories — create a new category (admin only)
 router.post('/categories', authenticate, requireAdmin, async (req: AuthRequest, res: Response) => {
   try {
     const { name, type, icon, color, sortOrder } = req.body;
 
     if (!name || !type) {
-      res.status(400).json({ error: 'name și type sunt obligatorii' });
+      res.status(400).json({ error: 'Name and type are required' });
       return;
     }
 
     if (!['income', 'expense'].includes(type)) {
-      res.status(400).json({ error: 'type trebuie să fie "income" sau "expense"' });
+      res.status(400).json({ error: 'Type must be "income" or "expense"' });
       return;
     }
 
@@ -78,12 +78,12 @@ router.post('/categories', authenticate, requireAdmin, async (req: AuthRequest, 
 
     res.status(201).json(category);
   } catch (err) {
-    console.error('Eroare la crearea categoriei:', err);
-    res.status(500).json({ error: 'Eroare internă de server' });
+    console.error('Failed to create category:', err);
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
   }
 });
 
-// PUT /api/finance/categories/:id — editează o categorie (doar admin)
+// PUT /api/finance/categories/:id — edit a category (admin only)
 router.put('/categories/:id', authenticate, requireAdmin, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
@@ -91,12 +91,12 @@ router.put('/categories/:id', authenticate, requireAdmin, async (req: AuthReques
 
     const existing = await prisma.category.findUnique({ where: { id } });
     if (!existing) {
-      res.status(404).json({ error: 'Categoria nu a fost găsită' });
+      res.status(404).json({ error: 'Category not found' });
       return;
     }
 
     if (type && !['income', 'expense'].includes(type)) {
-      res.status(400).json({ error: 'type trebuie să fie "income" sau "expense"' });
+      res.status(400).json({ error: 'Type must be "income" or "expense"' });
       return;
     }
 
@@ -119,59 +119,59 @@ router.put('/categories/:id', authenticate, requireAdmin, async (req: AuthReques
 
     res.status(200).json(updated);
   } catch (err) {
-    console.error('Eroare la editarea categoriei:', err);
-    res.status(500).json({ error: 'Eroare internă de server' });
+    console.error('Failed to update category:', err);
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
   }
 });
 
-// DELETE /api/finance/categories/:id — șterge categoria (doar admin)
+// DELETE /api/finance/categories/:id — delete a category (admin only)
 router.delete('/categories/:id', authenticate, requireAdmin, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
 
     const existing = await prisma.category.findUnique({ where: { id } });
     if (!existing) {
-      res.status(404).json({ error: 'Categoria nu a fost găsită' });
+      res.status(404).json({ error: 'Category not found' });
       return;
     }
 
     if (existing.isDefault) {
-      res.status(400).json({ error: 'Nu poți șterge o categorie default' });
+      res.status(400).json({ error: "You can't delete a default category" });
       return;
     }
 
     const transactionCount = await prisma.transaction.count({ where: { categoryId: id } });
     if (transactionCount > 0) {
-      res.status(400).json({ error: 'Nu poți șterge o categorie cu tranzacții asociate' });
+      res.status(400).json({ error: "You can't delete a category that still has transactions" });
       return;
     }
 
     await prisma.category.delete({ where: { id } });
-    res.status(200).json({ message: 'Categorie ștearsă cu succes' });
+    res.status(200).json({ message: 'Category deleted' });
   } catch (err) {
-    console.error('Eroare la ștergerea categoriei:', err);
-    res.status(500).json({ error: 'Eroare internă de server' });
+    console.error('Failed to delete category:', err);
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
   }
 });
 
-// POST /api/finance/subcategories — creează subcategorie personală (orice user)
+// POST /api/finance/subcategories — create a personal subcategory (any user)
 router.post('/subcategories', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { name, categoryId, sortOrder } = req.body;
     const userId = req.user!.userId;
 
     if (!name || !categoryId) {
-      res.status(400).json({ error: 'name și categoryId sunt obligatorii' });
+      res.status(400).json({ error: 'Name and category are required' });
       return;
     }
 
     const category = await prisma.category.findUnique({ where: { id: categoryId } });
     if (!category) {
-      res.status(400).json({ error: 'Categoria specificată nu există' });
+      res.status(400).json({ error: 'That category does not exist' });
       return;
     }
 
-    // Calculează sortOrder automat dacă nu e specificat
+    // Compute sortOrder automatically if not given
     let order = sortOrder;
     if (order === undefined) {
       const last = await prisma.subcategory.findFirst({
@@ -187,12 +187,12 @@ router.post('/subcategories', authenticate, async (req: AuthRequest, res: Respon
 
     res.status(201).json(subcategory);
   } catch (err) {
-    console.error('Eroare la crearea subcategoriei:', err);
-    res.status(500).json({ error: 'Eroare internă de server' });
+    console.error('Failed to create subcategory:', err);
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
   }
 });
 
-// PUT /api/finance/subcategories/:id — editează propria subcategorie
+// PUT /api/finance/subcategories/:id — edit your own subcategory
 router.put('/subcategories/:id', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
@@ -201,13 +201,13 @@ router.put('/subcategories/:id', authenticate, async (req: AuthRequest, res: Res
 
     const existing = await prisma.subcategory.findUnique({ where: { id } });
     if (!existing) {
-      res.status(404).json({ error: 'Subcategoria nu a fost găsită' });
+      res.status(404).json({ error: 'Subcategory not found' });
       return;
     }
 
-    // Poate edita doar propria subcategorie
+    // Users can only edit their own subcategories
     if (existing.userId !== userId) {
-      res.status(403).json({ error: 'Nu ai permisiunea să editezi această subcategorie' });
+      res.status(403).json({ error: "You don't have permission to edit this subcategory" });
       return;
     }
 
@@ -221,12 +221,12 @@ router.put('/subcategories/:id', authenticate, async (req: AuthRequest, res: Res
 
     res.status(200).json(updated);
   } catch (err) {
-    console.error('Eroare la editarea subcategoriei:', err);
-    res.status(500).json({ error: 'Eroare internă de server' });
+    console.error('Failed to update subcategory:', err);
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
   }
 });
 
-// DELETE /api/finance/subcategories/:id — șterge propria subcategorie
+// DELETE /api/finance/subcategories/:id — delete your own subcategory
 router.delete('/subcategories/:id', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
@@ -234,26 +234,26 @@ router.delete('/subcategories/:id', authenticate, async (req: AuthRequest, res: 
 
     const existing = await prisma.subcategory.findUnique({ where: { id } });
     if (!existing) {
-      res.status(404).json({ error: 'Subcategoria nu a fost găsită' });
+      res.status(404).json({ error: 'Subcategory not found' });
       return;
     }
 
     if (existing.userId !== userId) {
-      res.status(403).json({ error: 'Nu ai permisiunea să ștergi această subcategorie' });
+      res.status(403).json({ error: "You don't have permission to delete this subcategory" });
       return;
     }
 
     const transactionCount = await prisma.transaction.count({ where: { subcategoryId: id } });
     if (transactionCount > 0) {
-      res.status(400).json({ error: 'Nu poți șterge o subcategorie cu tranzacții asociate' });
+      res.status(400).json({ error: "You can't delete a subcategory that still has transactions" });
       return;
     }
 
     await prisma.subcategory.delete({ where: { id } });
-    res.status(200).json({ message: 'Subcategorie ștearsă cu succes' });
+    res.status(200).json({ message: 'Subcategory deleted' });
   } catch (err) {
-    console.error('Eroare la ștergerea subcategoriei:', err);
-    res.status(500).json({ error: 'Eroare internă de server' });
+    console.error('Failed to delete subcategory:', err);
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
   }
 });
 

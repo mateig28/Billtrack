@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 
-// Extindem tipul Request al lui Express cu datele userului decodat din JWT
+// Extend Express's Request type with the user data decoded from the JWT
 export interface AuthRequest extends Request {
   user?: {
     userId: string;
@@ -10,12 +10,12 @@ export interface AuthRequest extends Request {
   };
 }
 
-// Verifică JWT-ul din header-ul Authorization și populează req.user
+// Verify the JWT from the Authorization header and populate req.user
 export function authenticate(req: AuthRequest, res: Response, next: NextFunction): void {
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    res.status(401).json({ error: 'Token lipsă sau format invalid' });
+    res.status(401).json({ error: 'Please log in to continue' });
     return;
   }
 
@@ -23,7 +23,7 @@ export function authenticate(req: AuthRequest, res: Response, next: NextFunction
   const secret = process.env.JWT_SECRET;
 
   if (!secret) {
-    res.status(500).json({ error: 'JWT_SECRET nu este configurat' });
+    res.status(500).json({ error: 'Server is not configured correctly. Try again later.' });
     return;
   }
 
@@ -36,19 +36,19 @@ export function authenticate(req: AuthRequest, res: Response, next: NextFunction
     };
     next();
   } catch {
-    res.status(401).json({ error: 'Token invalid sau expirat' });
+    res.status(401).json({ error: 'Your session has expired. Please log in again.' });
   }
 }
 
-// Verifică că userul autentificat are rolul admin
+// Check that the authenticated user has the admin role
 export function requireAdmin(req: AuthRequest, res: Response, next: NextFunction): void {
   if (!req.user) {
-    res.status(401).json({ error: 'Neautentificat' });
+    res.status(401).json({ error: 'Please log in to continue' });
     return;
   }
 
   if (req.user.role !== 'admin') {
-    res.status(403).json({ error: 'Acces interzis — rol admin necesar' });
+    res.status(403).json({ error: 'Admins only' });
     return;
   }
 

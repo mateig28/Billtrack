@@ -3,6 +3,7 @@ import api from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import type { Category, Subcategory } from '../types';
+import { CategoryIcon } from '../lib/categories';
 
 export function SettingsPage() {
   const { logout } = useAuth();
@@ -12,17 +13,17 @@ export function SettingsPage() {
   const [loading, setLoading] = useState(true);
   const [expandedCat, setExpandedCat] = useState<string | null>(null);
 
-  // Stare pentru adăugare subcategorie
+  // Adding a subcategory
   const [addingTo, setAddingTo] = useState<string | null>(null);
   const [newSubName, setNewSubName] = useState('');
   const [addingLoading, setAddingLoading] = useState(false);
 
-  // Stare pentru editare subcategorie
+  // Editing a subcategory
   const [editingSub, setEditingSub] = useState<Subcategory | null>(null);
   const [editSubName, setEditSubName] = useState('');
   const [editLoading, setEditLoading] = useState(false);
 
-  // Confirmare ștergere
+  // Delete confirmation
   const [deleteSubId, setDeleteSubId] = useState<string | null>(null);
 
   const fetchCategories = useCallback(async () => {
@@ -31,7 +32,7 @@ export function SettingsPage() {
       const res = await api.get<Category[]>('/finance/categories');
       setCategories(res.data);
     } catch {
-      showToast('Eroare la încărcarea categoriilor', 'error');
+      showToast("Couldn't load categories", 'error');
     } finally {
       setLoading(false);
     }
@@ -41,7 +42,7 @@ export function SettingsPage() {
 
   const handleAddSub = async (categoryId: string) => {
     if (!newSubName.trim()) {
-      showToast('Introduceți un nume', 'error');
+      showToast('Give it a name first', 'error');
       return;
     }
     setAddingLoading(true);
@@ -50,13 +51,13 @@ export function SettingsPage() {
         name: newSubName.trim(),
         categoryId,
       });
-      showToast('Subcategorie adăugată ✓');
+      showToast('Subcategory added ✓');
       setNewSubName('');
       setAddingTo(null);
       fetchCategories();
     } catch (err: unknown) {
       const axiosError = err as { response?: { data?: { error?: string } } };
-      showToast(axiosError?.response?.data?.error ?? 'Eroare', 'error');
+      showToast(axiosError?.response?.data?.error ?? 'Something went wrong', 'error');
     } finally {
       setAddingLoading(false);
     }
@@ -67,13 +68,13 @@ export function SettingsPage() {
     setEditLoading(true);
     try {
       await api.put(`/finance/subcategories/${editingSub.id}`, { name: editSubName.trim() });
-      showToast('Subcategorie actualizată ✓');
+      showToast('Subcategory updated ✓');
       setEditingSub(null);
       setEditSubName('');
       fetchCategories();
     } catch (err: unknown) {
       const axiosError = err as { response?: { data?: { error?: string } } };
-      showToast(axiosError?.response?.data?.error ?? 'Eroare', 'error');
+      showToast(axiosError?.response?.data?.error ?? 'Something went wrong', 'error');
     } finally {
       setEditLoading(false);
     }
@@ -82,28 +83,28 @@ export function SettingsPage() {
   const handleDeleteSub = async (id: string) => {
     try {
       await api.delete(`/finance/subcategories/${id}`);
-      showToast('Subcategorie ștearsă');
+      showToast('Subcategory deleted');
       setDeleteSubId(null);
       fetchCategories();
     } catch (err: unknown) {
       const axiosError = err as { response?: { data?: { error?: string } } };
-      showToast(axiosError?.response?.data?.error ?? 'Eroare la ștergere', 'error');
+      showToast(axiosError?.response?.data?.error ?? "Couldn't delete it", 'error');
     }
   };
 
   return (
     <div className="container" style={{ paddingBottom: 24 }}>
       <div className="page-header">
-        <h1 className="page-title">Setări</h1>
+        <h1 className="page-title">Settings</h1>
         <button className="btn-ghost" onClick={logout} style={{ fontSize: 13 }}>
-          Ieșire
+          Log out
         </button>
       </div>
 
       <div className="dash-section">
-        <div className="dash-section-title">Subcategoriile mele</div>
+        <div className="dash-section-title">My subcategories</div>
         <p style={{ fontSize: 12, color: 'var(--text-3)', marginBottom: 16, lineHeight: 1.5 }}>
-          Subcategoriile sunt personale — modificările nu afectează alți utilizatori.
+          Subcategories are yours alone — changes here don't affect anyone else.
         </p>
 
         {loading ? (
@@ -116,12 +117,12 @@ export function SettingsPage() {
                 onClick={() => setExpandedCat(expandedCat === cat.id ? null : cat.id)}
               >
                 <span>
-                  {cat.icon && `${cat.icon} `}
+                  {cat.icon && <CategoryIcon icon={cat.icon} size={16} />}{cat.icon && ' '}
                   <strong>{cat.name}</strong>
-                  <span className="settings-cat-type">{cat.type === 'income' ? ' · venit' : ' · cheltuială'}</span>
+                  <span className="settings-cat-type">{cat.type === 'income' ? ' · income' : ' · expense'}</span>
                 </span>
                 <span style={{ fontSize: 11, color: 'var(--text-3)' }}>
-                  {cat.subcategories.length} subcategorii {expandedCat === cat.id ? '▲' : '▼'}
+                  {cat.subcategories.length} {cat.subcategories.length === 1 ? 'subcategory' : 'subcategories'} {expandedCat === cat.id ? '▲' : '▼'}
                 </span>
               </button>
 
@@ -148,12 +149,12 @@ export function SettingsPage() {
                         </div>
                       ) : deleteSubId === sub.id ? (
                         <div className="confirm-row">
-                          <span style={{ fontSize: 12 }}>Ștergi "{sub.name}"?</span>
+                          <span style={{ fontSize: 12 }}>Delete "{sub.name}"?</span>
                           <button className="btn-danger" style={{ fontSize: 11 }} onClick={() => handleDeleteSub(sub.id)}>
-                            Da
+                            Yes
                           </button>
                           <button className="btn-ghost" style={{ fontSize: 11 }} onClick={() => setDeleteSubId(null)}>
-                            Nu
+                            No
                           </button>
                         </div>
                       ) : (
@@ -180,12 +181,12 @@ export function SettingsPage() {
                     </div>
                   ))}
 
-                  {/* Adăugare subcategorie nouă */}
+                  {/* Add a new subcategory */}
                   {addingTo === cat.id ? (
                     <div className="settings-sub-add-row">
                       <input
                         type="text"
-                        placeholder="Nume subcategorie..."
+                        placeholder="Subcategory name..."
                         value={newSubName}
                         onChange={(e) => setNewSubName(e.target.value)}
                         onKeyDown={(e) => e.key === 'Enter' && handleAddSub(cat.id)}
@@ -214,7 +215,7 @@ export function SettingsPage() {
                       style={{ fontSize: 12, padding: '6px 0', width: '100%', textAlign: 'left', color: 'var(--text-3)' }}
                       onClick={() => { setAddingTo(cat.id); setNewSubName(''); }}
                     >
-                      + Adaugă subcategorie
+                      + Add subcategory
                     </button>
                   )}
                 </div>

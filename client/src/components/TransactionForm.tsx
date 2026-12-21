@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import api from '../lib/api';
 import { useToast } from '../context/ToastContext';
 import type { Category, Transaction, TransactionPayload } from '../types';
+import { DEFAULT_CURRENCY } from '../lib/format';
+import { CategoryIcon, categoryColor, categoryTint } from '../lib/categories';
 
 interface Props {
   onSuccess: () => void;
@@ -49,11 +51,11 @@ export function TransactionForm({
     api
       .get<Category[]>('/finance/categories')
       .then((res) => setCategories(res.data))
-      .catch(() => showToast('Nu s-au putut încărca categoriile', 'error'))
+      .catch(() => showToast("Couldn't load categories", 'error'))
       .finally(() => setLoadingCats(false));
   }, []);
 
-  // Pre-populare la editare
+  // Prefill when editing
   useEffect(() => {
     if (editTransaction) {
       setType(editTransaction.type);
@@ -108,11 +110,11 @@ export function TransactionForm({
   const handleSubmit = async () => {
     const parsedAmount = parseFloat(amount);
     if (!amount || isNaN(parsedAmount) || parsedAmount <= 0) {
-      showToast('Suma trebuie să fie un număr pozitiv', 'error');
+      showToast('Amount must be a positive number', 'error');
       return;
     }
     if (!categoryId) {
-      showToast('Selectează o categorie', 'error');
+      showToast('Pick a category', 'error');
       return;
     }
 
@@ -123,6 +125,7 @@ export function TransactionForm({
       ...(subcategoryId && { subcategoryId }),
       ...(note.trim() && { note: note.trim() }),
       date,
+      currency: DEFAULT_CURRENCY,
       paymentMethod,
       isPending,
     };
@@ -131,17 +134,17 @@ export function TransactionForm({
     try {
       if (isEditing && editTransaction) {
         await api.put(`/finance/transactions/${editTransaction.id}`, payload);
-        showToast('Tranzacție actualizată ✓');
+        showToast('Transaction updated ✓');
       } else {
         await api.post('/finance/transactions', payload);
-        showToast('Tranzacție adăugată ✓');
+        showToast('Transaction added ✓');
         resetForm();
       }
       onSuccess();
     } catch (err: unknown) {
       const axiosError = err as { response?: { data?: { error?: string } } };
       const msg = axiosError?.response?.data?.error;
-      showToast(msg || 'Eroare la salvarea tranzacției', 'error');
+      showToast(msg || "Couldn't save the transaction", 'error');
     } finally {
       setIsSubmitting(false);
     }
@@ -151,11 +154,11 @@ export function TransactionForm({
     <div className="txn-form">
       {!compact && (
         <div className="txn-form-title">
-          {isEditing ? 'Editează tranzacție' : 'Tranzacție nouă'}
+          {isEditing ? 'Edit transaction' : 'New transaction'}
         </div>
       )}
 
-      {/* Toggle tip */}
+      {/* Type toggle */}
       {!lockedType && (
         <div className="type-toggle">
           <button
@@ -163,19 +166,19 @@ export function TransactionForm({
             onClick={() => handleTypeChange('income')}
             type="button"
           >
-            ↑ Venit
+            ↑ Income
           </button>
           <button
             className={`type-btn ${type === 'expense' ? 'active-expense' : ''}`}
             onClick={() => handleTypeChange('expense')}
             type="button"
           >
-            ↓ Cheltuială
+            ↓ Expense
           </button>
         </div>
       )}
 
-      {/* Suma */}
+      {/* Amount */}
       <div className="amount-wrapper">
         <input
           className="amount-input"
@@ -187,7 +190,7 @@ export function TransactionForm({
           min="0.01"
           step="0.01"
         />
-        <span className="amount-currency">RON</span>
+        <span className="amount-currency">{DEFAULT_CURRENCY}</span>
       </div>
 
       {/* Toggle cash/card */}
@@ -208,22 +211,22 @@ export function TransactionForm({
         </button>
       </div>
 
-      {/* Toggle tranzacție planificată */}
+      {/* Planned transaction toggle */}
       <button
         className={`pending-toggle ${isPending ? 'active' : ''}`}
         onClick={() => setIsPending((v) => !v)}
         type="button"
       >
-        {isPending ? '📅 Planificată (viitoare)' : '📅 Marchează ca planificată'}
+        {isPending ? '📅 Planned (upcoming)' : '📅 Mark as planned'}
       </button>
 
-      {/* Grilă categorii */}
+      {/* Category grid */}
       {!lockedType && (
         loadingCats ? (
           <div className="loading-state"><div className="spinner" /></div>
         ) : (
           <>
-            <div className="categories-label">Categorie</div>
+            <div className="categories-label">Category</div>
             <div className="categories-grid">
               {filteredCategories.map((cat) => (
                 <button
@@ -233,11 +236,11 @@ export function TransactionForm({
                   type="button"
                   style={
                     categoryId === cat.id && cat.color
-                      ? { borderColor: cat.color, backgroundColor: `${cat.color}20` }
+                      ? { borderColor: categoryColor(cat.color), backgroundColor: categoryTint(cat.color) }
                       : undefined
                   }
                 >
-                  <span className="cat-btn-icon">{cat.icon || '📦'}</span>
+                  <span className="cat-btn-icon"><CategoryIcon icon={cat.icon} size={18} /></span>
                   {cat.name}
                 </button>
               ))}
@@ -246,14 +249,14 @@ export function TransactionForm({
         )
       )}
 
-      {/* Detalii: subcategorie, notă, dată */}
+      {/* Details: subcategory, note, date */}
       {!lockedType && (
         <button
           className="details-toggle"
           onClick={() => setShowDetails((v) => !v)}
           type="button"
         >
-          {showDetails ? '▲ Ascunde detalii' : '▼ Detalii (subcategorie, notă, dată)'}
+          {showDetails ? '▲ Hide details' : '▼ Details (subcategory, note, date)'}
         </button>
       )}
 
@@ -261,13 +264,13 @@ export function TransactionForm({
         <div className="details-panel">
           {subcategories.length > 0 && (
             <div className="form-group">
-              <label>Subcategorie</label>
+              <label>Subcategory</label>
               <select
                 value={subcategoryId}
                 onChange={(e) => setSubcategoryId(e.target.value)}
                 disabled={!!presetSubcategoryId}
               >
-                <option value="">— fără subcategorie —</option>
+                <option value="">— no subcategory —</option>
                 {subcategories.map((sub) => (
                   <option key={sub.id} value={sub.id}>
                     {sub.name}
@@ -279,17 +282,17 @@ export function TransactionForm({
 
           <div className="form-row">
             <div className="form-group">
-              <label>Notă</label>
+              <label>Note</label>
               <input
                 type="text"
-                placeholder="Opțional..."
+                placeholder="Optional..."
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 maxLength={200}
               />
             </div>
             <div className="form-group">
-              <label>Dată</label>
+              <label>Date</label>
               <input
                 type="date"
                 value={date}
@@ -308,19 +311,19 @@ export function TransactionForm({
         type="button"
       >
         {isSubmitting
-          ? 'Se salvează...'
+          ? 'Saving...'
           : isEditing
-          ? 'Actualizează'
+          ? 'Update'
           : isPending
-          ? '📅 Adaugă planificată'
+          ? '📅 Add planned'
           : type === 'expense'
-          ? '↓ Adaugă cheltuială'
-          : '↑ Adaugă venit'}
+          ? '↓ Add expense'
+          : '↑ Add income'}
       </button>
 
       {isEditing && onCancelEdit && (
         <button className="btn-cancel-edit" onClick={onCancelEdit} type="button">
-          Anulează editarea
+          Cancel editing
         </button>
       )}
     </div>

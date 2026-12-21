@@ -1,11 +1,11 @@
 import axios from 'axios';
 
-// Instanță axios configurată cu baseURL și interceptor pentru token
+// Axios instance with the API base URL and an auth token interceptor
 const api = axios.create({
   baseURL: '/api',
 });
 
-// Adaugă automat Bearer token la fiecare request dacă există în localStorage
+// Attach the Bearer token from localStorage to every request, if present
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('billtracker_token');
   if (token) {

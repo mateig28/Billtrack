@@ -2,20 +2,17 @@ import { useState, useEffect, useCallback } from 'react';
 import api from '../lib/api';
 import { useToast } from '../context/ToastContext';
 import type { SavingGoal, SavingsDeposit, PaginatedDeposits, BalanceSummary } from '../types';
+import { formatMoney, formatDate, DEFAULT_CURRENCY } from '../lib/format';
 
 function fmt(n: number) {
-  return n.toLocaleString('ro-RO', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) + ' RON';
+  return formatMoney(n, undefined, { decimals: 0 });
 }
 
 function todayString() {
   return new Date().toISOString().split('T')[0];
 }
 
-function formatDate(dateStr: string) {
-  return new Date(dateStr).toLocaleDateString('ro-RO', { day: 'numeric', month: 'short', year: 'numeric' });
-}
-
-// ─── Modal adăugare depozit ───
+// ─── Add deposit modal ───
 interface DepositModalProps {
   onClose: () => void;
   onSaved: () => void;
@@ -32,7 +29,7 @@ function DepositModal({ onClose, onSaved }: DepositModalProps) {
   const handleSave = async () => {
     const parsed = parseFloat(amount);
     if (!amount || isNaN(parsed) || parsed <= 0) {
-      showToast('Suma trebuie să fie pozitivă', 'error');
+      showToast('Amount must be positive', 'error');
       return;
     }
 
@@ -44,12 +41,12 @@ function DepositModal({ onClose, onSaved }: DepositModalProps) {
         note: note.trim() || null,
         date,
       });
-      showToast('Economii adăugate ✓');
+      showToast('Added to savings ✓');
       onSaved();
       onClose();
     } catch (err: unknown) {
       const axiosError = err as { response?: { data?: { error?: string } } };
-      showToast(axiosError?.response?.data?.error ?? 'Eroare la salvare', 'error');
+      showToast(axiosError?.response?.data?.error ?? "Couldn't save it", 'error');
     } finally {
       setSaving(false);
     }
@@ -59,7 +56,7 @@ function DepositModal({ onClose, onSaved }: DepositModalProps) {
     <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal">
         <div className="modal-header">
-          <span className="modal-title">Adaugă economii</span>
+          <span className="modal-title">Add to savings</span>
           <button className="modal-close" onClick={onClose}>✕</button>
         </div>
 
@@ -76,7 +73,7 @@ function DepositModal({ onClose, onSaved }: DepositModalProps) {
               step="0.01"
               autoFocus
             />
-            <span className="amount-currency">RON</span>
+            <span className="amount-currency">{DEFAULT_CURRENCY}</span>
           </div>
 
           {/* Cash/Card toggle */}
@@ -99,17 +96,17 @@ function DepositModal({ onClose, onSaved }: DepositModalProps) {
 
           <div className="form-row">
             <div className="form-group">
-              <label>Notă (opțional)</label>
+              <label>Note (optional)</label>
               <input
                 type="text"
-                placeholder="ex: economii lunar..."
+                placeholder="e.g. monthly savings..."
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 maxLength={200}
               />
             </div>
             <div className="form-group">
-              <label>Dată</label>
+              <label>Date</label>
               <input
                 type="date"
                 value={date}
@@ -121,9 +118,9 @@ function DepositModal({ onClose, onSaved }: DepositModalProps) {
         </div>
 
         <div className="modal-footer">
-          <button className="btn-ghost" onClick={onClose}>Anulează</button>
+          <button className="btn-ghost" onClick={onClose}>Cancel</button>
           <button className="btn-primary" onClick={handleSave} disabled={saving} style={{ padding: '12px' }}>
-            {saving ? 'Se salvează...' : '→ Adaugă la economii'}
+            {saving ? 'Saving...' : '→ Add to savings'}
           </button>
         </div>
       </div>
@@ -131,7 +128,7 @@ function DepositModal({ onClose, onSaved }: DepositModalProps) {
   );
 }
 
-// ─── Modal creare/editare goal ───
+// ─── Create/edit goal modal ───
 interface GoalModalProps {
   onClose: () => void;
   onSaved: () => void;
@@ -146,10 +143,10 @@ function GoalModal({ onClose, onSaved, editGoal, nextPriority }: GoalModalProps)
   const [saving, setSaving] = useState(false);
 
   const handleSave = async () => {
-    if (!name.trim()) { showToast('Numele goal-ului e obligatoriu', 'error'); return; }
+    if (!name.trim()) { showToast('Your goal needs a name', 'error'); return; }
     const amount = parseFloat(targetAmount);
     if (!targetAmount || isNaN(amount) || amount <= 0) {
-      showToast('Suma țintă trebuie să fie pozitivă', 'error');
+      showToast('Target amount must be positive', 'error');
       return;
     }
 
@@ -157,20 +154,20 @@ function GoalModal({ onClose, onSaved, editGoal, nextPriority }: GoalModalProps)
     try {
       if (editGoal) {
         await api.put(`/finance/goals/${editGoal.id}`, { name: name.trim(), targetAmount: amount });
-        showToast('Goal actualizat ✓');
+        showToast('Goal updated ✓');
       } else {
         await api.post('/finance/goals', {
           name: name.trim(),
           targetAmount: amount,
           priority: nextPriority,
         });
-        showToast('Goal creat ✓');
+        showToast('Goal created ✓');
       }
       onSaved();
       onClose();
     } catch (err: unknown) {
       const axiosError = err as { response?: { data?: { error?: string } } };
-      showToast(axiosError?.response?.data?.error ?? 'Eroare la salvare', 'error');
+      showToast(axiosError?.response?.data?.error ?? "Couldn't save it", 'error');
     } finally {
       setSaving(false);
     }
@@ -180,16 +177,16 @@ function GoalModal({ onClose, onSaved, editGoal, nextPriority }: GoalModalProps)
     <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal">
         <div className="modal-header">
-          <span className="modal-title">{editGoal ? '✏️ Editează goal' : '🎯 Goal nou'}</span>
+          <span className="modal-title">{editGoal ? '✏️ Edit goal' : '🎯 New goal'}</span>
           <button className="modal-close" onClick={onClose}>✕</button>
         </div>
 
         <div className="modal-body">
           <div className="form-group">
-            <label>Nume goal</label>
+            <label>Goal name</label>
             <input
               type="text"
-              placeholder='ex: "Laptop", "Vacanță", "Fond urgență"'
+              placeholder='e.g. "Laptop", "Summer trip", "Emergency fund"'
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={100}
@@ -198,11 +195,11 @@ function GoalModal({ onClose, onSaved, editGoal, nextPriority }: GoalModalProps)
           </div>
 
           <div className="form-group">
-            <label>Sumă țintă (RON)</label>
+            <label>Target amount ({DEFAULT_CURRENCY})</label>
             <input
               type="number"
               inputMode="decimal"
-              placeholder="ex: 3000"
+              placeholder="e.g. 3000"
               min="1"
               step="1"
               value={targetAmount}
@@ -211,14 +208,14 @@ function GoalModal({ onClose, onSaved, editGoal, nextPriority }: GoalModalProps)
           </div>
 
           <p style={{ fontSize: 12, color: 'var(--text-3)', lineHeight: 1.5, marginTop: 4 }}>
-            Bara de progres se completează automat din economii, în ordinea priorității.
+            Progress fills up automatically from your savings, in priority order.
           </p>
         </div>
 
         <div className="modal-footer">
-          <button className="btn-ghost" onClick={onClose}>Anulează</button>
+          <button className="btn-ghost" onClick={onClose}>Cancel</button>
           <button className="btn-primary" onClick={handleSave} disabled={saving} style={{ padding: '12px' }}>
-            {saving ? 'Se salvează...' : editGoal ? 'Actualizează' : 'Creează goal'}
+            {saving ? 'Saving...' : editGoal ? 'Update' : 'Create goal'}
           </button>
         </div>
       </div>
@@ -226,7 +223,7 @@ function GoalModal({ onClose, onSaved, editGoal, nextPriority }: GoalModalProps)
   );
 }
 
-// ─── Modal confirmare cumpărare goal ───
+// ─── Confirm goal purchase modal ───
 interface CompleteModalProps {
   goal: SavingGoal;
   onClose: () => void;
@@ -242,12 +239,12 @@ function CompleteModal({ goal, onClose, onCompleted }: CompleteModalProps) {
     setLoading(true);
     try {
       await api.post(`/finance/goals/${goal.id}/complete`, { paymentMethod });
-      showToast(`"${goal.name}" marcat ca cumpărat 🎉`);
+      showToast(`"${goal.name}" marked as bought 🎉`);
       onCompleted();
       onClose();
     } catch (err: unknown) {
       const axiosError = err as { response?: { data?: { error?: string } } };
-      showToast(axiosError?.response?.data?.error ?? 'Eroare', 'error');
+      showToast(axiosError?.response?.data?.error ?? 'Something went wrong', 'error');
     } finally {
       setLoading(false);
     }
@@ -257,14 +254,14 @@ function CompleteModal({ goal, onClose, onCompleted }: CompleteModalProps) {
     <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal">
         <div className="modal-header">
-          <span className="modal-title">🏆 Cumpărat!</span>
+          <span className="modal-title">🏆 Bought it!</span>
           <button className="modal-close" onClick={onClose}>✕</button>
         </div>
 
         <div className="modal-body">
           <p style={{ marginBottom: 16, lineHeight: 1.6 }}>
-            Marchezi <strong>"{goal.name}"</strong> ca și cumpărat?<br />
-            {fmt(goal.targetAmount)} vor apărea ca cheltuială în Tranzacții.
+            Mark <strong>"{goal.name}"</strong> as bought?<br />
+            {fmt(goal.targetAmount)} will show up as an expense in Activity.
           </p>
 
           <div className="payment-toggle">
@@ -273,22 +270,22 @@ function CompleteModal({ goal, onClose, onCompleted }: CompleteModalProps) {
               onClick={() => setPaymentMethod('cash')}
               type="button"
             >
-              💵 Am plătit cash
+              💵 Paid cash
             </button>
             <button
               className={`payment-btn ${paymentMethod === 'card' ? 'active' : ''}`}
               onClick={() => setPaymentMethod('card')}
               type="button"
             >
-              💳 Am plătit cu card
+              💳 Paid by card
             </button>
           </div>
         </div>
 
         <div className="modal-footer">
-          <button className="btn-ghost" onClick={onClose}>Anulează</button>
+          <button className="btn-ghost" onClick={onClose}>Cancel</button>
           <button className="btn-primary" onClick={handleComplete} disabled={loading} style={{ padding: '12px' }}>
-            {loading ? 'Se procesează...' : '✓ Confirmă cumpărarea'}
+            {loading ? 'Processing...' : '✓ Confirm purchase'}
           </button>
         </div>
       </div>
@@ -296,7 +293,7 @@ function CompleteModal({ goal, onClose, onCompleted }: CompleteModalProps) {
   );
 }
 
-// ─── Pagina principală ───
+// ─── Main page ───
 export function SavingsPage() {
   const { showToast } = useToast();
 
@@ -329,7 +326,7 @@ export function SavingsPage() {
       setDepositsTotalPages(depositsRes.data.pagination.totalPages);
       setBalance(balanceRes.data);
     } catch {
-      showToast('Eroare la încărcarea datelor', 'error');
+      showToast("Couldn't load your savings", 'error');
     } finally {
       setLoading(false);
     }
@@ -345,7 +342,7 @@ export function SavingsPage() {
       setDeposits((prev) => [...prev, ...res.data.data]);
       setDepositsPage(nextPage);
     } catch {
-      showToast('Eroare la încărcare', 'error');
+      showToast("Couldn't load more", 'error');
     } finally {
       setLoadingMoreDeposits(false);
     }
@@ -354,22 +351,22 @@ export function SavingsPage() {
   const handleDeleteDeposit = async (id: string) => {
     try {
       await api.delete(`/finance/savings-deposits/${id}`);
-      showToast('Depozit șters');
+      showToast('Deposit deleted');
       setConfirmDeleteDepositId(null);
       fetchAll();
     } catch {
-      showToast('Eroare la ștergere', 'error');
+      showToast("Couldn't delete it", 'error');
     }
   };
 
   const handleDeleteGoal = async (id: string) => {
     try {
       await api.delete(`/finance/goals/${id}`);
-      showToast('Goal șters');
+      showToast('Goal deleted');
       setConfirmDeleteId(null);
       fetchAll();
     } catch {
-      showToast('Eroare la ștergere', 'error');
+      showToast("Couldn't delete it", 'error');
     }
   };
 
@@ -381,32 +378,32 @@ export function SavingsPage() {
 
   return (
     <div className="container" style={{ paddingBottom: 24 }}>
-      {/* ── Header cu sold economii ── */}
+      {/* ── Header with savings balance ── */}
       <div className="page-header">
-        <h1 className="page-title">Economii</h1>
+        <h1 className="page-title">Savings</h1>
         <button
           className="btn-primary"
           onClick={() => setShowDepositModal(true)}
           style={{ fontSize: 13, padding: '8px 14px' }}
         >
-          + Adaugă
+          + Add
         </button>
       </div>
 
-      {/* Card sold economii */}
+      {/* Savings balance card */}
       {!loading && balance && (
         <div className="balance-card">
           <div className="balance-card-row">
             <div className="balance-col">
-              <span className="balance-col-label">Total economii</span>
+              <span className="balance-col-label">Total savings</span>
               <span className="balance-col-amount savings">{fmt(balance.totalSavings)}</span>
             </div>
             <div className="balance-col">
-              <span className="balance-col-label">Depozite totale</span>
+              <span className="balance-col-label">Total deposits</span>
               <span className="balance-col-amount neutral">{fmt(balance.totalDeposits)}</span>
             </div>
             <div className="balance-col">
-              <span className="balance-col-label">Cheltuit din economii</span>
+              <span className="balance-col-label">Spent from savings</span>
               <span className="balance-col-amount expense">{fmt(balance.completedGoalsAmount)}</span>
             </div>
           </div>
@@ -416,13 +413,13 @@ export function SavingsPage() {
       {/* ── Goals ── */}
       <div className="dash-section">
         <div className="dash-section-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span>🎯 Obiective de economisire</span>
+          <span>🎯 Savings goals</span>
           <button
             className="btn-ghost"
             onClick={() => { setEditGoal(null); setShowGoalModal(true); }}
             style={{ fontSize: 12, padding: '6px 10px' }}
           >
-            + Goal nou
+            + New goal
           </button>
         </div>
 
@@ -431,11 +428,11 @@ export function SavingsPage() {
         ) : activeGoals.length === 0 && completedGoals.length === 0 ? (
           <div className="empty-state" style={{ padding: '16px 0' }}>
             <div className="empty-state-icon">🎯</div>
-            <p>Niciun goal creat. Adaugă primul tău obiectiv!</p>
+            <p>No goals yet. Set your first one!</p>
           </div>
         ) : (
           <>
-            {/* Goals active */}
+            {/* Active goals */}
             {activeGoals.map((goal, index) => {
               const pct = goal.progressPercent;
               const isReady = pct >= 100;
@@ -458,10 +455,10 @@ export function SavingsPage() {
                       {confirmDeleteId === goal.id ? (
                         <>
                           <button className="btn-danger" style={{ fontSize: 11 }} onClick={() => handleDeleteGoal(goal.id)}>
-                            Confirmă
+                            Confirm
                           </button>
                           <button className="btn-ghost" style={{ fontSize: 11 }} onClick={() => setConfirmDeleteId(null)}>
-                            Nu
+                            No
                           </button>
                         </>
                       ) : (
@@ -480,7 +477,7 @@ export function SavingsPage() {
                   <div className="goal-progress-row">
                     <span className="goal-current">{fmt(goal.currentAmount)}</span>
                     <span className="goal-pct">{pct}%</span>
-                    <span className="goal-target">din {fmt(goal.targetAmount)}</span>
+                    <span className="goal-target">of {fmt(goal.targetAmount)}</span>
                   </div>
                   <div className="goal-bar-track">
                     <div
@@ -489,31 +486,31 @@ export function SavingsPage() {
                     />
                   </div>
 
-                  {/* Buton cumpărat */}
+                  {/* Bought button */}
                   {isReady && (
                     <button
                       className="btn-primary"
                       onClick={() => setCompleteGoal(goal)}
                       style={{ marginTop: 10, padding: '10px', fontSize: 13 }}
                     >
-                      🏆 Am cumpărat / Done
+                      🏆 Bought it / Done
                     </button>
                   )}
                 </div>
               );
             })}
 
-            {/* Goals completate */}
+            {/* Completed goals */}
             {completedGoals.length > 0 && (
               <>
                 <div style={{ fontSize: 12, color: 'var(--text-3)', margin: '16px 0 8px', fontWeight: 600 }}>
-                  ✓ Completate
+                  ✓ Completed
                 </div>
                 {completedGoals.map((goal) => (
                   <div key={goal.id} className="goal-card completed">
                     <div className="goal-card-header">
                       <span className="goal-card-name">{goal.name}</span>
-                      <span className="goal-card-badge done">✓ Cumpărat</span>
+                      <span className="goal-card-badge done">✓ Bought</span>
                     </div>
                     <div className="goal-progress-row">
                       <span className="goal-target">{fmt(goal.targetAmount)}</span>
@@ -526,16 +523,16 @@ export function SavingsPage() {
         )}
       </div>
 
-      {/* ── Istoric depozite ── */}
+      {/* ── Deposit history ── */}
       <div className="dash-section">
-        <div className="dash-section-title">📥 Istoric depozite</div>
+        <div className="dash-section-title">📥 Deposit history</div>
 
         {loading ? (
           <div className="loading-state"><div className="spinner" /></div>
         ) : deposits.length === 0 ? (
           <div className="empty-state" style={{ padding: '16px 0' }}>
             <div className="empty-state-icon">💰</div>
-            <p>Niciun depozit încă. Apasă "Adaugă" ca să pui bani la economii.</p>
+            <p>No deposits yet. Tap "Add" to stash some cash.</p>
           </div>
         ) : (
           <>
@@ -545,7 +542,7 @@ export function SavingsPage() {
                   <div className="txn-main">
                     <div className="txn-icon">🏦</div>
                     <div className="txn-info">
-                      <div className="txn-category">Depozit economii</div>
+                      <div className="txn-category">Savings deposit</div>
                       {dep.note && <div className="txn-sub-note">{dep.note}</div>}
                       <div className="txn-payment-badge">
                         {dep.paymentMethod === 'cash' ? '💵 Cash' : '💳 Card'}
@@ -560,12 +557,12 @@ export function SavingsPage() {
                   {confirmDeleteDepositId === dep.id ? (
                     <div className="txn-actions">
                       <div className="confirm-row">
-                        <span>Ești sigur?</span>
+                        <span>Sure?</span>
                         <button className="btn-danger" onClick={() => handleDeleteDeposit(dep.id)}>
-                          Șterge
+                          Delete
                         </button>
                         <button className="btn-ghost" onClick={() => setConfirmDeleteDepositId(null)}>
-                          Nu
+                          No
                         </button>
                       </div>
                     </div>
@@ -588,7 +585,7 @@ export function SavingsPage() {
                 onClick={loadMoreDeposits}
                 disabled={loadingMoreDeposits}
               >
-                {loadingMoreDeposits ? 'Se încarcă...' : 'Încarcă mai multe'}
+                {loadingMoreDeposits ? 'Loading...' : 'Load more'}
               </button>
             )}
           </>

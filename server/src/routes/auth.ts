@@ -7,43 +7,43 @@ import { authenticate, AuthRequest } from '../middleware/auth';
 const router = Router();
 const prisma = new PrismaClient();
 
-// POST /api/auth/login — autentifică userul și returnează un JWT
+// POST /api/auth/login — authenticate the user and return a JWT
 router.post('/login', async (req: Request, res: Response) => {
   try {
     const { username, password } = req.body;
 
-    // Validare input
+    // Input validation
     if (!username || !password) {
-      res.status(400).json({ error: 'Username și parola sunt obligatorii' });
+      res.status(400).json({ error: 'Username and password are required' });
       return;
     }
 
     if (typeof username !== 'string' || typeof password !== 'string') {
-      res.status(400).json({ error: 'Date invalide' });
+      res.status(400).json({ error: 'Invalid input' });
       return;
     }
 
-    // Caută userul în baza de date
+    // Look up the user in the database
     const user = await prisma.user.findUnique({ where: { username } });
     if (!user) {
-      res.status(401).json({ error: 'Username sau parolă incorectă' });
+      res.status(401).json({ error: 'Wrong username or password' });
       return;
     }
 
-    // Compară parola cu hash-ul stocat
+    // Compare the password with the stored hash
     const passwordMatch = await bcrypt.compare(password, user.passwordHash);
     if (!passwordMatch) {
-      res.status(401).json({ error: 'Username sau parolă incorectă' });
+      res.status(401).json({ error: 'Wrong username or password' });
       return;
     }
 
     const secret = process.env.JWT_SECRET;
     if (!secret) {
-      res.status(500).json({ error: 'JWT_SECRET nu este configurat' });
+      res.status(500).json({ error: 'Server is not configured correctly. Try again later.' });
       return;
     }
 
-    // Generează token JWT valabil 7 zile
+    // Issue a JWT valid for 7 days
     const token = jwt.sign(
       { userId: user.id, username: user.username, role: user.role },
       secret,
@@ -59,12 +59,12 @@ router.post('/login', async (req: Request, res: Response) => {
       },
     });
   } catch (err) {
-    console.error('Eroare la login:', err);
-    res.status(500).json({ error: 'Eroare internă de server' });
+    console.error('Login failed:', err);
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
   }
 });
 
-// GET /api/auth/me — returnează datele userului autentificat
+// GET /api/auth/me — return the authenticated user's data
 router.get('/me', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const user = await prisma.user.findUnique({
@@ -73,14 +73,14 @@ router.get('/me', authenticate, async (req: AuthRequest, res: Response) => {
     });
 
     if (!user) {
-      res.status(404).json({ error: 'User negăsit' });
+      res.status(404).json({ error: 'User not found' });
       return;
     }
 
     res.status(200).json(user);
   } catch (err) {
-    console.error('Eroare la /me:', err);
-    res.status(500).json({ error: 'Eroare internă de server' });
+    console.error('Failed to load /me:', err);
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
   }
 });
 

@@ -4,6 +4,8 @@ import { useToast } from '../context/ToastContext';
 import { TransactionDetail } from '../components/TransactionDetail';
 import { TransactionForm } from '../components/TransactionForm';
 import type { Transaction, PaginatedTransactions, BalanceSummary } from '../types';
+import { formatMoney, formatMonth, formatDate } from '../lib/format';
+import { CategoryIcon } from '../lib/categories';
 
 function getMonthOptions() {
   const options: { label: string; month: number; year: number }[] = [];
@@ -12,13 +14,12 @@ function getMonthOptions() {
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
     const month = d.getMonth() + 1;
     const year = d.getFullYear();
-    const label = d.toLocaleDateString('ro-RO', { month: 'long', year: 'numeric' });
-    options.push({ label: label.charAt(0).toUpperCase() + label.slice(1), month, year });
+    options.push({ label: formatMonth(month, year), month, year });
   }
   return options;
 }
 
-// Opțiuni luni pentru tab-ul viitoare (luna curentă + 12 luni înainte)
+// Month options for the planned tab (current month + 12 months ahead)
 function getFutureMonthOptions() {
   const options: { label: string; month: number; year: number }[] = [];
   const now = new Date();
@@ -26,23 +27,22 @@ function getFutureMonthOptions() {
     const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
     const month = d.getMonth() + 1;
     const year = d.getFullYear();
-    const label = d.toLocaleDateString('ro-RO', { month: 'long', year: 'numeric' });
-    options.push({ label: label.charAt(0).toUpperCase() + label.slice(1), month, year });
+    options.push({ label: formatMonth(month, year), month, year });
   }
   return options;
 }
 
 function formatAmount(amount: number, type: 'income' | 'expense' | 'savings') {
   const sign = type === 'income' ? '+' : type === 'expense' ? '-' : '→';
-  return `${sign}${amount.toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} RON`;
+  return `${sign}${formatMoney(amount)}`;
 }
 
 function fmt(n: number) {
-  return n.toLocaleString('ro-RO', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+  return formatMoney(n, undefined, { decimals: 0 });
 }
 
-function formatDate(dateStr: string) {
-  return new Date(dateStr).toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' });
+function formatShortDate(dateStr: string) {
+  return formatDate(dateStr, { day: 'numeric', month: 'short' });
 }
 
 type TypeFilter = 'all' | 'expense' | 'income';
@@ -85,7 +85,7 @@ export function TransactionsPage() {
       const res = await api.get<BalanceSummary>('/finance/balance');
       setBalance(res.data);
     } catch {
-      // ignorăm silențios
+      // fail silently
     } finally {
       setBalanceLoading(false);
     }
@@ -121,7 +121,7 @@ export function TransactionsPage() {
         }
         setTotalPages(txnRes.data.pagination.totalPages);
       } catch {
-        showToast('Nu s-au putut încărca tranzacțiile', 'error');
+        showToast("Couldn't load transactions", 'error');
       } finally {
         setIsLoading(false);
         setIsLoadingMore(false);
@@ -141,13 +141,13 @@ export function TransactionsPage() {
   const handleDelete = async (id: string) => {
     try {
       await api.delete(`/finance/transactions/${id}`);
-      showToast('Tranzacție ștearsă');
+      showToast('Transaction deleted');
       setConfirmDeleteId(null);
       setDetailTxn(null);
       fetchTransactions(true);
       fetchBalance();
     } catch {
-      showToast('Eroare la ștergere', 'error');
+      showToast("Couldn't delete it", 'error');
     }
   };
 
@@ -155,11 +155,11 @@ export function TransactionsPage() {
     setCompletingId(id);
     try {
       await api.post(`/finance/transactions/${id}/complete`);
-      showToast('Tranzacție marcată ca efectuată ✓');
+      showToast('Marked as done ✓');
       fetchTransactions(true);
       fetchBalance();
     } catch {
-      showToast('Eroare la marcare', 'error');
+      showToast("Couldn't mark it as done", 'error');
     } finally {
       setCompletingId(null);
     }
@@ -182,56 +182,56 @@ export function TransactionsPage() {
   return (
     <div className="container">
       <div className="page-header">
-        <h1 className="page-title">Tranzacții</h1>
+        <h1 className="page-title">Activity</h1>
         <button
           className="btn-ghost"
           onClick={() => { setShowForm((v) => !v); setEditTxn(null); }}
           style={{ fontSize: 13 }}
         >
-          {showForm ? '✕ Închide' : '+ Nou'}
+          {showForm ? '✕ Close' : '+ New'}
         </button>
       </div>
 
-      {/* Card sold total */}
+      {/* Total balance card */}
       {!balanceLoading && balance && (
         <div className="balance-card">
           <div className="balance-card-row">
             <div className="balance-col">
-              <span className="balance-col-label">Disponibil</span>
+              <span className="balance-col-label">Available</span>
               <span className={`balance-col-amount ${balance.available >= 0 ? 'income' : 'expense'}`}>
-                {fmt(balance.available)} RON
+                {fmt(balance.available)}
               </span>
             </div>
             <div className="balance-col">
-              <span className="balance-col-label">Economii</span>
-              <span className="balance-col-amount savings">{fmt(balance.totalSavings)} RON</span>
+              <span className="balance-col-label">Savings</span>
+              <span className="balance-col-amount savings">{fmt(balance.totalSavings)}</span>
             </div>
             <div className="balance-col">
-              <span className="balance-col-label">Venituri totale</span>
-              <span className="balance-col-amount neutral">{fmt(balance.totalIncome)} RON</span>
+              <span className="balance-col-label">Total income</span>
+              <span className="balance-col-amount neutral">{fmt(balance.totalIncome)}</span>
             </div>
           </div>
-          {/* Breakdown cash/card */}
+          {/* Cash/card breakdown */}
           <div className="balance-breakdown">
             <span className="breakdown-item">
-              💵 Cash: <strong>{fmt(balance.cashBalance)} RON</strong>
+              💵 Cash: <strong>{fmt(balance.cashBalance)}</strong>
             </span>
             <span className="breakdown-item">
-              💳 Card: <strong>{fmt(balance.cardBalance)} RON</strong>
+              💳 Card: <strong>{fmt(balance.cardBalance)}</strong>
             </span>
           </div>
-          {/* Sumar tranzacții planificate */}
+          {/* Planned transactions summary */}
           {(balance.pendingExpenses > 0 || balance.pendingIncomes > 0) && (
             <div className="balance-pending-row">
-              <span className="balance-pending-label">📅 Planificate:</span>
+              <span className="balance-pending-label">📅 Planned:</span>
               {balance.pendingExpenses > 0 && (
                 <span className="balance-pending-item expense">
-                  ↓ {fmt(balance.pendingExpenses)} RON cheltuieli
+                  ↓ {fmt(balance.pendingExpenses)} expenses
                 </span>
               )}
               {balance.pendingIncomes > 0 && (
                 <span className="balance-pending-item income">
-                  ↑ {fmt(balance.pendingIncomes)} RON venituri
+                  ↑ {fmt(balance.pendingIncomes)} income
                 </span>
               )}
             </div>
@@ -239,7 +239,7 @@ export function TransactionsPage() {
         </div>
       )}
 
-      {/* Form adăugare */}
+      {/* Add form */}
       {(showForm || editTxn) && (
         <div style={{ marginBottom: 16 }}>
           <TransactionForm
@@ -250,26 +250,26 @@ export function TransactionsPage() {
         </div>
       )}
 
-      {/* Tab-uri Trecute / Viitoare */}
+      {/* Past / Planned tabs */}
       <div className="txn-tabs">
         <button
           className={`txn-tab ${activeTab === 'past' ? 'active' : ''}`}
           onClick={() => handleTabChange('past')}
         >
-          Trecute
+          Past
         </button>
         <button
           className={`txn-tab ${activeTab === 'future' ? 'active' : ''}`}
           onClick={() => handleTabChange('future')}
         >
-          📅 Planificate
+          📅 Planned
           {balance && (balance.pendingExpenses > 0 || balance.pendingIncomes > 0) && (
             <span className="txn-tab-badge" />
           )}
         </button>
       </div>
 
-      {/* Bara de filtre */}
+      {/* Filter bar */}
       <div className="filter-bar">
         <select
           value={currentMonthIdx}
@@ -291,13 +291,13 @@ export function TransactionsPage() {
               className={`type-filter-btn ${typeFilter === f ? 'active' : ''}`}
               onClick={() => setTypeFilter(f)}
             >
-              {f === 'all' ? 'Toate' : f === 'income' ? '↑ Venituri' : '↓ Cheltuieli'}
+              {f === 'all' ? 'All' : f === 'income' ? '↑ Income' : '↓ Expenses'}
             </button>
           ))}
         </div>
       </div>
 
-      {/* Lista */}
+      {/* List */}
       {isLoading ? (
         <div className="loading-state"><div className="spinner" /></div>
       ) : transactions.length === 0 ? (
@@ -305,8 +305,8 @@ export function TransactionsPage() {
           <div className="empty-state-icon">{activeTab === 'future' ? '📅' : '🗒️'}</div>
           <p>
             {activeTab === 'future'
-              ? 'Nicio tranzacție planificată în această perioadă.'
-              : 'Nicio tranzacție în această perioadă.'}
+              ? 'Nothing planned for this month yet.'
+              : 'Nothing here yet.'}
           </p>
         </div>
       ) : (
@@ -319,7 +319,7 @@ export function TransactionsPage() {
               <div key={txn.id} className={`txn-item ${txn.isPending ? 'txn-pending' : ''}`}>
                 <div className="txn-main" onClick={() => setDetailTxn(txn)}>
                   <div className="txn-icon">
-                    {txn.category.icon || (txn.type === 'income' ? '💰' : '💸')}
+                    <CategoryIcon icon={txn.category.icon} size={20} />
                   </div>
 
                   <div className="txn-info">
@@ -342,11 +342,11 @@ export function TransactionsPage() {
                     <span className={`txn-amount ${txn.type}`}>
                       {formatAmount(txn.amount, txn.type)}
                     </span>
-                    <span className="txn-date">{formatDate(txn.date)}</span>
+                    <span className="txn-date">{formatShortDate(txn.date)}</span>
                   </div>
                 </div>
 
-                {/* Buton Done pentru tranzacții planificate */}
+                {/* Done button for planned transactions */}
                 {activeTab === 'future' && !isConfirming && (
                   <div className="txn-actions">
                     <button
@@ -364,7 +364,7 @@ export function TransactionsPage() {
                         setDetailTxn(null);
                       }}
                     >
-                      ✎ Editează
+                      ✎ Edit
                     </button>
                     <button
                       className="btn-danger-sm"
@@ -378,9 +378,9 @@ export function TransactionsPage() {
                 {isConfirming && (
                   <div className="txn-actions">
                     <div className="confirm-row">
-                      <span>Ești sigur?</span>
-                      <button className="btn-danger" onClick={() => handleDelete(txn.id)}>Șterge</button>
-                      <button className="btn-ghost" onClick={() => setConfirmDeleteId(null)}>Nu</button>
+                      <span>Sure?</span>
+                      <button className="btn-danger" onClick={() => handleDelete(txn.id)}>Delete</button>
+                      <button className="btn-ghost" onClick={() => setConfirmDeleteId(null)}>No</button>
                     </div>
                   </div>
                 )}
@@ -394,13 +394,13 @@ export function TransactionsPage() {
               onClick={() => fetchTransactions(false)}
               disabled={isLoadingMore}
             >
-              {isLoadingMore ? 'Se încarcă...' : 'Încarcă mai multe'}
+              {isLoadingMore ? 'Loading...' : 'Load more'}
             </button>
           )}
         </div>
       )}
 
-      {/* Modal detalii */}
+      {/* Details modal */}
       {detailTxn && (
         <TransactionDetail
           transaction={detailTxn}

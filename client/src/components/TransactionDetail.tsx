@@ -1,5 +1,7 @@
 import { X } from 'lucide-react';
 import type { Transaction } from '../types';
+import { formatMoney, formatDate } from '../lib/format';
+import { CategoryIcon } from '../lib/categories';
 
 interface Props {
   transaction: Transaction;
@@ -9,18 +11,14 @@ interface Props {
   isAdmin?: boolean;
 }
 
-function fmt(n: number) {
-  return n.toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-
 function fmtDate(d: string) {
-  return new Date(d).toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  return formatDate(d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 function typeLabel(t: string) {
-  if (t === 'income') return '↑ Venit';
-  if (t === 'expense') return '↓ Cheltuială';
-  return '→ Economie';
+  if (t === 'income') return '↑ Income';
+  if (t === 'expense') return '↓ Expense';
+  return '→ Savings';
 }
 
 export function TransactionDetail({ transaction: t, onClose, onEdit, onDelete }: Props) {
@@ -28,48 +26,49 @@ export function TransactionDetail({ transaction: t, onClose, onEdit, onDelete }:
     <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal">
         <div className="modal-header">
-          <span className="modal-title">Detalii tranzacție</span>
-          <button className="modal-close" onClick={onClose}><X size={14} /></button>
+          <span className="modal-title">Transaction details</span>
+          <button className="modal-close" onClick={onClose} aria-label="Close"><X size={14} /></button>
         </div>
 
         <div className="modal-body">
           <div>
             <div className={`txn-detail-type ${t.type}`}>{typeLabel(t.type)}</div>
             <div className={`txn-detail-amount ${t.type}`}>
-              {t.type === 'income' ? '+' : t.type === 'expense' ? '-' : '→'}{fmt(t.amount)} RON
+              {t.type === 'income' ? '+' : t.type === 'expense' ? '-' : '→'}{formatMoney(t.amount)}
             </div>
           </div>
 
           <div className="txn-detail-rows">
             <div className="txn-detail-row">
-              <span className="txn-detail-key">Categorie</span>
-              <span className="txn-detail-val">
-                {t.category.icon && `${t.category.icon} `}{t.category.name}
+              <span className="txn-detail-key">Category</span>
+              <span className="txn-detail-val" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                {t.category.icon && <CategoryIcon icon={t.category.icon} size={16} />}
+                {t.category.name}
               </span>
             </div>
 
             {t.subcategory && (
               <div className="txn-detail-row">
-                <span className="txn-detail-key">Subcategorie</span>
+                <span className="txn-detail-key">Subcategory</span>
                 <span className="txn-detail-val">{t.subcategory.name}</span>
               </div>
             )}
 
             <div className="txn-detail-row">
-              <span className="txn-detail-key">Dată</span>
+              <span className="txn-detail-key">Date</span>
               <span className="txn-detail-val">{fmtDate(t.date)}</span>
             </div>
 
             {t.note && (
               <div className="txn-detail-row">
-                <span className="txn-detail-key">Notă</span>
+                <span className="txn-detail-key">Note</span>
                 <span className="txn-detail-val">{t.note}</span>
               </div>
             )}
 
             {t.paymentMethod && (
               <div className="txn-detail-row">
-                <span className="txn-detail-key">Plată</span>
+                <span className="txn-detail-key">Paid with</span>
                 <span className="txn-detail-val">
                   {t.paymentMethod === 'cash' ? '💵 Cash' : '💳 Card'}
                 </span>
@@ -77,7 +76,7 @@ export function TransactionDetail({ transaction: t, onClose, onEdit, onDelete }:
             )}
 
             <div className="txn-detail-row">
-              <span className="txn-detail-key">Monedă</span>
+              <span className="txn-detail-key">Currency</span>
               <span className="txn-detail-val">{t.currency}</span>
             </div>
           </div>
@@ -86,12 +85,12 @@ export function TransactionDetail({ transaction: t, onClose, onEdit, onDelete }:
             <div className="modal-footer" style={{ marginTop: 8 }}>
               {onEdit && (
                 <button className="btn-ghost" onClick={onEdit} style={{ flex: 1 }}>
-                  ✏️ Editează
+                  ✏️ Edit
                 </button>
               )}
               {onDelete && (
                 <button className="btn-danger" onClick={onDelete} style={{ flex: 1 }}>
-                  🗑️ Șterge
+                  🗑️ Delete
                 </button>
               )}
             </div>

@@ -7,12 +7,12 @@ import { ensureUserSubcategories } from './categories';
 const router = Router();
 const prisma = new PrismaClient();
 
-// Toate rutele admin necesită autentificare + rol admin
+// Every admin route requires authentication + the admin role
 router.use(authenticate, requireAdmin);
 
-// ─── USERI ───
+// ─── USERS ───
 
-// GET /api/admin/users — lista tuturor utilizatorilor
+// GET /api/admin/users — list all users
 router.get('/users', async (_req: AuthRequest, res: Response) => {
   try {
     const users = await prisma.user.findMany({
@@ -21,24 +21,24 @@ router.get('/users', async (_req: AuthRequest, res: Response) => {
     });
     res.status(200).json(users);
   } catch (err) {
-    console.error('Eroare la listarea userilor:', err);
-    res.status(500).json({ error: 'Eroare internă de server' });
+    console.error('Failed to list users:', err);
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
   }
 });
 
-// POST /api/admin/users — creează un user nou + copiază subcategoriile default
+// POST /api/admin/users — create a new user + copy the default subcategories
 router.post('/users', async (req: AuthRequest, res: Response) => {
   try {
     const { username, password, role } = req.body;
 
     if (!username || !password) {
-      res.status(400).json({ error: 'Username și parola sunt obligatorii' });
+      res.status(400).json({ error: 'Username and password are required' });
       return;
     }
 
     const exists = await prisma.user.findUnique({ where: { username } });
     if (exists) {
-      res.status(400).json({ error: 'Username-ul există deja' });
+      res.status(400).json({ error: 'That username is already taken' });
       return;
     }
 
@@ -48,17 +48,17 @@ router.post('/users', async (req: AuthRequest, res: Response) => {
       select: { id: true, username: true, role: true, createdAt: true },
     });
 
-    // Copiem subcategoriile template pentru noul user
+    // Copy the template subcategories for the new user
     await ensureUserSubcategories(user.id);
 
     res.status(201).json(user);
   } catch (err) {
-    console.error('Eroare la crearea userului:', err);
-    res.status(500).json({ error: 'Eroare internă de server' });
+    console.error('Failed to create user:', err);
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
   }
 });
 
-// PUT /api/admin/users/:id — modifică rol sau parolă
+// PUT /api/admin/users/:id — change role or password
 router.put('/users/:id', async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
@@ -66,7 +66,7 @@ router.put('/users/:id', async (req: AuthRequest, res: Response) => {
 
     const user = await prisma.user.findUnique({ where: { id } });
     if (!user) {
-      res.status(404).json({ error: 'Userul nu a fost găsit' });
+      res.status(404).json({ error: 'User not found' });
       return;
     }
 
@@ -81,28 +81,28 @@ router.put('/users/:id', async (req: AuthRequest, res: Response) => {
     });
     res.status(200).json(updated);
   } catch (err) {
-    console.error('Eroare la modificarea userului:', err);
-    res.status(500).json({ error: 'Eroare internă de server' });
+    console.error('Failed to update user:', err);
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
   }
 });
 
-// DELETE /api/admin/users/:id — șterge user (nu te poți șterge pe tine)
+// DELETE /api/admin/users/:id — delete a user (you can't delete yourself)
 router.delete('/users/:id', async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
 
     if (id === req.user!.userId) {
-      res.status(400).json({ error: 'Nu poți șterge propriul cont' });
+      res.status(400).json({ error: "You can't delete your own account" });
       return;
     }
 
     const user = await prisma.user.findUnique({ where: { id } });
     if (!user) {
-      res.status(404).json({ error: 'Userul nu a fost găsit' });
+      res.status(404).json({ error: 'User not found' });
       return;
     }
 
-    // Ștergem datele asociate userului
+    // Delete all data that belongs to the user
     await prisma.transaction.deleteMany({ where: { userId: id } });
     await prisma.savingsDeposit.deleteMany({ where: { userId: id } });
     await prisma.monthlyBudget.deleteMany({ where: { userId: id } });
@@ -110,29 +110,29 @@ router.delete('/users/:id', async (req: AuthRequest, res: Response) => {
     await prisma.subcategory.deleteMany({ where: { userId: id } });
     await prisma.user.delete({ where: { id } });
 
-    res.status(200).json({ message: 'User șters cu succes' });
+    res.status(200).json({ message: 'User deleted' });
   } catch (err) {
-    console.error('Eroare la ștergerea userului:', err);
-    res.status(500).json({ error: 'Eroare internă de server' });
+    console.error('Failed to delete user:', err);
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
   }
 });
 
-// ─── DATE ───
+// ─── DATA ───
 
-// DELETE /api/admin/data/transactions — șterge toate tranzacțiile userului curent
+// DELETE /api/admin/data/transactions — delete all of the current user's transactions
 router.delete('/data/transactions', async (req: AuthRequest, res: Response) => {
   try {
     const { confirm } = req.body;
     if (confirm !== 'CONFIRM') {
-      res.status(400).json({ error: 'Scrie "CONFIRM" pentru a executa această acțiune' });
+      res.status(400).json({ error: 'Type "CONFIRM" to do this' });
       return;
     }
 
     const result = await prisma.transaction.deleteMany({ where: { userId: req.user!.userId } });
-    res.status(200).json({ message: `${result.count} tranzacții șterse` });
+    res.status(200).json({ message: `${result.count} transactions deleted` });
   } catch (err) {
-    console.error('Eroare la ștergerea tranzacțiilor:', err);
-    res.status(500).json({ error: 'Eroare internă de server' });
+    console.error('Failed to delete transactions:', err);
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
   }
 });
 

@@ -42,7 +42,7 @@ model Subcategory {
   categoryId   String
   category     Category      @relation(fields: [categoryId], references: [id])
   sortOrder    Int           @default(0)
-  // null = template global; userId = subcategorie personală a userului
+  // null = global template; userId = the user's personal subcategory
   userId       String?
   user         User?         @relation(fields: [userId], references: [id])
   transactions Transaction[]
@@ -53,7 +53,7 @@ model Transaction {
   id            String       @id @default(cuid())
   type          String
   amount        Float
-  currency      String       @default("RON")
+  currency      String       @default("EUR")
   note          String?
   date          DateTime     @default(now())
   categoryId    String
@@ -62,9 +62,9 @@ model Transaction {
   subcategory   Subcategory? @relation(fields: [subcategoryId], references: [id])
   userId        String
   user          User         @relation(fields: [userId], references: [id])
-  // "cash" | "card" | null (pentru tranzacții vechi)
+  // "cash" | "card" | null (older transactions)
   paymentMethod String?
-  // true = tranzacție planificată (viitoare), nu afectează soldul până la marcare ca done
+  // true = planned (future) transaction; does not affect the balance until marked done
   isPending     Boolean      @default(false)
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
@@ -99,7 +99,7 @@ model SavingGoal {
   id                  String       @id @default(cuid())
   name                String
   targetAmount        Float
-  // Prioritatea în alocarea automată (1 = cel mai prioritar)
+  // Priority for automatic allocation from the savings pool (1 = highest)
   priority            Int          @default(1)
   deadline            DateTime?
   linkedSubcategoryId String?

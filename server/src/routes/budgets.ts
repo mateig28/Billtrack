@@ -5,13 +5,13 @@ import { authenticate, requireAdmin, AuthRequest } from '../middleware/auth';
 const router = Router();
 const prisma = new PrismaClient();
 
-// GET /api/finance/budgets?month=X&year=Y — bugetele lunii cu totalul cheltuit calculat
+// GET /api/finance/budgets?month=X&year=Y — the month's budgets with the computed amount spent
 router.get('/budgets', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { month, year } = req.query;
 
     if (!month || !year) {
-      res.status(400).json({ error: 'month și year sunt obligatorii' });
+      res.status(400).json({ error: 'Month and year are required' });
       return;
     }
 
@@ -19,15 +19,15 @@ router.get('/budgets', authenticate, async (req: AuthRequest, res: Response) => 
     const y = parseInt(year as string, 10);
 
     if (isNaN(m) || m < 1 || m > 12) {
-      res.status(400).json({ error: 'month trebuie să fie între 1 și 12' });
+      res.status(400).json({ error: 'Month must be between 1 and 12' });
       return;
     }
 
-    // Intervalul de date pentru luna respectivă
+    // Date range for the given month
     const startDate = new Date(y, m - 1, 1);
     const endDate = new Date(y, m, 1);
 
-    // Preia bugetele userului pentru luna specificată
+    // Fetch the user's budgets for the given month
     const budgets = await prisma.monthlyBudget.findMany({
       where: {
         userId: req.user!.userId,
@@ -37,7 +37,7 @@ router.get('/budgets', authenticate, async (req: AuthRequest, res: Response) => 
       include: { category: true },
     });
 
-    // Calculează totalul cheltuit per categorie în luna respectivă
+    // Compute total spent per category in that month
     const spentByCategory = await prisma.transaction.groupBy({
       by: ['categoryId'],
       where: {
@@ -48,13 +48,13 @@ router.get('/budgets', authenticate, async (req: AuthRequest, res: Response) => 
       _sum: { amount: true },
     });
 
-    // Construim un map pentru lookup rapid
+    // Build a map for fast lookup
     const spentMap: Record<string, number> = {};
     spentByCategory.forEach((item) => {
       spentMap[item.categoryId] = item._sum.amount || 0;
     });
 
-    // Îmbogățim bugetele cu totalul cheltuit
+    // Enrich budgets with the amount spent
     const result = budgets.map((budget) => ({
       ...budget,
       spent: spentMap[budget.categoryId] || 0,
@@ -63,23 +63,23 @@ router.get('/budgets', authenticate, async (req: AuthRequest, res: Response) => 
 
     res.status(200).json(result);
   } catch (err) {
-    console.error('Eroare la listarea bugetelor:', err);
-    res.status(500).json({ error: 'Eroare internă de server' });
+    console.error('Failed to list budgets:', err);
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
   }
 });
 
-// POST /api/finance/budgets — creează sau actualizează un buget (upsert, doar admin)
+// POST /api/finance/budgets — create or update a budget (upsert, admin only)
 router.post('/budgets', authenticate, requireAdmin, async (req: AuthRequest, res: Response) => {
   try {
     const { amount, month, year, categoryId } = req.body;
 
     if (!amount || !month || !year || !categoryId) {
-      res.status(400).json({ error: 'amount, month, year și categoryId sunt obligatorii' });
+      res.status(400).json({ error: 'Amount, month, year and category are required' });
       return;
     }
 
     if (typeof amount !== 'number' || amount <= 0) {
-      res.status(400).json({ error: 'amount trebuie să fie un număr pozitiv' });
+      res.status(400).json({ error: 'Amount must be a positive number' });
       return;
     }
 
@@ -87,17 +87,17 @@ router.post('/budgets', authenticate, requireAdmin, async (req: AuthRequest, res
     const y = parseInt(year, 10);
 
     if (isNaN(m) || m < 1 || m > 12) {
-      res.status(400).json({ error: 'month trebuie să fie între 1 și 12' });
+      res.status(400).json({ error: 'Month must be between 1 and 12' });
       return;
     }
 
     const category = await prisma.category.findUnique({ where: { id: categoryId } });
     if (!category) {
-      res.status(400).json({ error: 'Categoria specificată nu există' });
+      res.status(400).json({ error: 'That category does not exist' });
       return;
     }
 
-    // Upsert — dacă există deja un buget pentru această combinație, îl actualizează
+    // Upsert — if a budget already exists for this combination, update it
     const budget = await prisma.monthlyBudget.upsert({
       where: {
         categoryId_month_year_userId: {
@@ -120,30 +120,30 @@ router.post('/budgets', authenticate, requireAdmin, async (req: AuthRequest, res
 
     res.status(201).json(budget);
   } catch (err) {
-    console.error('Eroare la crearea bugetului:', err);
-    res.status(500).json({ error: 'Eroare internă de server' });
+    console.error('Failed to create budget:', err);
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
   }
 });
 
-// PUT /api/finance/budgets/:id — modifică suma bugetului (doar admin)
+// PUT /api/finance/budgets/:id — change the budget amount (admin only)
 router.put('/budgets/:id', authenticate, requireAdmin, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
     const { amount } = req.body;
 
     if (amount === undefined) {
-      res.status(400).json({ error: 'amount este obligatoriu' });
+      res.status(400).json({ error: 'Amount is required' });
       return;
     }
 
     if (typeof amount !== 'number' || amount <= 0) {
-      res.status(400).json({ error: 'amount trebuie să fie un număr pozitiv' });
+      res.status(400).json({ error: 'Amount must be a positive number' });
       return;
     }
 
     const existing = await prisma.monthlyBudget.findUnique({ where: { id } });
     if (!existing) {
-      res.status(404).json({ error: 'Bugetul nu a fost găsit' });
+      res.status(404).json({ error: 'Budget not found' });
       return;
     }
 
@@ -155,8 +155,8 @@ router.put('/budgets/:id', authenticate, requireAdmin, async (req: AuthRequest, 
 
     res.status(200).json(updated);
   } catch (err) {
-    console.error('Eroare la editarea bugetului:', err);
-    res.status(500).json({ error: 'Eroare internă de server' });
+    console.error('Failed to update budget:', err);
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
   }
 });
 

@@ -17,17 +17,17 @@ export function Layout() {
       <nav className="bottom-nav">
         <NavLink to="/" end className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
           <LayoutDashboard />
-          Dashboard
+          Home
         </NavLink>
 
         <NavLink to="/transactions" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
           <ArrowLeftRight />
-          Tranzacții
+          Activity
         </NavLink>
 
         <NavLink to="/savings" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
           <PiggyBank />
-          Economii
+          Savings
         </NavLink>
 
         {isAdmin ? (
@@ -38,7 +38,7 @@ export function Layout() {
         ) : (
           <NavLink to="/settings" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
             <Settings />
-            Setări
+            Settings
           </NavLink>
         )}
       </nav>

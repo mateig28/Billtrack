@@ -30,8 +30,8 @@ app.use('/api/finance', analyticsRoutes);
 app.use('/api/admin', adminRoutes);
 
 app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-  console.error('Eroare neașteptată:', err);
-  res.status(500).json({ error: 'Eroare internă de server' });
+  console.error('Unexpected error:', err);
+  res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
 });
 
 export default app;

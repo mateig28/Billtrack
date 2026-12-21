@@ -5,31 +5,31 @@ import { authenticate, AuthRequest } from '../middleware/auth';
 const router = Router();
 const prisma = new PrismaClient();
 
-// Calculează progresul goals-urilor pe baza pool-ului de economii (în ordinea priorității)
+// Compute goal progress from the savings pool (in priority order)
 async function calculateGoalProgress(userId: string) {
-  // Total depozite (toate timpurile)
+  // Total deposits (all time)
   const depositsResult = await prisma.savingsDeposit.aggregate({
     where: { userId },
     _sum: { amount: true },
   });
   const totalDeposits = depositsResult._sum.amount ?? 0;
 
-  // Goals active ordonate după prioritate
+  // Active goals ordered by priority
   const goals = await prisma.savingGoal.findMany({
     where: { userId, isCompleted: false },
     orderBy: [{ priority: 'asc' }, { createdAt: 'asc' }],
   });
 
-  // Goals completate (suma lor a ieșit din economii)
+  // Completed goals (their amount has left savings)
   const completedGoals = await prisma.savingGoal.findMany({
     where: { userId, isCompleted: true },
   });
   const completedAmount = completedGoals.reduce((sum, g) => sum + g.targetAmount, 0);
 
-  // Pool disponibil pentru goals = depozite - ce s-a cheltuit pe goals completate
+  // Pool available for goals = deposits - what was spent on completed goals
   let remainingPool = Math.max(0, totalDeposits - completedAmount);
 
-  // Alocăm în ordinea priorității
+  // Allocate in priority order
   const goalsWithProgress = goals.map((goal) => {
     const allocated = Math.min(remainingPool, goal.targetAmount);
     remainingPool -= allocated;
@@ -42,13 +42,13 @@ async function calculateGoalProgress(userId: string) {
   return goalsWithProgress;
 }
 
-// GET /api/finance/goals — listează goals-urile cu progres calculat din economii
+// GET /api/finance/goals — list goals with progress computed from savings
 router.get('/goals', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.user!.userId;
     const activeGoals = await calculateGoalProgress(userId);
 
-    // Goals completate (cu currentAmount = targetAmount)
+    // Completed goals (with currentAmount = targetAmount)
     const completedGoals = await prisma.savingGoal.findMany({
       where: { userId, isCompleted: true },
       orderBy: { completedAt: 'desc' },
@@ -62,28 +62,28 @@ router.get('/goals', authenticate, async (req: AuthRequest, res: Response) => {
 
     res.status(200).json([...activeGoals, ...completedWithProgress]);
   } catch (err) {
-    console.error('Eroare la listarea goals-urilor:', err);
-    res.status(500).json({ error: 'Eroare internă de server' });
+    console.error('Failed to list goals:', err);
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
   }
 });
 
-// POST /api/finance/goals — creează un goal nou
+// POST /api/finance/goals — create a new goal
 router.post('/goals', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { name, targetAmount, priority } = req.body;
     const userId = req.user!.userId;
 
     if (!name || targetAmount === undefined) {
-      res.status(400).json({ error: 'name și targetAmount sunt obligatorii' });
+      res.status(400).json({ error: 'Name and target amount are required' });
       return;
     }
 
     if (typeof targetAmount !== 'number' || targetAmount <= 0) {
-      res.status(400).json({ error: 'targetAmount trebuie să fie un număr pozitiv' });
+      res.status(400).json({ error: 'Target amount must be a positive number' });
       return;
     }
 
-    // Dacă nu se specifică prioritate, se pune la final
+    // If no priority is given, put it at the end
     let finalPriority = priority;
     if (finalPriority === undefined) {
       const maxGoal = await prisma.savingGoal.findFirst({
@@ -104,12 +104,12 @@ router.post('/goals', authenticate, async (req: AuthRequest, res: Response) => {
 
     res.status(201).json(goal);
   } catch (err) {
-    console.error('Eroare la crearea goal-ului:', err);
-    res.status(500).json({ error: 'Eroare internă de server' });
+    console.error('Failed to create goal:', err);
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
   }
 });
 
-// PUT /api/finance/goals/:id — actualizează un goal
+// PUT /api/finance/goals/:id — update a goal
 router.put('/goals/:id', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
@@ -118,17 +118,17 @@ router.put('/goals/:id', authenticate, async (req: AuthRequest, res: Response) =
 
     const existing = await prisma.savingGoal.findUnique({ where: { id } });
     if (!existing) {
-      res.status(404).json({ error: 'Goal-ul nu a fost găsit' });
+      res.status(404).json({ error: 'Goal not found' });
       return;
     }
 
     if (existing.userId !== userId) {
-      res.status(403).json({ error: 'Nu ai permisiunea să editezi acest goal' });
+      res.status(403).json({ error: "You don't have permission to edit this goal" });
       return;
     }
 
     if (targetAmount !== undefined && (typeof targetAmount !== 'number' || targetAmount <= 0)) {
-      res.status(400).json({ error: 'targetAmount trebuie să fie un număr pozitiv' });
+      res.status(400).json({ error: 'Target amount must be a positive number' });
       return;
     }
 
@@ -143,12 +143,12 @@ router.put('/goals/:id', authenticate, async (req: AuthRequest, res: Response) =
 
     res.status(200).json(updated);
   } catch (err) {
-    console.error('Eroare la editarea goal-ului:', err);
-    res.status(500).json({ error: 'Eroare internă de server' });
+    console.error('Failed to update goal:', err);
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
   }
 });
 
-// POST /api/finance/goals/:id/complete — marchează goal ca cumpărat + generează cheltuială
+// POST /api/finance/goals/:id/complete — mark a goal as bought + create an expense
 router.post('/goals/:id/complete', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
@@ -156,38 +156,38 @@ router.post('/goals/:id/complete', authenticate, async (req: AuthRequest, res: R
     const userId = req.user!.userId;
 
     if (!paymentMethod || !['cash', 'card'].includes(paymentMethod)) {
-      res.status(400).json({ error: 'paymentMethod ("cash" sau "card") este obligatoriu' });
+      res.status(400).json({ error: 'Payment method ("cash" or "card") is required' });
       return;
     }
 
     const goal = await prisma.savingGoal.findUnique({ where: { id } });
     if (!goal) {
-      res.status(404).json({ error: 'Goal-ul nu a fost găsit' });
+      res.status(404).json({ error: 'Goal not found' });
       return;
     }
 
     if (goal.userId !== userId) {
-      res.status(403).json({ error: 'Nu ai permisiunea să completezi acest goal' });
+      res.status(403).json({ error: "You don't have permission to complete this goal" });
       return;
     }
 
     if (goal.isCompleted) {
-      res.status(400).json({ error: 'Goal-ul este deja completat' });
+      res.status(400).json({ error: 'This goal is already completed' });
       return;
     }
 
-    // Găsim prima categorie de tip expense pentru a lega tranzacția
+    // Find the first expense category to attach the transaction to
     const expenseCategory = await prisma.category.findFirst({
       where: { type: 'expense' },
       orderBy: { sortOrder: 'asc' },
     });
 
     if (!expenseCategory) {
-      res.status(500).json({ error: 'Nu există categorii de cheltuieli' });
+      res.status(500).json({ error: 'No expense categories found' });
       return;
     }
 
-    // Marcăm goal-ul ca completat și creăm tranzacția de cheltuială simultan
+    // Mark the goal as completed and create the expense transaction atomically
     const [updatedGoal] = await prisma.$transaction([
       prisma.savingGoal.update({
         where: { id },
@@ -197,8 +197,8 @@ router.post('/goals/:id/complete', authenticate, async (req: AuthRequest, res: R
         data: {
           type: 'expense',
           amount: goal.targetAmount,
-          currency: 'RON',
-          note: `Goal completat: ${goal.name}`,
+          currency: 'EUR',
+          note: `Goal completed: ${goal.name}`,
           date: new Date(),
           categoryId: expenseCategory.id,
           userId,
@@ -209,23 +209,23 @@ router.post('/goals/:id/complete', authenticate, async (req: AuthRequest, res: R
 
     res.status(200).json(updatedGoal);
   } catch (err) {
-    console.error('Eroare la completarea goal-ului:', err);
-    res.status(500).json({ error: 'Eroare internă de server' });
+    console.error('Failed to complete goal:', err);
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
   }
 });
 
-// PUT /api/finance/goals/reorder — reordonează prioritățile goals-urilor
+// PUT /api/finance/goals/reorder — reorder goal priorities
 router.put('/goals/reorder', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { orderedIds } = req.body as { orderedIds: string[] };
     const userId = req.user!.userId;
 
     if (!Array.isArray(orderedIds)) {
-      res.status(400).json({ error: 'orderedIds trebuie să fie un array' });
+      res.status(400).json({ error: 'orderedIds must be an array' });
       return;
     }
 
-    // Actualizăm prioritățile în ordine
+    // Update priorities in order
     await prisma.$transaction(
       orderedIds.map((goalId, index) =>
         prisma.savingGoal.updateMany({
@@ -235,14 +235,14 @@ router.put('/goals/reorder', authenticate, async (req: AuthRequest, res: Respons
       )
     );
 
-    res.status(200).json({ message: 'Ordinea a fost actualizată' });
+    res.status(200).json({ message: 'Order updated' });
   } catch (err) {
-    console.error('Eroare la reordonarea goals-urilor:', err);
-    res.status(500).json({ error: 'Eroare internă de server' });
+    console.error('Failed to reorder goals:', err);
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
   }
 });
 
-// DELETE /api/finance/goals/:id — șterge un goal
+// DELETE /api/finance/goals/:id — delete a goal
 router.delete('/goals/:id', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
@@ -250,20 +250,20 @@ router.delete('/goals/:id', authenticate, async (req: AuthRequest, res: Response
 
     const existing = await prisma.savingGoal.findUnique({ where: { id } });
     if (!existing) {
-      res.status(404).json({ error: 'Goal-ul nu a fost găsit' });
+      res.status(404).json({ error: 'Goal not found' });
       return;
     }
 
     if (existing.userId !== userId) {
-      res.status(403).json({ error: 'Nu ai permisiunea să ștergi acest goal' });
+      res.status(403).json({ error: "You don't have permission to delete this goal" });
       return;
     }
 
     await prisma.savingGoal.delete({ where: { id } });
-    res.status(200).json({ message: 'Goal șters cu succes' });
+    res.status(200).json({ message: 'Goal deleted' });
   } catch (err) {
-    console.error('Eroare la ștergerea goal-ului:', err);
-    res.status(500).json({ error: 'Eroare internă de server' });
+    console.error('Failed to delete goal:', err);
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
   }
 });
 
