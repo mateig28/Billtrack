@@ -13,6 +13,10 @@ import analyticsRoutes from './routes/analytics';
 import adminRoutes from './routes/admin';
 import onboardingRoutes from './routes/onboarding';
 import demoRoutes from './routes/demo';
+import aiRoutes from './routes/ai';
+import importRoutes from './routes/import';
+import snapRoutes from './routes/snap';
+import recurringRoutes, { cronRouter, lazyRecurring } from './routes/recurring';
 
 dotenv.config({ path: path.resolve(process.cwd(), '../.env') });
 dotenv.config();
@@ -21,9 +25,10 @@ const app = express();
 
 app.use(cors());
 app.set('trust proxy', true);
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '4mb' }));
 
 app.use('/api/auth', authRoutes);
+app.use('/api/finance', lazyRecurring);
 app.use('/api/finance', transactionRoutes);
 app.use('/api/finance', categoryRoutes);
 app.use('/api/finance', budgetRoutes);
@@ -33,6 +38,11 @@ app.use('/api/finance', analyticsRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/onboarding', onboardingRoutes);
 app.use('/api/demo', demoRoutes);
+app.use('/api/ai', aiRoutes);
+app.use('/api/recurring', recurringRoutes);
+app.use('/api/import', importRoutes);
+app.use('/api/snap', snapRoutes);
+app.use('/api/cron', cronRouter);
 
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true });
