@@ -1,621 +1,451 @@
-import { useState, useEffect, useCallback } from 'react';
-import api from '../lib/api';
-import { useToast } from '../context/ToastContext';
-import type { SavingGoal, SavingsDeposit, PaginatedDeposits, BalanceSummary } from '../types';
-import { formatMoney, formatDate, DEFAULT_CURRENCY } from '../lib/format';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { toast } from 'sonner';
+import { AlertTriangle, CheckCircle2, ChevronDown, PiggyBank, Plus, Target, Wallet } from 'lucide-react';
+import api, { apiErrorMessage } from '@/lib/api';
+import { useToast } from '@/context/ToastContext';
+import { formatMoney, formatDate } from '@/lib/format';
+import { PageHeader } from '@/components/ui/page-header';
+import { Button } from '@/components/ui/button';
+import { Money } from '@/components/ui/money';
+import { Skeleton } from '@/components/ui/skeleton';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Segmented } from '@/components/ui/segmented';
+import { ConfirmSheet } from '@/components/budgets/confirm-sheet';
+import { GoalCard } from '@/components/goals/goal-card';
+import { GoalSheet } from '@/components/goals/goal-sheet';
+import { AddMoneySheet } from '@/components/goals/add-money-sheet';
+import { DepositList } from '@/components/goals/deposit-list';
+import type { Deposit, Goal } from '@/components/goals/types';
+import { cn } from '@/lib/utils';
+import type { BalanceSummary, PaginatedDeposits } from '@/types';
 
-function fmt(n: number) {
-  return formatMoney(n, undefined, { decimals: 0 });
-}
+const PAGE_SIZE = 10;
 
-function todayString() {
-  return new Date().toISOString().split('T')[0];
-}
-
-// ─── Add deposit modal ───
-interface DepositModalProps {
-  onClose: () => void;
-  onSaved: () => void;
-}
-
-function DepositModal({ onClose, onSaved }: DepositModalProps) {
-  const { showToast } = useToast();
-  const [amount, setAmount] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card'>('card');
-  const [note, setNote] = useState('');
-  const [date, setDate] = useState(todayString());
-  const [saving, setSaving] = useState(false);
-
-  const handleSave = async () => {
-    const parsed = parseFloat(amount);
-    if (!amount || isNaN(parsed) || parsed <= 0) {
-      showToast('Amount must be positive', 'error');
-      return;
-    }
-
-    setSaving(true);
-    try {
-      await api.post('/finance/savings-deposits', {
-        amount: parsed,
-        paymentMethod,
-        note: note.trim() || null,
-        date,
-      });
-      showToast('Added to savings ✓');
-      onSaved();
-      onClose();
-    } catch (err: unknown) {
-      const axiosError = err as { response?: { data?: { error?: string } } };
-      showToast(axiosError?.response?.data?.error ?? "Couldn't save it", 'error');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal">
-        <div className="modal-header">
-          <span className="modal-title">Add to savings</span>
-          <button className="modal-close" onClick={onClose}>✕</button>
-        </div>
-
-        <div className="modal-body">
-          <div className="amount-wrapper" style={{ marginBottom: 12 }}>
-            <input
-              className="amount-input"
-              type="number"
-              inputMode="decimal"
-              placeholder="0"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              min="0.01"
-              step="0.01"
-              autoFocus
-            />
-            <span className="amount-currency">{DEFAULT_CURRENCY}</span>
-          </div>
-
-          {/* Cash/Card toggle */}
-          <div className="payment-toggle" style={{ marginBottom: 12 }}>
-            <button
-              className={`payment-btn ${paymentMethod === 'cash' ? 'active' : ''}`}
-              onClick={() => setPaymentMethod('cash')}
-              type="button"
-            >
-              💵 Cash
-            </button>
-            <button
-              className={`payment-btn ${paymentMethod === 'card' ? 'active' : ''}`}
-              onClick={() => setPaymentMethod('card')}
-              type="button"
-            >
-              💳 Card
-            </button>
-          </div>
-
-          <div className="form-row">
-            <div className="form-group">
-              <label>Note (optional)</label>
-              <input
-                type="text"
-                placeholder="e.g. monthly savings..."
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                maxLength={200}
-              />
-            </div>
-            <div className="form-group">
-              <label>Date</label>
-              <input
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                style={{ colorScheme: 'dark' }}
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="modal-footer">
-          <button className="btn-ghost" onClick={onClose}>Cancel</button>
-          <button className="btn-primary" onClick={handleSave} disabled={saving} style={{ padding: '12px' }}>
-            {saving ? 'Saving...' : '→ Add to savings'}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ─── Create/edit goal modal ───
-interface GoalModalProps {
-  onClose: () => void;
-  onSaved: () => void;
-  editGoal?: SavingGoal | null;
-  nextPriority: number;
-}
-
-function GoalModal({ onClose, onSaved, editGoal, nextPriority }: GoalModalProps) {
-  const { showToast } = useToast();
-  const [name, setName] = useState(editGoal?.name ?? '');
-  const [targetAmount, setTargetAmount] = useState(editGoal ? String(editGoal.targetAmount) : '');
-  const [saving, setSaving] = useState(false);
-
-  const handleSave = async () => {
-    if (!name.trim()) { showToast('Your goal needs a name', 'error'); return; }
-    const amount = parseFloat(targetAmount);
-    if (!targetAmount || isNaN(amount) || amount <= 0) {
-      showToast('Target amount must be positive', 'error');
-      return;
-    }
-
-    setSaving(true);
-    try {
-      if (editGoal) {
-        await api.put(`/finance/goals/${editGoal.id}`, { name: name.trim(), targetAmount: amount });
-        showToast('Goal updated ✓');
-      } else {
-        await api.post('/finance/goals', {
-          name: name.trim(),
-          targetAmount: amount,
-          priority: nextPriority,
-        });
-        showToast('Goal created ✓');
-      }
-      onSaved();
-      onClose();
-    } catch (err: unknown) {
-      const axiosError = err as { response?: { data?: { error?: string } } };
-      showToast(axiosError?.response?.data?.error ?? "Couldn't save it", 'error');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal">
-        <div className="modal-header">
-          <span className="modal-title">{editGoal ? '✏️ Edit goal' : '🎯 New goal'}</span>
-          <button className="modal-close" onClick={onClose}>✕</button>
-        </div>
-
-        <div className="modal-body">
-          <div className="form-group">
-            <label>Goal name</label>
-            <input
-              type="text"
-              placeholder='e.g. "Laptop", "Summer trip", "Emergency fund"'
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              maxLength={100}
-              autoFocus
-            />
-          </div>
-
-          <div className="form-group">
-            <label>Target amount ({DEFAULT_CURRENCY})</label>
-            <input
-              type="number"
-              inputMode="decimal"
-              placeholder="e.g. 3000"
-              min="1"
-              step="1"
-              value={targetAmount}
-              onChange={(e) => setTargetAmount(e.target.value)}
-            />
-          </div>
-
-          <p style={{ fontSize: 12, color: 'var(--text-3)', lineHeight: 1.5, marginTop: 4 }}>
-            Progress fills up automatically from your savings, in priority order.
-          </p>
-        </div>
-
-        <div className="modal-footer">
-          <button className="btn-ghost" onClick={onClose}>Cancel</button>
-          <button className="btn-primary" onClick={handleSave} disabled={saving} style={{ padding: '12px' }}>
-            {saving ? 'Saving...' : editGoal ? 'Update' : 'Create goal'}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ─── Confirm goal purchase modal ───
-interface CompleteModalProps {
-  goal: SavingGoal;
-  onClose: () => void;
-  onCompleted: () => void;
-}
-
-function CompleteModal({ goal, onClose, onCompleted }: CompleteModalProps) {
-  const { showToast } = useToast();
-  const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card'>('card');
-  const [loading, setLoading] = useState(false);
-
-  const handleComplete = async () => {
-    setLoading(true);
-    try {
-      await api.post(`/finance/goals/${goal.id}/complete`, { paymentMethod });
-      showToast(`"${goal.name}" marked as bought 🎉`);
-      onCompleted();
-      onClose();
-    } catch (err: unknown) {
-      const axiosError = err as { response?: { data?: { error?: string } } };
-      showToast(axiosError?.response?.data?.error ?? 'Something went wrong', 'error');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
-    <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal">
-        <div className="modal-header">
-          <span className="modal-title">🏆 Bought it!</span>
-          <button className="modal-close" onClick={onClose}>✕</button>
-        </div>
-
-        <div className="modal-body">
-          <p style={{ marginBottom: 16, lineHeight: 1.6 }}>
-            Mark <strong>"{goal.name}"</strong> as bought?<br />
-            {fmt(goal.targetAmount)} will show up as an expense in Activity.
-          </p>
-
-          <div className="payment-toggle">
-            <button
-              className={`payment-btn ${paymentMethod === 'cash' ? 'active' : ''}`}
-              onClick={() => setPaymentMethod('cash')}
-              type="button"
-            >
-              💵 Paid cash
-            </button>
-            <button
-              className={`payment-btn ${paymentMethod === 'card' ? 'active' : ''}`}
-              onClick={() => setPaymentMethod('card')}
-              type="button"
-            >
-              💳 Paid by card
-            </button>
-          </div>
-        </div>
-
-        <div className="modal-footer">
-          <button className="btn-ghost" onClick={onClose}>Cancel</button>
-          <button className="btn-primary" onClick={handleComplete} disabled={loading} style={{ padding: '12px' }}>
-            {loading ? 'Processing...' : '✓ Confirm purchase'}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ─── Main page ───
 export function SavingsPage() {
   const { showToast } = useToast();
 
-  const [goals, setGoals] = useState<SavingGoal[]>([]);
-  const [deposits, setDeposits] = useState<SavingsDeposit[]>([]);
+  const [goals, setGoals] = useState<Goal[]>([]);
+  const [deposits, setDeposits] = useState<Deposit[]>([]);
   const [balance, setBalance] = useState<BalanceSummary | null>(null);
   const [loading, setLoading] = useState(true);
-  const [depositsPage, setDepositsPage] = useState(1);
-  const [depositsTotalPages, setDepositsTotalPages] = useState(1);
-  const [loadingMoreDeposits, setLoadingMoreDeposits] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [loadingMore, setLoadingMore] = useState(false);
 
-  const [showDepositModal, setShowDepositModal] = useState(false);
-  const [showGoalModal, setShowGoalModal] = useState(false);
-  const [editGoal, setEditGoal] = useState<SavingGoal | null>(null);
-  const [completeGoal, setCompleteGoal] = useState<SavingGoal | null>(null);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [confirmDeleteDepositId, setConfirmDeleteDepositId] = useState<string | null>(null);
+  const [goalSheet, setGoalSheet] = useState<{ goal: Goal | null } | null>(null);
+  const [moneySheet, setMoneySheet] = useState<{ goal: Goal | null } | null>(null);
+  const [completing, setCompleting] = useState<Goal | null>(null);
+  const [completeMethod, setCompleteMethod] = useState<'card' | 'cash'>('card');
+  const [deletingGoal, setDeletingGoal] = useState<Goal | null>(null);
+  const [deletingDeposit, setDeletingDeposit] = useState<Deposit | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [showCompleted, setShowCompleted] = useState(false);
+  const [celebrateId, setCelebrateId] = useState<string | null>(null);
+  const goalsRef = useRef<Goal[]>([]);
 
-  const fetchAll = useCallback(async () => {
-    setLoading(true);
+  const fetchAll = useCallback(async (opts: { quiet?: boolean } = {}) => {
+    if (!opts.quiet) setLoading(true);
+    setError(null);
     try {
       const [goalsRes, depositsRes, balanceRes] = await Promise.all([
-        api.get<SavingGoal[]>('/finance/goals'),
-        api.get<PaginatedDeposits>('/finance/savings-deposits?page=1&limit=10'),
+        api.get<Goal[]>('/finance/goals'),
+        api.get<PaginatedDeposits>(`/finance/savings-deposits?page=1&limit=${PAGE_SIZE}`),
         api.get<BalanceSummary>('/finance/balance'),
       ]);
       setGoals(goalsRes.data);
-      setDeposits(depositsRes.data.data);
-      setDepositsPage(1);
-      setDepositsTotalPages(depositsRes.data.pagination.totalPages);
+      goalsRef.current = goalsRes.data;
+      setDeposits(depositsRes.data.data as Deposit[]);
+      setPage(1);
+      setTotalPages(depositsRes.data.pagination.totalPages);
       setBalance(balanceRes.data);
-    } catch {
-      showToast("Couldn't load your savings", 'error');
+      return goalsRes.data;
+    } catch (err) {
+      if (opts.quiet) showToast(apiErrorMessage(err, 'Couldn’t refresh your savings.'), 'error');
+      else setError(apiErrorMessage(err, 'We couldn’t load your savings.'));
+      return null;
     } finally {
       setLoading(false);
     }
   }, [showToast]);
 
-  useEffect(() => { fetchAll(); }, [fetchAll]);
+  useEffect(() => {
+    fetchAll();
+  }, [fetchAll]);
 
-  const loadMoreDeposits = async () => {
-    setLoadingMoreDeposits(true);
+  const activeGoals = useMemo(() => goals.filter((g) => !g.isCompleted), [goals]);
+  const completedGoals = useMemo(() => goals.filter((g) => g.isCompleted), [goals]);
+  const goalNames = useMemo(() => Object.fromEntries(goals.map((g) => [g.id, g.name])), [goals]);
+
+  const loadMore = async () => {
+    setLoadingMore(true);
     try {
-      const nextPage = depositsPage + 1;
-      const res = await api.get<PaginatedDeposits>(`/finance/savings-deposits?page=${nextPage}&limit=10`);
-      setDeposits((prev) => [...prev, ...res.data.data]);
-      setDepositsPage(nextPage);
-    } catch {
-      showToast("Couldn't load more", 'error');
+      const next = page + 1;
+      const res = await api.get<PaginatedDeposits>(`/finance/savings-deposits?page=${next}&limit=${PAGE_SIZE}`);
+      setDeposits((prev) => [...prev, ...(res.data.data as Deposit[])]);
+      setPage(next);
+    } catch (err) {
+      showToast(apiErrorMessage(err, 'Couldn’t load more deposits.'), 'error');
     } finally {
-      setLoadingMoreDeposits(false);
+      setLoadingMore(false);
     }
   };
 
-  const handleDeleteDeposit = async (id: string) => {
+  // After any deposit change: celebrate goals that just crossed 100%
+  const refreshAndCelebrate = async (focusGoalId: string | null, amount?: number) => {
+    const before = new Map(goalsRef.current.map((g) => [g.id, g.progressPercent]));
+    const fresh = await fetchAll({ quiet: true });
+    if (!fresh) return;
+    const newlyFunded = fresh.find((g) => !g.isCompleted && g.progressPercent >= 100 && (before.get(g.id) ?? 0) < 100);
+    if (newlyFunded) {
+      setCelebrateId(newlyFunded.id);
+      window.setTimeout(() => setCelebrateId(null), 2500);
+      toast.success(`${newlyFunded.name} is fully funded!`, {
+        description: 'Every euro is there. Mark it as bought when you get it.',
+        duration: 6000,
+      });
+    } else if (amount !== undefined) {
+      const g = focusGoalId ? fresh.find((x) => x.id === focusGoalId) : null;
+      showToast(g ? `${formatMoney(amount)} added to ${g.name}` : `${formatMoney(amount)} added to savings`);
+    }
+  };
+
+  const move = async (index: number, dir: -1 | 1) => {
+    const target = index + dir;
+    if (target < 0 || target >= activeGoals.length) return;
+    const ordered = [...activeGoals];
+    [ordered[index], ordered[target]] = [ordered[target], ordered[index]];
+    // Optimistic reorder
+    setGoals([...ordered, ...completedGoals]);
     try {
-      await api.delete(`/finance/savings-deposits/${id}`);
+      await api.put('/finance/goals/reorder', { orderedIds: ordered.map((g) => g.id) });
+      // Progress can shift between goals when priorities change
+      await fetchAll({ quiet: true });
+    } catch (err) {
+      showToast(apiErrorMessage(err, 'Couldn’t reorder your goals.'), 'error');
+      fetchAll({ quiet: true });
+    }
+  };
+
+  const confirmComplete = async () => {
+    if (!completing) return;
+    setBusy(true);
+    try {
+      await api.post(`/finance/goals/${completing.id}/complete`, { paymentMethod: completeMethod });
+      toast.success(`You got the ${completing.name}!`, { description: 'Logged as an expense in Activity. Onto the next one.' });
+      setCompleting(null);
+      fetchAll({ quiet: true });
+    } catch (err) {
+      showToast(apiErrorMessage(err, 'Couldn’t mark that as bought.'), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const confirmDeleteGoal = async () => {
+    if (!deletingGoal) return;
+    setBusy(true);
+    try {
+      await api.delete(`/finance/goals/${deletingGoal.id}`);
+      showToast(`${deletingGoal.name} deleted`);
+      setDeletingGoal(null);
+      fetchAll({ quiet: true });
+    } catch (err) {
+      showToast(apiErrorMessage(err, 'Couldn’t delete that goal.'), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const confirmDeleteDeposit = async () => {
+    if (!deletingDeposit) return;
+    setBusy(true);
+    try {
+      await api.delete(`/finance/savings-deposits/${deletingDeposit.id}`);
       showToast('Deposit deleted');
-      setConfirmDeleteDepositId(null);
-      fetchAll();
-    } catch {
-      showToast("Couldn't delete it", 'error');
+      setDeletingDeposit(null);
+      fetchAll({ quiet: true });
+    } catch (err) {
+      showToast(apiErrorMessage(err, 'Couldn’t delete that deposit.'), 'error');
+    } finally {
+      setBusy(false);
     }
   };
 
-  const handleDeleteGoal = async (id: string) => {
-    try {
-      await api.delete(`/finance/goals/${id}`);
-      showToast('Goal deleted');
-      setConfirmDeleteId(null);
-      fetchAll();
-    } catch {
-      showToast("Couldn't delete it", 'error');
-    }
-  };
-
-  const activeGoals = goals.filter((g) => !g.isCompleted);
-  const completedGoals = goals.filter((g) => g.isCompleted);
-  const nextPriority = activeGoals.length > 0
-    ? Math.max(...activeGoals.map((g) => g.priority)) + 1
-    : 1;
+  const actions = (
+    <>
+      <Button variant="secondary" size="md" onClick={() => setGoalSheet({ goal: null })} disabled={loading || !!error}>
+        <Target /> New goal
+      </Button>
+      <Button size="md" onClick={() => setMoneySheet({ goal: null })} disabled={loading || !!error}>
+        <Plus /> Add to savings
+      </Button>
+    </>
+  );
 
   return (
-    <div className="container" style={{ paddingBottom: 24 }}>
-      {/* ── Header with savings balance ── */}
-      <div className="page-header">
-        <h1 className="page-title">Savings</h1>
-        <button
-          className="btn-primary"
-          onClick={() => setShowDepositModal(true)}
-          style={{ fontSize: 13, padding: '8px 14px' }}
-        >
-          + Add
-        </button>
-      </div>
+    <div className="flex flex-col gap-5 lg:gap-6">
+      <PageHeader
+        eyebrow="Grow"
+        title="Goals & savings"
+        description="Pick what you’re saving for. Every deposit pushes the top goal closer."
+        actions={actions}
+        className="hidden lg:flex"
+      />
 
-      {/* Savings balance card */}
-      {!loading && balance && (
-        <div className="balance-card">
-          <div className="balance-card-row">
-            <div className="balance-col">
-              <span className="balance-col-label">Total savings</span>
-              <span className="balance-col-amount savings">{fmt(balance.totalSavings)}</span>
+      {loading ? (
+        <SavingsSkeleton />
+      ) : error ? (
+        <EmptyState
+          icon={AlertTriangle}
+          title="Savings didn’t load"
+          description={error}
+          action={
+            <Button variant="secondary" size="md" onClick={() => fetchAll()}>
+              Try again
+            </Button>
+          }
+        />
+      ) : (
+        <>
+          {/* Summary */}
+          <section aria-label="Savings summary" className="grid gap-3 sm:grid-cols-2">
+            <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-5">
+              <span className="label-caps flex items-center gap-1.5">
+                <PiggyBank className="size-3.5" strokeWidth={1.75} aria-hidden="true" /> Total saved
+              </span>
+              <Money amount={balance?.totalSavings ?? 0} display countUp className="text-3xl text-brand-soft" />
+              <span className="text-caption text-text-3">
+                {balance && balance.completedGoalsAmount > 0
+                  ? `${formatMoney(balance.completedGoalsAmount, undefined, { decimals: 0 })} already spent on goals you reached.`
+                  : 'Money you’ve tucked away, all in one place.'}
+              </span>
             </div>
-            <div className="balance-col">
-              <span className="balance-col-label">Total deposits</span>
-              <span className="balance-col-amount neutral">{fmt(balance.totalDeposits)}</span>
+            <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-5">
+              <span className="label-caps flex items-center gap-1.5">
+                <Wallet className="size-3.5" strokeWidth={1.75} aria-hidden="true" /> Available to save
+              </span>
+              <Money
+                amount={balance?.available ?? 0}
+                display
+                warn={(balance?.available ?? 0) < 0}
+                className="text-3xl text-text"
+              />
+              <span className="text-caption text-text-3">
+                {(balance?.available ?? 0) > 0 ? 'Your balance after spending. Some of it could be future-you money.' : 'Nothing spare right now. That’s okay, it’s a long game.'}
+              </span>
             </div>
-            <div className="balance-col">
-              <span className="balance-col-label">Spent from savings</span>
-              <span className="balance-col-amount expense">{fmt(balance.completedGoalsAmount)}</span>
+          </section>
+
+          <div className="flex gap-2 lg:hidden [&>button]:flex-1">{actions}</div>
+
+          {/* Goals */}
+          <section aria-labelledby="goals-heading" className="flex flex-col gap-3">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 id="goals-heading" className="label-caps">
+                Your goals
+              </h2>
+              {activeGoals.length > 1 && <span className="text-caption text-text-3">#1 gets filled first</span>}
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* ── Goals ── */}
-      <div className="dash-section">
-        <div className="dash-section-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span>🎯 Savings goals</span>
-          <button
-            className="btn-ghost"
-            onClick={() => { setEditGoal(null); setShowGoalModal(true); }}
-            style={{ fontSize: 12, padding: '6px 10px' }}
-          >
-            + New goal
-          </button>
-        </div>
-
-        {loading ? (
-          <div className="loading-state"><div className="spinner" /></div>
-        ) : activeGoals.length === 0 && completedGoals.length === 0 ? (
-          <div className="empty-state" style={{ padding: '16px 0' }}>
-            <div className="empty-state-icon">🎯</div>
-            <p>No goals yet. Set your first one!</p>
-          </div>
-        ) : (
-          <>
-            {/* Active goals */}
-            {activeGoals.map((goal, index) => {
-              const pct = goal.progressPercent;
-              const isReady = pct >= 100;
-
-              return (
-                <div key={goal.id} className={`goal-card ${isReady ? 'ready' : ''}`}>
-                  <div className="goal-card-header">
-                    <div className="goal-card-name-row">
-                      <span className="goal-priority-badge">#{index + 1}</span>
-                      <span className="goal-card-name">{goal.name}</span>
-                    </div>
-                    <div className="goal-card-actions-row">
-                      <button
-                        className="btn-ghost"
-                        style={{ padding: '5px 8px', fontSize: 12 }}
-                        onClick={() => { setEditGoal(goal); setShowGoalModal(true); }}
-                      >
-                        ✏️
-                      </button>
-                      {confirmDeleteId === goal.id ? (
-                        <>
-                          <button className="btn-danger" style={{ fontSize: 11 }} onClick={() => handleDeleteGoal(goal.id)}>
-                            Confirm
-                          </button>
-                          <button className="btn-ghost" style={{ fontSize: 11 }} onClick={() => setConfirmDeleteId(null)}>
-                            No
-                          </button>
-                        </>
-                      ) : (
-                        <button
-                          className="btn-ghost"
-                          style={{ padding: '5px 8px', fontSize: 12 }}
-                          onClick={() => setConfirmDeleteId(goal.id)}
-                        >
-                          🗑️
-                        </button>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Progress */}
-                  <div className="goal-progress-row">
-                    <span className="goal-current">{fmt(goal.currentAmount)}</span>
-                    <span className="goal-pct">{pct}%</span>
-                    <span className="goal-target">of {fmt(goal.targetAmount)}</span>
-                  </div>
-                  <div className="goal-bar-track">
-                    <div
-                      className={`goal-bar-fill ${isReady ? 'ready' : ''}`}
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-
-                  {/* Bought button */}
-                  {isReady && (
-                    <button
-                      className="btn-primary"
-                      onClick={() => setCompleteGoal(goal)}
-                      style={{ marginTop: 10, padding: '10px', fontSize: 13 }}
-                    >
-                      🏆 Bought it / Done
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-
-            {/* Completed goals */}
-            {completedGoals.length > 0 && (
-              <>
-                <div style={{ fontSize: 12, color: 'var(--text-3)', margin: '16px 0 8px', fontWeight: 600 }}>
-                  ✓ Completed
-                </div>
-                {completedGoals.map((goal) => (
-                  <div key={goal.id} className="goal-card completed">
-                    <div className="goal-card-header">
-                      <span className="goal-card-name">{goal.name}</span>
-                      <span className="goal-card-badge done">✓ Bought</span>
-                    </div>
-                    <div className="goal-progress-row">
-                      <span className="goal-target">{fmt(goal.targetAmount)}</span>
-                    </div>
-                  </div>
+            {activeGoals.length === 0 ? (
+              <EmptyState
+                icon={Target}
+                title="Nothing to save for… yet"
+                description="A goal turns “I should save” into “I’m 40% to a new laptop”. Way more fun."
+                action={
+                  <Button size="md" onClick={() => setGoalSheet({ goal: null })}>
+                    <Plus /> Create a goal
+                  </Button>
+                }
+              />
+            ) : (
+              <div className="grid gap-3 md:grid-cols-2">
+                {activeGoals.map((g, i) => (
+                  <GoalCard
+                    key={g.id}
+                    goal={g}
+                    rank={i + 1}
+                    isFirst={i === 0}
+                    isLast={i === activeGoals.length - 1}
+                    celebrate={celebrateId === g.id}
+                    onMoveUp={() => move(i, -1)}
+                    onMoveDown={() => move(i, 1)}
+                    onAddMoney={() => setMoneySheet({ goal: g })}
+                    onEdit={() => setGoalSheet({ goal: g })}
+                    onComplete={() => {
+                      setCompleteMethod('card');
+                      setCompleting(g);
+                    }}
+                    onDelete={() => setDeletingGoal(g)}
+                  />
                 ))}
+              </div>
+            )}
+          </section>
+
+          {/* Completed */}
+          {completedGoals.length > 0 && (
+            <section className="flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => setShowCompleted((s) => !s)}
+                aria-expanded={showCompleted}
+                aria-controls="completed-goals"
+                className="flex h-11 items-center gap-2 rounded-md px-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <CheckCircle2 className="size-4 text-positive" strokeWidth={1.75} aria-hidden="true" />
+                <span className="label-caps flex-1">Reached ({completedGoals.length})</span>
+                <ChevronDown
+                  className={cn('size-4 text-text-3 transition-transform duration-(--dur) ease-vireo', showCompleted && 'rotate-180')}
+                  aria-hidden="true"
+                />
+              </button>
+              {showCompleted && (
+                <ul id="completed-goals" className="flex flex-col divide-y divide-border rounded-lg border border-border bg-surface">
+                  {completedGoals.map((g) => (
+                    <li key={g.id} className="flex items-center gap-3 px-4 py-3">
+                      <CheckCircle2 className="size-5 shrink-0 text-positive" strokeWidth={1.75} aria-hidden="true" />
+                      <div className="flex min-w-0 flex-1 flex-col">
+                        <span className="truncate text-sm text-text">{g.name}</span>
+                        {g.completedAt && <span className="text-caption text-text-3">Bought {formatDate(g.completedAt)}</span>}
+                      </div>
+                      <Money amount={g.targetAmount} decimals={0} className="text-sm text-text-2" />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+
+          {/* Deposits */}
+          <section aria-labelledby="deposits-heading" className="flex flex-col gap-3">
+            <h2 id="deposits-heading" className="label-caps">
+              Deposit history
+            </h2>
+            {deposits.length === 0 ? (
+              <EmptyState
+                icon={PiggyBank}
+                title="No deposits yet"
+                description="Even €5 counts. Future you is keeping score."
+                action={
+                  <Button variant="secondary" size="md" onClick={() => setMoneySheet({ goal: null })}>
+                    <Plus /> Add to savings
+                  </Button>
+                }
+              />
+            ) : (
+              <>
+                <DepositList deposits={deposits} goalNames={goalNames} onDelete={setDeletingDeposit} />
+                {page < totalPages && (
+                  <Button variant="ghost" size="md" className="self-center" onClick={loadMore} loading={loadingMore}>
+                    Show older deposits
+                  </Button>
+                )}
               </>
             )}
-          </>
-        )}
-      </div>
+          </section>
+        </>
+      )}
 
-      {/* ── Deposit history ── */}
-      <div className="dash-section">
-        <div className="dash-section-title">📥 Deposit history</div>
+      <GoalSheet
+        open={!!goalSheet}
+        goal={goalSheet?.goal ?? null}
+        onOpenChange={(o) => !o && setGoalSheet(null)}
+        onSaved={() => fetchAll({ quiet: true })}
+      />
 
-        {loading ? (
-          <div className="loading-state"><div className="spinner" /></div>
-        ) : deposits.length === 0 ? (
-          <div className="empty-state" style={{ padding: '16px 0' }}>
-            <div className="empty-state-icon">💰</div>
-            <p>No deposits yet. Tap "Add" to stash some cash.</p>
+      <AddMoneySheet
+        open={!!moneySheet}
+        goal={moneySheet?.goal ?? null}
+        activeGoals={activeGoals}
+        onOpenChange={(o) => !o && setMoneySheet(null)}
+        onSaved={(goalId, amount) => refreshAndCelebrate(goalId, amount)}
+      />
+
+      <ConfirmSheet
+        open={!!completing}
+        onOpenChange={(o) => !o && setCompleting(null)}
+        title={`Bought the ${completing?.name ?? 'thing'}?`}
+        description={
+          completing
+            ? `We’ll log ${formatMoney(completing.targetAmount)} as an expense in Activity and take it out of your savings. The goal moves to “Reached”.`
+            : undefined
+        }
+        tone="primary"
+        confirmLabel="Yes, I bought it"
+        cancelLabel="Not yet"
+        loading={busy}
+        onConfirm={confirmComplete}
+      >
+        <div className="flex flex-col gap-1.5">
+          <span className="text-caption font-medium text-text-2">Paid with</span>
+          <Segmented
+            label="Paid with"
+            block
+            value={completeMethod}
+            onChange={setCompleteMethod}
+            options={[
+              { value: 'card', label: 'Card' },
+              { value: 'cash', label: 'Cash' },
+            ]}
+          />
+        </div>
+      </ConfirmSheet>
+
+      <ConfirmSheet
+        open={!!deletingGoal}
+        onOpenChange={(o) => !o && setDeletingGoal(null)}
+        title={`Delete ${deletingGoal?.name ?? 'this goal'}?`}
+        description="The money you saved stays in savings and flows to your other goals."
+        confirmLabel="Delete goal"
+        loading={busy}
+        onConfirm={confirmDeleteGoal}
+      />
+
+      <ConfirmSheet
+        open={!!deletingDeposit}
+        onOpenChange={(o) => !o && setDeletingDeposit(null)}
+        title="Delete this deposit?"
+        description={
+          deletingDeposit
+            ? `${formatMoney(deletingDeposit.amount)} goes back to your balance and your goals shrink a little.`
+            : undefined
+        }
+        confirmLabel="Delete deposit"
+        loading={busy}
+        onConfirm={confirmDeleteDeposit}
+      />
+    </div>
+  );
+}
+
+function SavingsSkeleton() {
+  return (
+    <div className="flex flex-col gap-5" aria-busy="true" aria-label="Loading savings">
+      <div className="grid gap-3 sm:grid-cols-2">
+        {[0, 1].map((i) => (
+          <div key={i} className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-5">
+            <Skeleton className="h-3 w-24" />
+            <Skeleton className="h-9 w-36" />
+            <Skeleton className="h-3 w-48" />
           </div>
-        ) : (
-          <>
-            <div className="txn-list">
-              {deposits.map((dep) => (
-                <div key={dep.id} className="txn-item">
-                  <div className="txn-main">
-                    <div className="txn-icon">🏦</div>
-                    <div className="txn-info">
-                      <div className="txn-category">Savings deposit</div>
-                      {dep.note && <div className="txn-sub-note">{dep.note}</div>}
-                      <div className="txn-payment-badge">
-                        {dep.paymentMethod === 'cash' ? '💵 Cash' : '💳 Card'}
-                      </div>
-                    </div>
-                    <div className="txn-right">
-                      <span className="txn-amount savings">+{fmt(dep.amount)}</span>
-                      <span className="txn-date">{formatDate(dep.date)}</span>
-                    </div>
-                  </div>
-
-                  {confirmDeleteDepositId === dep.id ? (
-                    <div className="txn-actions">
-                      <div className="confirm-row">
-                        <span>Sure?</span>
-                        <button className="btn-danger" onClick={() => handleDeleteDeposit(dep.id)}>
-                          Delete
-                        </button>
-                        <button className="btn-ghost" onClick={() => setConfirmDeleteDepositId(null)}>
-                          No
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <button
-                      className="btn-ghost"
-                      style={{ fontSize: 11, padding: '4px 8px', marginLeft: 'auto', display: 'block' }}
-                      onClick={() => setConfirmDeleteDepositId(dep.id)}
-                    >
-                      🗑️
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-
-            {depositsPage < depositsTotalPages && (
-              <button
-                className="load-more-btn"
-                onClick={loadMoreDeposits}
-                disabled={loadingMoreDeposits}
-              >
-                {loadingMoreDeposits ? 'Loading...' : 'Load more'}
-              </button>
-            )}
-          </>
-        )}
+        ))}
       </div>
-
-      {/* Modals */}
-      {showDepositModal && (
-        <DepositModal
-          onClose={() => setShowDepositModal(false)}
-          onSaved={fetchAll}
-        />
-      )}
-
-      {showGoalModal && (
-        <GoalModal
-          onClose={() => { setShowGoalModal(false); setEditGoal(null); }}
-          onSaved={fetchAll}
-          editGoal={editGoal}
-          nextPriority={nextPriority}
-        />
-      )}
-
-      {completeGoal && (
-        <CompleteModal
-          goal={completeGoal}
-          onClose={() => setCompleteGoal(null)}
-          onCompleted={fetchAll}
-        />
-      )}
+      <div className="grid gap-3 md:grid-cols-2">
+        {[0, 1].map((i) => (
+          <div key={i} className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4">
+            <div className="flex items-center gap-4">
+              <Skeleton className="size-17 rounded-full" />
+              <div className="flex flex-1 flex-col gap-2">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-3 w-24" />
+              </div>
+            </div>
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-10 w-full" />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
