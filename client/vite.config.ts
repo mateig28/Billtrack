@@ -34,7 +34,7 @@ export default defineConfig({
         // Static assets are precached (cache-first); the API is always network-first.
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
         // Non-Latin font subsets still load on demand; no need to precache them.
-        globIgnores: ['**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*.woff2', '**/og-image.png'],
+        globIgnores: ['**/landing/**', '**/demo/**', '**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*.woff2', '**/og-image.png'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,

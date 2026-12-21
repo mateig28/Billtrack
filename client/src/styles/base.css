@@ -1,9 +1,6 @@
 /* Tailwind entry + Vireo base layer. Imported in main.tsx. */
-/* Legacy pre-Vireo page styles sit in their own layer: above Tailwind's base, below components/utilities,
-   so new utilities always win. Removed page by page in Run 2. */
-@layer theme, base, legacy, components, utilities;
+@layer theme, base, components, utilities;
 @import 'tailwindcss';
-@import '../index.css' layer(legacy);
 @import 'tw-animate-css';
 @import './tokens.css';
 

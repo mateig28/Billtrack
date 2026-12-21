@@ -5,23 +5,29 @@ import { useAuth } from '@/context/AuthContext';
 export function DemoBanner() {
   const { isDemo, firstName, logout } = useAuth();
   if (!isDemo) return null;
+  const name = firstName || 'Alex';
   return (
     <div
       role="status"
-      className="mb-5 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-brand/30 bg-brand-soft/10 px-3 py-2 text-caption text-text-2"
+      data-demo-banner
+      className="mb-5 flex items-center gap-2 rounded-md border border-brand/30 bg-brand-soft/10 px-3 py-2 text-caption text-text-2"
     >
       <Sparkles className="size-4 shrink-0 text-brand-soft" aria-hidden="true" />
-      <span>
-        You’re exploring a demo as <strong className="font-semibold text-text">{firstName || 'Alex'}</strong>
-        <span aria-hidden="true"> · </span>
-        Changes reset in 24h
+      <span className="min-w-0 flex-1 truncate">
+        <span className="sm:hidden">
+          Demo as <strong className="font-semibold text-text">{name}</strong> · resets in 24h
+        </span>
+        <span className="hidden sm:inline">
+          You’re exploring a demo as <strong className="font-semibold text-text">{name}</strong> · Changes reset in 24h
+        </span>
       </span>
       <button
         type="button"
         onClick={() => logout('/signup')}
-        className="ml-auto font-semibold text-brand-soft underline-offset-4 hover:underline"
+        className="shrink-0 py-1 font-semibold text-brand-soft underline-offset-4 hover:underline"
       >
-        Create your own account
+        <span className="sm:hidden">Sign up</span>
+        <span className="hidden sm:inline">Create your own account</span>
       </button>
     </div>
   );

@@ -157,30 +157,8 @@
   --radius-md: var(--r-md);
   --radius-lg: var(--r-lg);
   --radius-xl: var(--r-xl);
+  --radius-pill: var(--r-pill);
 
   --shadow-float: var(--elev-float);
   --ease-vireo: var(--ease);
-}
-
-/* Legacy bridge: the pre-Vireo pages still use these names until Run 2 rebuilds them.
-   Pointing them at Vireo tokens removes the old purple/neon look everywhere. */
-:root,
-[data-theme='light'] {
-  --border-2: var(--border-strong);
-  --income: var(--positive);
-  --income-dim: color-mix(in srgb, var(--positive) 12%, transparent);
-  --income-glow: color-mix(in srgb, var(--positive) 20%, transparent);
-  --expense: var(--negative);
-  --expense-dim: color-mix(in srgb, var(--negative) 12%, transparent);
-  --expense-glow: color-mix(in srgb, var(--negative) 20%, transparent);
-  --savings: var(--brand-soft);
-  --savings-dim: var(--brand-tint);
-  --savings-glow: color-mix(in srgb, var(--brand-soft) 22%, transparent);
-  --accent: var(--brand);
-  --accent-dim: var(--brand-tint);
-  --accent-glow: color-mix(in srgb, var(--brand) 22%, transparent);
-  --nav-h: var(--tabbar-h);
-  --radius: var(--r-md);
-  --radius-sm: var(--r-sm);
-  --radius-xs: 6px;
 }
