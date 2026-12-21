@@ -10,17 +10,34 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Light and dark themes** — dark by default, one tap to switch, remembered on your device with no flash on load.
 - **Install it like an app** — add Vireo to your home screen; it opens full-screen with its own icon and loads fast even on a shaky connection.
 - **New navigation** — a bottom tab bar with a big "+" in the middle on your phone, a clean sidebar on desktop. Everything else lives one tap away behind your avatar.
+- **Try the demo — no sign-up** — one tap gives you your own copy of Alex, a 17-year-old with six months of real-looking money life. Poke at anything; it resets by itself after 24 hours and nobody else sees your changes.
+- **A front door** — a new landing page that shows what Vireo does before you commit to anything.
+- **Make your own account** — anyone can sign up now, no admin needed. Usernames, a password, done.
+- **A 60-second setup** — tell Vireo your name, currency, when money comes in and one thing you're saving for. Skip anything you like.
+- **Your currency, everywhere** — pick from every currency in the world; every amount in the app follows it.
+- **Delete my account** — one place in Settings to erase everything, for good.
 - **One "+" for everything** — add a transaction by hand, snap a receipt or import a statement from the same menu (receipts and statements land later this week).
 
 ### Changed
+- **Home, rebuilt** — a greeting, your balance front and centre, a "safe to spend" estimate, where this month's money went, your goals and your latest moves on one screen.
+- **Activity that finds things** — search by shop, note or category, filter with chips, see each day's total, and open any transaction for the full story.
+- **Adding money moves is faster** — amount first in big type, categories as a tap-able grid, and the shop name saved with it.
+- **Budgets that talk back** — each budget tells you if you're on track, getting close or over, and spots spending with no budget watching it.
+- **Goals with a plan** — see how much a month gets you there, put money towards a specific goal, reorder them and celebrate when one is fully funded.
+- **Reports that read at a glance** — money in vs out, where it went and your daily rhythm, compared with last month.
+- **Settings in one tidy place** — profile, theme, Impulse Guard cooldown, your own subcategories and your account.
 - **Vireo speaks English** — every screen, button, message and error is now in English, with amounts and dates formatted the international way.
 - **Categories made for real life** — a fresh set of categories built around how young people actually spend and earn: Food Delivery, Clothes & Sneakers, Tech & Gaming, Subscriptions, Allowance, Part-time Job, Side Hustle and more, each with its own icon. Your existing transactions were moved over automatically.
 - **Smarter budget suggestions** — one tap fills in sensible budgets from this month's income and leaves room to save.
 
 ### Fixed
+- **Shop names stick** — the merchant you type when adding a transaction is now saved.
+- **Goal deadlines stick** — the target date you set for a goal is now saved.
+- **Bought goals land in "Other"** — marking a goal as bought no longer files the purchase under a random category.
 - **Your budgets stay yours** — a budget can now only be changed by the person who made it.
 - **Goal order sticks** — reordering your goals now actually saves.
 - **Savings land where you meant** — money you put aside for a specific goal now counts toward that goal first.
 - **Safer default accounts** — seeded accounts no longer ship with guessable passwords.
 
 ### Removed
+- **The read-only guest account** — every account is now a full account that manages its own money.
