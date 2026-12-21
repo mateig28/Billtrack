@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from 'react';
 import api from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { formatDate } from '../lib/format';
+import { CategoryIcon } from '../lib/categories';
 import type { Category, Subcategory } from '../types';
 
 interface AdminUser {
@@ -11,7 +13,7 @@ interface AdminUser {
   createdAt: string;
 }
 
-// ─── Tab Useri ───
+// ─── Users tab ───
 function UsersTab() {
   const { showToast } = useToast();
   const [users, setUsers] = useState<AdminUser[]>([]);
@@ -35,7 +37,7 @@ function UsersTab() {
       const res = await api.get<AdminUser[]>('/admin/users');
       setUsers(res.data);
     } catch {
-      showToast('Eroare la încărcarea userilor', 'error');
+      showToast("Couldn't load users", 'error');
     } finally {
       setLoading(false);
     }
@@ -45,7 +47,7 @@ function UsersTab() {
 
   const handleAddUser = async () => {
     if (!newUsername.trim() || !newPassword.trim()) {
-      showToast('Username și parola sunt obligatorii', 'error');
+      showToast('Username and password are both required', 'error');
       return;
     }
     setAdding(true);
@@ -55,7 +57,7 @@ function UsersTab() {
         password: newPassword,
         role: newRole,
       });
-      showToast('User creat ✓');
+      showToast('User created ✓');
       setNewUsername('');
       setNewPassword('');
       setNewRole('guest');
@@ -63,22 +65,22 @@ function UsersTab() {
       fetchUsers();
     } catch (err: unknown) {
       const axiosError = err as { response?: { data?: { error?: string } } };
-      showToast(axiosError?.response?.data?.error ?? 'Eroare', 'error');
+      showToast(axiosError?.response?.data?.error ?? 'Something went wrong', 'error');
     } finally {
       setAdding(false);
     }
   };
 
   const handleChangePassword = async (id: string) => {
-    if (!editPassword.trim()) { showToast('Parola nu poate fi goală', 'error'); return; }
+    if (!editPassword.trim()) { showToast("Password can't be empty", 'error'); return; }
     setEditLoading(true);
     try {
       await api.put(`/admin/users/${id}`, { password: editPassword });
-      showToast('Parolă actualizată ✓');
+      showToast('Password updated ✓');
       setEditingId(null);
       setEditPassword('');
     } catch {
-      showToast('Eroare la actualizare', 'error');
+      showToast("Couldn't update the password", 'error');
     } finally {
       setEditLoading(false);
     }
@@ -87,12 +89,12 @@ function UsersTab() {
   const handleDelete = async (id: string) => {
     try {
       await api.delete(`/admin/users/${id}`);
-      showToast('User șters');
+      showToast('User deleted');
       setDeleteId(null);
       fetchUsers();
     } catch (err: unknown) {
       const axiosError = err as { response?: { data?: { error?: string } } };
-      showToast(axiosError?.response?.data?.error ?? 'Eroare la ștergere', 'error');
+      showToast(axiosError?.response?.data?.error ?? "Couldn't delete that", 'error');
     }
   };
 
@@ -104,7 +106,7 @@ function UsersTab() {
           onClick={() => setShowAddForm((v) => !v)}
           style={{ fontSize: 13, padding: '8px 14px' }}
         >
-          {showAddForm ? '✕ Anulează' : '+ User nou'}
+          {showAddForm ? '✕ Cancel' : '+ New user'}
         </button>
       </div>
 
@@ -116,12 +118,12 @@ function UsersTab() {
               placeholder="username" maxLength={50} autoFocus />
           </div>
           <div className="form-group">
-            <label>Parolă</label>
+            <label>Password</label>
             <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="parolă" />
+              placeholder="password" />
           </div>
           <div className="form-group">
-            <label>Rol</label>
+            <label>Role</label>
             <select value={newRole} onChange={(e) => setNewRole(e.target.value as 'guest' | 'admin')}>
               <option value="guest">Guest</option>
               <option value="admin">Admin</option>
@@ -129,7 +131,7 @@ function UsersTab() {
           </div>
           <button className="btn-primary" onClick={handleAddUser} disabled={adding}
             style={{ padding: '10px', marginTop: 4 }}>
-            {adding ? 'Se creează...' : 'Creează user'}
+            {adding ? 'Creating...' : 'Create user'}
           </button>
         </div>
       )}
@@ -145,7 +147,7 @@ function UsersTab() {
                 <div className="txn-info">
                   <div className="txn-category">{user.username}</div>
                   <div className="txn-sub-note">
-                    {user.role} · {new Date(user.createdAt).toLocaleDateString('ro-RO')}
+                    {user.role} · {formatDate(user.createdAt)}
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: 6 }}>
@@ -153,17 +155,18 @@ function UsersTab() {
                     className="btn-ghost"
                     style={{ fontSize: 11, padding: '5px 8px' }}
                     onClick={() => { setEditingId(editingId === user.id ? null : user.id); setEditPassword(''); }}
+                    aria-label="Change password"
                   >
                     🔑
                   </button>
                   {deleteId === user.id ? (
                     <>
-                      <button className="btn-danger" style={{ fontSize: 11 }} onClick={() => handleDelete(user.id)}>Da</button>
-                      <button className="btn-ghost" style={{ fontSize: 11 }} onClick={() => setDeleteId(null)}>Nu</button>
+                      <button className="btn-danger" style={{ fontSize: 11 }} onClick={() => handleDelete(user.id)}>Yes</button>
+                      <button className="btn-ghost" style={{ fontSize: 11 }} onClick={() => setDeleteId(null)}>No</button>
                     </>
                   ) : (
                     <button className="btn-ghost" style={{ fontSize: 11, padding: '5px 8px' }}
-                      onClick={() => setDeleteId(user.id)}>🗑️</button>
+                      onClick={() => setDeleteId(user.id)} aria-label="Delete user">🗑️</button>
                   )}
                 </div>
               </div>
@@ -172,7 +175,7 @@ function UsersTab() {
                 <div style={{ padding: '8px 12px', display: 'flex', gap: 8 }}>
                   <input
                     type="password"
-                    placeholder="Parolă nouă..."
+                    placeholder="New password..."
                     value={editPassword}
                     onChange={(e) => setEditPassword(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && handleChangePassword(user.id)}
@@ -181,7 +184,7 @@ function UsersTab() {
                   />
                   <button className="btn-primary" style={{ fontSize: 12, padding: '6px 12px' }}
                     onClick={() => handleChangePassword(user.id)} disabled={editLoading}>
-                    {editLoading ? '...' : 'Salvează'}
+                    {editLoading ? '...' : 'Save'}
                   </button>
                 </div>
               )}
@@ -193,7 +196,7 @@ function UsersTab() {
   );
 }
 
-// ─── Tab Setări (subcategorii admin) ───
+// ─── Settings tab (admin's own subcategories) ───
 function SettingsTab() {
   const { showToast } = useToast();
   const [categories, setCategories] = useState<Category[]>([]);
@@ -213,7 +216,7 @@ function SettingsTab() {
       const res = await api.get<Category[]>('/finance/categories');
       setCategories(res.data);
     } catch {
-      showToast('Eroare la încărcarea categoriilor', 'error');
+      showToast("Couldn't load categories", 'error');
     } finally {
       setLoading(false);
     }
@@ -222,17 +225,17 @@ function SettingsTab() {
   useEffect(() => { fetchCategories(); }, [fetchCategories]);
 
   const handleAddSub = async (categoryId: string) => {
-    if (!newSubName.trim()) { showToast('Introduceți un nume', 'error'); return; }
+    if (!newSubName.trim()) { showToast('Give it a name first', 'error'); return; }
     setAddingLoading(true);
     try {
       await api.post('/finance/subcategories', { name: newSubName.trim(), categoryId });
-      showToast('Subcategorie adăugată ✓');
+      showToast('Subcategory added ✓');
       setNewSubName('');
       setAddingTo(null);
       fetchCategories();
     } catch (err: unknown) {
       const axiosError = err as { response?: { data?: { error?: string } } };
-      showToast(axiosError?.response?.data?.error ?? 'Eroare', 'error');
+      showToast(axiosError?.response?.data?.error ?? 'Something went wrong', 'error');
     } finally {
       setAddingLoading(false);
     }
@@ -243,12 +246,12 @@ function SettingsTab() {
     setEditLoading(true);
     try {
       await api.put(`/finance/subcategories/${editingSub.id}`, { name: editSubName.trim() });
-      showToast('Subcategorie actualizată ✓');
+      showToast('Subcategory updated ✓');
       setEditingSub(null);
       fetchCategories();
     } catch (err: unknown) {
       const axiosError = err as { response?: { data?: { error?: string } } };
-      showToast(axiosError?.response?.data?.error ?? 'Eroare', 'error');
+      showToast(axiosError?.response?.data?.error ?? 'Something went wrong', 'error');
     } finally {
       setEditLoading(false);
     }
@@ -257,19 +260,19 @@ function SettingsTab() {
   const handleDeleteSub = async (id: string) => {
     try {
       await api.delete(`/finance/subcategories/${id}`);
-      showToast('Subcategorie ștearsă');
+      showToast('Subcategory deleted');
       setDeleteSubId(null);
       fetchCategories();
     } catch (err: unknown) {
       const axiosError = err as { response?: { data?: { error?: string } } };
-      showToast(axiosError?.response?.data?.error ?? 'Eroare la ștergere', 'error');
+      showToast(axiosError?.response?.data?.error ?? "Couldn't delete that", 'error');
     }
   };
 
   return (
     <div>
       <p style={{ fontSize: 12, color: 'var(--text-3)', marginBottom: 16, lineHeight: 1.5 }}>
-        Subcategoriile tale personale — nu afectează alți useri.
+        Your personal subcategories — other users won't see them.
       </p>
       {loading ? (
         <div className="loading-state"><div className="spinner" /></div>
@@ -281,8 +284,8 @@ function SettingsTab() {
               onClick={() => setExpandedCat(expandedCat === cat.id ? null : cat.id)}
             >
               <span>
-                {cat.icon && `${cat.icon} `}<strong>{cat.name}</strong>
-                <span className="settings-cat-type">{cat.type === 'income' ? ' · venit' : ' · cheltuială'}</span>
+                {cat.icon && <><CategoryIcon icon={cat.icon} size={16} />{' '}</>}<strong>{cat.name}</strong>
+                <span className="settings-cat-type">{cat.type === 'income' ? ' · income' : ' · expense'}</span>
               </span>
               <span style={{ fontSize: 11, color: 'var(--text-3)' }}>
                 {cat.subcategories.length} {expandedCat === cat.id ? '▲' : '▼'}
@@ -298,26 +301,27 @@ function SettingsTab() {
                         <input type="text" value={editSubName} onChange={(e) => setEditSubName(e.target.value)}
                           onKeyDown={(e) => e.key === 'Enter' && handleEditSub()} autoFocus maxLength={50} />
                         <button className="btn-primary" style={{ fontSize: 11, padding: '6px 10px' }}
-                          onClick={handleEditSub} disabled={editLoading}>✓</button>
+                          onClick={handleEditSub} disabled={editLoading} aria-label="Save">✓</button>
                         <button className="btn-ghost" style={{ fontSize: 11, padding: '6px 8px' }}
-                          onClick={() => setEditingSub(null)}>✕</button>
+                          onClick={() => setEditingSub(null)} aria-label="Cancel">✕</button>
                       </div>
                     ) : deleteSubId === sub.id ? (
                       <div className="confirm-row">
-                        <span style={{ fontSize: 12 }}>Ștergi "{sub.name}"?</span>
+                        <span style={{ fontSize: 12 }}>Delete "{sub.name}"?</span>
                         <button className="btn-danger" style={{ fontSize: 11 }}
-                          onClick={() => handleDeleteSub(sub.id)}>Da</button>
+                          onClick={() => handleDeleteSub(sub.id)}>Yes</button>
                         <button className="btn-ghost" style={{ fontSize: 11 }}
-                          onClick={() => setDeleteSubId(null)}>Nu</button>
+                          onClick={() => setDeleteSubId(null)}>No</button>
                       </div>
                     ) : (
                       <>
                         <span className="settings-sub-name">{sub.name}</span>
                         <div className="settings-sub-actions">
                           <button className="btn-ghost" style={{ fontSize: 11, padding: '4px 8px' }}
-                            onClick={() => { setEditingSub(sub); setEditSubName(sub.name); }}>✏️</button>
+                            onClick={() => { setEditingSub(sub); setEditSubName(sub.name); }}
+                            aria-label="Rename subcategory">✏️</button>
                           <button className="btn-ghost" style={{ fontSize: 11, padding: '4px 8px' }}
-                            onClick={() => setDeleteSubId(sub.id)}>🗑️</button>
+                            onClick={() => setDeleteSubId(sub.id)} aria-label="Delete subcategory">🗑️</button>
                         </div>
                       </>
                     )}
@@ -326,21 +330,21 @@ function SettingsTab() {
 
                 {addingTo === cat.id ? (
                   <div className="settings-sub-add-row">
-                    <input type="text" placeholder="Nume subcategorie..." value={newSubName}
+                    <input type="text" placeholder="Subcategory name..." value={newSubName}
                       onChange={(e) => setNewSubName(e.target.value)}
                       onKeyDown={(e) => e.key === 'Enter' && handleAddSub(cat.id)} autoFocus maxLength={50} />
                     <button className="btn-primary" style={{ fontSize: 11, padding: '6px 10px' }}
-                      onClick={() => handleAddSub(cat.id)} disabled={addingLoading}>
+                      onClick={() => handleAddSub(cat.id)} disabled={addingLoading} aria-label="Add">
                       {addingLoading ? '...' : '✓'}
                     </button>
                     <button className="btn-ghost" style={{ fontSize: 11, padding: '6px 8px' }}
-                      onClick={() => { setAddingTo(null); setNewSubName(''); }}>✕</button>
+                      onClick={() => { setAddingTo(null); setNewSubName(''); }} aria-label="Cancel">✕</button>
                   </div>
                 ) : (
                   <button className="btn-ghost"
                     style={{ fontSize: 12, padding: '6px 0', width: '100%', textAlign: 'left', color: 'var(--text-3)' }}
                     onClick={() => { setAddingTo(cat.id); setNewSubName(''); }}>
-                    + Adaugă subcategorie
+                    + Add subcategory
                   </button>
                 )}
               </div>
@@ -352,7 +356,7 @@ function SettingsTab() {
   );
 }
 
-// ─── Pagina Admin ───
+// ─── Admin page ───
 type AdminTab = 'users' | 'settings';
 
 export function AdminPage() {
@@ -364,7 +368,7 @@ export function AdminPage() {
       <div className="page-header">
         <h1 className="page-title">Admin</h1>
         <button className="btn-ghost" onClick={logout} style={{ fontSize: 13 }}>
-          Ieșire
+          Log out
         </button>
       </div>
 
@@ -373,13 +377,13 @@ export function AdminPage() {
           className={`type-filter-btn ${activeTab === 'users' ? 'active' : ''}`}
           onClick={() => setActiveTab('users')}
         >
-          👥 Useri
+          👥 Users
         </button>
         <button
           className={`type-filter-btn ${activeTab === 'settings' ? 'active' : ''}`}
           onClick={() => setActiveTab('settings')}
         >
-          ⚙️ Setările mele
+          ⚙️ My settings
         </button>
       </div>
 

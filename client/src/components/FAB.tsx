@@ -19,13 +19,13 @@ export function FAB() {
 
   return (
     <>
-      {/* Modal formular tranzacție */}
+      {/* Transaction form modal */}
       {formType && (
         <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && closeModal()}>
           <div className="modal">
             <div className="modal-header">
               <span className="modal-title">
-                {formType === 'income' ? '↑ Venit nou' : formType === 'expense' ? '↓ Cheltuială nouă' : '→ Economie nouă'}
+                {formType === 'income' ? '↑ New income' : formType === 'expense' ? '↓ New expense' : '→ New savings'}
               </span>
               <button className="modal-close" onClick={closeModal}>
                 <X size={14} />
@@ -46,13 +46,13 @@ export function FAB() {
             <div className="fab-backdrop" onClick={() => setOpen(false)} />
             <div className="fab-actions">
               <button className="fab-btn income" onClick={() => openForm('income')}>
-                ↑ Venit
+                ↑ Income
               </button>
               <button className="fab-btn expense" onClick={() => openForm('expense')}>
-                ↓ Cheltuială
+                ↓ Expense
               </button>
               <button className="fab-btn savings" onClick={() => openForm('savings')}>
-                → Economii
+                → Savings
               </button>
             </div>
           </>

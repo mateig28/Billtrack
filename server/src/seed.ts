@@ -8,77 +8,77 @@ dotenv.config();
 
 const prisma = new PrismaClient();
 
-// Categorii și subcategorii template (userId=null = global template)
+// Template categories and subcategories (userId=null = global template)
 const defaultCategories = [
-  // Cheltuieli
+  // Expenses
   {
-    name: 'Liber',
+    name: 'Free spending',
     type: 'expense',
     icon: '🎉',
     color: '#F59E0B',
     sortOrder: 1,
     subcategories: [
-      { name: 'Ieșiri', sortOrder: 1 },
-      { name: 'Mâncare/Cafea', sortOrder: 2 },
-      { name: 'Haine', sortOrder: 3 },
+      { name: 'Going out', sortOrder: 1 },
+      { name: 'Food/Coffee', sortOrder: 2 },
+      { name: 'Clothes', sortOrder: 3 },
       { name: 'Entertainment', sortOrder: 4 },
       { name: 'Transport', sortOrder: 5 },
-      { name: 'Altele', sortOrder: 99 },
+      { name: 'Other', sortOrder: 99 },
     ],
   },
   {
-    name: 'Investiție în mine',
+    name: 'Invest in myself',
     type: 'expense',
     icon: '🚀',
     color: '#6366F1',
     sortOrder: 2,
     subcategories: [
-      { name: 'Cursuri', sortOrder: 1 },
-      { name: 'Cărți', sortOrder: 2 },
+      { name: 'Courses', sortOrder: 1 },
+      { name: 'Books', sortOrder: 2 },
       { name: 'Tools/Software', sortOrder: 3 },
       { name: 'Networking', sortOrder: 4 },
-      { name: 'Altele', sortOrder: 99 },
+      { name: 'Other', sortOrder: 99 },
     ],
   },
   {
-    name: 'Necesar',
+    name: 'Essentials',
     type: 'expense',
     icon: '🏠',
     color: '#64748B',
     sortOrder: 3,
     subcategories: [
-      { name: 'Chirie', sortOrder: 1 },
-      { name: 'Utilități', sortOrder: 2 },
-      { name: 'Sănătate', sortOrder: 3 },
-      { name: 'Telefon/Internet', sortOrder: 4 },
-      { name: 'Altele', sortOrder: 99 },
+      { name: 'Rent', sortOrder: 1 },
+      { name: 'Utilities', sortOrder: 2 },
+      { name: 'Health', sortOrder: 3 },
+      { name: 'Phone/Internet', sortOrder: 4 },
+      { name: 'Other', sortOrder: 99 },
     ],
   },
-  // Venituri
+  // Income
   {
-    name: 'Recurent',
+    name: 'Recurring',
     type: 'income',
     icon: '💰',
     color: '#22C55E',
     sortOrder: 1,
     subcategories: [
       { name: 'Internship', sortOrder: 1 },
-      { name: 'Alocație', sortOrder: 2 },
-      { name: 'Salariu', sortOrder: 3 },
-      { name: 'Altele', sortOrder: 99 },
+      { name: 'Allowance', sortOrder: 2 },
+      { name: 'Salary', sortOrder: 3 },
+      { name: 'Other', sortOrder: 99 },
     ],
   },
   {
-    name: 'Ocazional',
+    name: 'Occasional',
     type: 'income',
     icon: '🎁',
     color: '#3B82F6',
     sortOrder: 2,
     subcategories: [
-      { name: 'Cadouri', sortOrder: 1 },
+      { name: 'Gifts', sortOrder: 1 },
       { name: 'Freelancing', sortOrder: 2 },
-      { name: 'Vânzări', sortOrder: 3 },
-      { name: 'Altele', sortOrder: 99 },
+      { name: 'Sales', sortOrder: 3 },
+      { name: 'Other', sortOrder: 99 },
     ],
   },
 ];
@@ -109,7 +109,7 @@ async function ensureUserSubcategories(userId: string) {
 async function seed() {
   console.log('🌱 Pornind seed...');
 
-  // Creăm/actualizăm categoriile și subcategoriile template
+  // Create/update the template categories and subcategories
   for (const categoryData of defaultCategories) {
     const { subcategories, ...catFields } = categoryData;
 
@@ -121,12 +121,12 @@ async function seed() {
       category = await prisma.category.create({
         data: { ...catFields, isDefault: true },
       });
-      console.log(`✅ Categorie creată: ${category.name} (${category.type})`);
+      console.log(`✅ Category created: ${category.name} (${category.type})`);
     } else {
-      console.log(`⏭️  Categorie există deja: ${category.name}`);
+      console.log(`⏭️  Category already exists: ${category.name}`);
     }
 
-    // Creăm subcategoriile template (userId=null) dacă nu există
+    // Create template subcategories (userId=null) if missing
     for (const subData of subcategories) {
       const existingSub = await prisma.subcategory.findFirst({
         where: { name: subData.name, categoryId: category.id, userId: null },
@@ -141,12 +141,12 @@ async function seed() {
             userId: null, // template global
           },
         });
-        console.log(`  ✅ Template subcategorie creată: ${subData.name}`);
+        console.log(`  ✅ Template subcategory created: ${subData.name}`);
       }
     }
   }
 
-  // Creăm userii și copiem subcategoriile pentru ei
+  // Create the users and copy subcategories for them
   for (const userData of defaultUsers) {
     let user = await prisma.user.findUnique({ where: { username: userData.username } });
 
@@ -157,7 +157,7 @@ async function seed() {
       });
       console.log(`✅ User creat: ${userData.username} (${userData.role})`);
     } else {
-      console.log(`⏭️  User există deja: ${userData.username}`);
+      console.log(`⏭️  User already exists: ${userData.username}`);
     }
 
     // Copiem subcategoriile template pentru fiecare user

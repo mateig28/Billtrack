@@ -834,7 +834,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 
 /* ─── DASHBOARD ─── */
 
-/* Selector lună */
+/* Month selector */
 .month-nav {
   display: flex;
   align-items: center;
@@ -929,7 +929,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .skeleton-card   { height: 80px; border-radius: var(--radius); }
 .skeleton-chart  { height: 200px; border-radius: var(--radius); margin-bottom: 14px; }
 
-/* Secțiuni dashboard */
+/* Dashboard sections */
 .dash-section {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -1064,7 +1064,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .budget-item-pct.warn { color: #F59E0B; }
 .budget-item-pct.over { color: var(--expense); }
 
-/* Recent transactions în dashboard */
+/* Recent transactions on the dashboard */
 .recent-list {
   display: flex;
   flex-direction: column;
@@ -1780,7 +1780,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
   color: var(--text);
 }
 
-/* ── Badge metodă plată pe tranzacții ── */
+/* ── Payment method badge on transactions ── */
 .txn-payment-badge {
   font-size: 11px;
   color: var(--text-3);
@@ -1995,7 +1995,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
   color: var(--expense);
 }
 
-/* ── Tranzacții planificate (pending) ── */
+/* ── Planned (pending) transactions ── */
 
 /* Tab-uri Trecute / Planificate */
 .txn-tabs {
@@ -2039,7 +2039,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
   flex-shrink: 0;
 }
 
-/* Tranzacție planificată în listă — ușor diferită vizual */
+/* Planned transaction in the list, visually a bit different */
 .txn-item.txn-pending {
   border-color: var(--savings-dim);
   background: color-mix(in srgb, var(--surface-2) 95%, var(--savings) 5%);
@@ -2068,7 +2068,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
   cursor: default;
 }
 
-/* Butoane mici ghost/danger pentru lista de pending */
+/* Small ghost/danger buttons for the pending list */
 .btn-ghost-sm {
   padding: 5px 10px;
   border: 1px solid var(--border);
@@ -2095,7 +2095,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 
 .btn-danger-sm:hover { background: var(--expense); color: #fff; }
 
-/* Rând pending în balance card */
+/* Pending row in the balance card */
 .balance-pending-row {
   display: flex;
   align-items: center;
@@ -2119,14 +2119,14 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .balance-pending-item.expense { color: var(--expense); }
 .balance-pending-item.income  { color: var(--income); }
 
-/* Buton submit pentru tranzacție planificată */
+/* Submit button for a planned transaction */
 .btn-submit.pending {
   background: var(--savings);
   color: #fff;
   box-shadow: 0 3px 14px var(--savings-glow);
 }
 
-/* Toggle pending în form */
+/* Pending toggle in the form */
 .pending-toggle {
   width: 100%;
   padding: 9px 14px;

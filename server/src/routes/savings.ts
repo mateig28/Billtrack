@@ -5,7 +5,7 @@ import { authenticate, AuthRequest } from '../middleware/auth';
 const router = Router();
 const prisma = new PrismaClient();
 
-// GET /api/finance/savings-deposits — listează depozitele de economii ale userului
+// GET /api/finance/savings-deposits — list the user's savings deposits
 router.get('/savings-deposits', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.user!.userId;
@@ -35,24 +35,24 @@ router.get('/savings-deposits', authenticate, async (req: AuthRequest, res: Resp
       },
     });
   } catch (err) {
-    console.error('Eroare la listarea depozitelor:', err);
-    res.status(500).json({ error: 'Eroare internă de server' });
+    console.error('Failed to list deposits:', err);
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
   }
 });
 
-// POST /api/finance/savings-deposits — adaugă un depozit nou
+// POST /api/finance/savings-deposits — add a new deposit
 router.post('/savings-deposits', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { amount, paymentMethod, note, date } = req.body;
     const userId = req.user!.userId;
 
     if (!amount || typeof amount !== 'number' || amount <= 0) {
-      res.status(400).json({ error: 'amount trebuie să fie un număr pozitiv' });
+      res.status(400).json({ error: 'Amount must be a positive number' });
       return;
     }
 
     if (!paymentMethod || !['cash', 'card'].includes(paymentMethod)) {
-      res.status(400).json({ error: 'paymentMethod trebuie să fie "cash" sau "card"' });
+      res.status(400).json({ error: 'Payment method must be "cash" or "card"' });
       return;
     }
 
@@ -68,12 +68,12 @@ router.post('/savings-deposits', authenticate, async (req: AuthRequest, res: Res
 
     res.status(201).json(deposit);
   } catch (err) {
-    console.error('Eroare la crearea depozitului:', err);
-    res.status(500).json({ error: 'Eroare internă de server' });
+    console.error('Failed to create deposit:', err);
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
   }
 });
 
-// DELETE /api/finance/savings-deposits/:id — șterge un depozit
+// DELETE /api/finance/savings-deposits/:id — delete a deposit
 router.delete('/savings-deposits/:id', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
@@ -81,20 +81,20 @@ router.delete('/savings-deposits/:id', authenticate, async (req: AuthRequest, re
 
     const existing = await prisma.savingsDeposit.findUnique({ where: { id } });
     if (!existing) {
-      res.status(404).json({ error: 'Depozitul nu a fost găsit' });
+      res.status(404).json({ error: 'Deposit not found' });
       return;
     }
 
     if (existing.userId !== userId) {
-      res.status(403).json({ error: 'Nu ai permisiunea să ștergi acest depozit' });
+      res.status(403).json({ error: "You don't have permission to delete this deposit" });
       return;
     }
 
     await prisma.savingsDeposit.delete({ where: { id } });
-    res.status(200).json({ message: 'Depozit șters cu succes' });
+    res.status(200).json({ message: 'Deposit deleted' });
   } catch (err) {
-    console.error('Eroare la ștergerea depozitului:', err);
-    res.status(500).json({ error: 'Eroare internă de server' });
+    console.error('Failed to delete deposit:', err);
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
   }
 });
 

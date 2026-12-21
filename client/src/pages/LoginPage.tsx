@@ -13,9 +13,9 @@ export function LoginPage() {
     e.preventDefault();
     setError('');
 
-    // Validare de bază
+    // Basic validation
     if (!username.trim() || !password.trim()) {
-      setError('Completează username și parola.');
+      setError('Fill in your username and password.');
       return;
     }
 
@@ -23,10 +23,10 @@ export function LoginPage() {
     try {
       await login(username.trim(), password);
     } catch (err: unknown) {
-      // Extragem mesajul de eroare din răspunsul API-ului
+      // Pull the error message out of the API response
       const axiosError = err as { response?: { data?: { error?: string } } };
       const msg = axiosError?.response?.data?.error;
-      setError(msg || 'Eroare la autentificare. Încearcă din nou.');
+      setError(msg || "Couldn't sign you in. Give it another go.");
     } finally {
       setIsLoading(false);
     }
@@ -38,7 +38,7 @@ export function LoginPage() {
         <div className="login-logo">
           <span className="login-logo-icon">💸</span>
           <h1>BillTracker</h1>
-          <p>Gestionează-ți finanțele simplu</p>
+          <p>Manage your finances, simply</p>
         </div>
 
         <form className="login-form" onSubmit={handleSubmit} noValidate>
@@ -47,7 +47,7 @@ export function LoginPage() {
             <input
               id="username"
               type="text"
-              placeholder="ex: mg"
+              placeholder="e.g. alex"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               autoComplete="username"
@@ -57,7 +57,7 @@ export function LoginPage() {
           </div>
 
           <div className="form-group">
-            <label htmlFor="password">Parolă</label>
+            <label htmlFor="password">Password</label>
             <input
               id="password"
               type="password"
@@ -75,7 +75,7 @@ export function LoginPage() {
             className="btn-primary"
             disabled={isLoading}
           >
-            {isLoading ? 'Se autentifică...' : 'Intră în cont'}
+            {isLoading ? 'Signing in...' : 'Sign in'}
           </button>
         </form>
       </div>

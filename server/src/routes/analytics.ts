@@ -5,30 +5,30 @@ import { authenticate, AuthRequest } from '../middleware/auth';
 const router = Router();
 const prisma = new PrismaClient();
 
-// GET /api/finance/balance — sold total pe toate timpurile (independent de lună)
-// Bani disponibili = Σ venituri - Σ depozite economii - Σ cheltuieli
-// Economii totale = Σ depozite - Σ goals completate (targetAmount)
+// GET /api/finance/balance — all-time balance (independent of month)
+// Available money = Σ income - Σ savings deposits - Σ expenses
+// Total savings = Σ deposits - Σ completed goals (targetAmount)
 router.get('/balance', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.user!.userId;
 
     const [incomeTotals, expenseTotals, depositsResult, completedGoals] = await Promise.all([
-      // Total venituri (toate timpurile, fără pending)
+      // Total income (all time, excluding pending)
       prisma.transaction.aggregate({
         where: { userId, type: 'income', isPending: false },
         _sum: { amount: true },
       }),
-      // Total cheltuieli (toate timpurile, fără pending)
+      // Total expenses (all time, excluding pending)
       prisma.transaction.aggregate({
         where: { userId, type: 'expense', isPending: false },
         _sum: { amount: true },
       }),
-      // Total depozite economii
+      // Total savings deposits
       prisma.savingsDeposit.aggregate({
         where: { userId },
         _sum: { amount: true },
       }),
-      // Goals completate
+      // Completed goals
       prisma.savingGoal.findMany({
         where: { userId, isCompleted: true },
         select: { targetAmount: true },
@@ -40,13 +40,13 @@ router.get('/balance', authenticate, async (req: AuthRequest, res: Response) => 
     const totalDeposits = depositsResult._sum.amount ?? 0;
     const completedGoalsAmount = completedGoals.reduce((sum, g) => sum + g.targetAmount, 0);
 
-    // Economii totale = depozite - goals cumpărate (banii ăia au ieșit din economii)
+    // Total savings = deposits - purchased goals (that money left savings)
     const totalSavings = Math.max(0, totalDeposits - completedGoalsAmount);
 
-    // Disponibil = venituri - depozite - cheltuieli
+    // Available = income - deposits - expenses
     const available = totalIncome - totalDeposits - totalExpenses;
 
-    // Breakdown cash/card
+    // Cash/card breakdown
     const [cashIncome, cardIncome, cashExpenses, cardExpenses, cashDeposits, cardDeposits, pendingExpensesResult, pendingIncomesResult] =
       await Promise.all([
         prisma.transaction.aggregate({
@@ -73,7 +73,7 @@ router.get('/balance', authenticate, async (req: AuthRequest, res: Response) => 
           where: { userId, paymentMethod: 'card' },
           _sum: { amount: true },
         }),
-        // Totaluri tranzacții planificate (pending)
+        // Totals for planned (pending) transactions
         prisma.transaction.aggregate({
           where: { userId, type: 'expense', isPending: true },
           _sum: { amount: true },
@@ -107,18 +107,18 @@ router.get('/balance', authenticate, async (req: AuthRequest, res: Response) => 
       pendingIncomes: pendingIncomesResult._sum.amount ?? 0,
     });
   } catch (err) {
-    console.error('Eroare la calcularea soldului:', err);
-    res.status(500).json({ error: 'Eroare internă de server' });
+    console.error('Failed to compute balance:', err);
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
   }
 });
 
-// GET /api/finance/summary?month=X&year=Y — sumar financiar al lunii
+// GET /api/finance/summary?month=X&year=Y — financial summary for the month
 router.get('/summary', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { month, year } = req.query;
 
     if (!month || !year) {
-      res.status(400).json({ error: 'month și year sunt obligatorii' });
+      res.status(400).json({ error: 'Month and year are required' });
       return;
     }
 
@@ -126,7 +126,7 @@ router.get('/summary', authenticate, async (req: AuthRequest, res: Response) => 
     const y = parseInt(year as string, 10);
 
     if (isNaN(m) || m < 1 || m > 12) {
-      res.status(400).json({ error: 'month trebuie să fie între 1 și 12' });
+      res.status(400).json({ error: 'Month must be between 1 and 12' });
       return;
     }
 
@@ -150,7 +150,7 @@ router.get('/summary', authenticate, async (req: AuthRequest, res: Response) => 
     const totalExpenses = totals.find((t) => t.type === 'expense')?._sum.amount ?? 0;
     const totalSavings = depositsResult._sum.amount ?? 0;
 
-    // Cheltuieli pe categorii (pentru grafic donut)
+    // Expenses by category (for the donut chart)
     const byCategory = await prisma.transaction.groupBy({
       by: ['categoryId'],
       where: { userId, type: 'expense', date: { gte: startDate, lt: endDate }, isPending: false },
@@ -165,7 +165,7 @@ router.get('/summary', authenticate, async (req: AuthRequest, res: Response) => 
       const category = categories.find((c) => c.id === item.categoryId);
       return {
         categoryId: item.categoryId,
-        categoryName: category?.name || 'Necunoscut',
+        categoryName: category?.name || 'Unknown',
         categoryIcon: category?.icon || null,
         categoryColor: category?.color || null,
         total: item._sum.amount ?? 0,
@@ -182,18 +182,18 @@ router.get('/summary', authenticate, async (req: AuthRequest, res: Response) => 
       byCategory: byCategoryResult,
     });
   } catch (err) {
-    console.error('Eroare la calcularea sumarului:', err);
-    res.status(500).json({ error: 'Eroare internă de server' });
+    console.error('Failed to compute summary:', err);
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
   }
 });
 
-// GET /api/finance/trends?months=6 — evoluție pe ultimele N luni
+// GET /api/finance/trends?months=6 — trend over the last N months
 router.get('/trends', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const months = parseInt((req.query.months as string) || '6', 10);
 
     if (isNaN(months) || months < 1 || months > 24) {
-      res.status(400).json({ error: 'months trebuie să fie între 1 și 24' });
+      res.status(400).json({ error: 'Months must be between 1 and 24' });
       return;
     }
 
@@ -236,17 +236,17 @@ router.get('/trends', authenticate, async (req: AuthRequest, res: Response) => {
 
     res.status(200).json(results);
   } catch (err) {
-    console.error('Eroare la calcularea trendurilor:', err);
-    res.status(500).json({ error: 'Eroare internă de server' });
+    console.error('Failed to compute trends:', err);
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
   }
 });
 
-// GET /api/finance/daily?month=X&year=Y — detaliu zilnic pentru o lună
+// GET /api/finance/daily?month=X&year=Y — daily breakdown for a month
 router.get('/daily', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const { month, year } = req.query;
     if (!month || !year) {
-      res.status(400).json({ error: 'month și year sunt obligatorii' });
+      res.status(400).json({ error: 'Month and year are required' });
       return;
     }
 
@@ -267,7 +267,7 @@ router.get('/daily', authenticate, async (req: AuthRequest, res: Response) => {
       }),
     ]);
 
-    // Grupăm pe zi
+    // Group by day
     const daysInMonth = new Date(y, m, 0).getDate();
     const daily = [];
 
@@ -293,8 +293,8 @@ router.get('/daily', authenticate, async (req: AuthRequest, res: Response) => {
 
     res.status(200).json(daily);
   } catch (err) {
-    console.error('Eroare la calcularea datelor zilnice:', err);
-    res.status(500).json({ error: 'Eroare internă de server' });
+    console.error('Failed to compute daily data:', err);
+    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
   }
 });
 

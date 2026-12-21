@@ -21,7 +21,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
 
-  // La montare, verificăm dacă există un token salvat și validăm sesiunea
+  // On mount, check for a saved token and validate the session
   useEffect(() => {
     const savedToken = localStorage.getItem('billtracker_token');
     if (!savedToken) {
@@ -35,7 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .get<User>('/auth/me')
       .then((res) => setUser(res.data))
       .catch(() => {
-        // Token invalid sau expirat — curățăm storage-ul
+        // Invalid or expired token — clear storage
         localStorage.removeItem('billtracker_token');
         setToken(null);
       })
@@ -78,9 +78,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 }
 
-// Hook convenabil pentru a accesa contextul de autentificare
+// Convenience hook for the auth context
 export function useAuth() {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth trebuie folosit în interiorul AuthProvider');
+  if (!ctx) throw new Error('useAuth must be used inside AuthProvider');
   return ctx;
 }

@@ -1,5 +1,5 @@
-// Entry point pentru Vercel serverless functions
-// Vercel preia app-ul Express și îl rulează ca funcție serverless
+// Entry point for Vercel serverless functions
+// Vercel takes the Express app and runs it as a serverless function
 import app from '../server/src/app';
 
 export default app;
