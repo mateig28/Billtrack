@@ -2,6 +2,7 @@
 // paths react to the sliders, What-if presets apply to a goal, the chat answers, a new account doesn't break.
 // Usage: BASE_URL=http://localhost:5173 [ASK=1] node scripts/smoke-future.mjs [label]
 // ASK=1 also sends all five suggested questions to the live model (slow, uses the free-tier quota).
+// The new-account check runs against localhost only.
 // Screenshots go to docs/screenshots/<label>/ (git-ignored). Exits 1 on failures or console errors.
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
@@ -71,8 +72,9 @@ for (const [theme, width] of [['dark', 375], ['light', 1280], ['light', 375], ['
   await context.close();
 }
 
-console.log('\n== new account');
-{
+// Local only: signing up creates a real account, and tests don't write accounts to production.
+if (/\/\/localhost[:/]/.test(`${base}/`)) {
+  console.log('\n== new account');
   const { context, page, shot } = await open('dark', 375);
   try {
     const name = `qa_${Date.now().toString(36)}`;
