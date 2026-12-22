@@ -42,8 +42,18 @@ router.get('/balance', authenticate, async (req: AuthRequest, res: Response) => 
     // Total savings = deposits - purchased goals (that money left savings)
     const totalSavings = Math.max(0, totalDeposits - completedGoalsAmount);
 
+    // Buying a finished goal records an expense, but that money comes out of savings, not out of the
+    // available balance again: give it back here, by the method it was paid with.
+    const goalPurchases = await prisma.transaction.groupBy({
+      by: ['paymentMethod'],
+      where: { userId, type: 'expense', isPending: false, note: { startsWith: 'Goal completed: ' } },
+      _sum: { amount: true },
+    });
+    const fromSavings = (method?: string) =>
+      goalPurchases.filter((g) => !method || g.paymentMethod === method).reduce((sum, g) => sum + (g._sum.amount ?? 0), 0);
+
     // Available = income - deposits - expenses
-    const available = totalIncome - totalDeposits - totalExpenses;
+    const available = totalIncome - totalDeposits - totalExpenses + fromSavings();
 
     // Cash/card breakdown
     const [cashIncome, cardIncome, cashExpenses, cardExpenses, cashDeposits, cardDeposits, pendingExpensesResult, pendingIncomesResult] =
@@ -86,12 +96,14 @@ router.get('/balance', authenticate, async (req: AuthRequest, res: Response) => 
     const cashBalance =
       (cashIncome._sum.amount ?? 0) -
       (cashDeposits._sum.amount ?? 0) -
-      (cashExpenses._sum.amount ?? 0);
+      (cashExpenses._sum.amount ?? 0) +
+      fromSavings('cash');
 
     const cardBalance =
       (cardIncome._sum.amount ?? 0) -
       (cardDeposits._sum.amount ?? 0) -
-      (cardExpenses._sum.amount ?? 0);
+      (cardExpenses._sum.amount ?? 0) +
+      fromSavings('card');
 
     res.status(200).json({
       totalIncome,
