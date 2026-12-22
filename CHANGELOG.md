@@ -6,6 +6,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [2.0.0] — Checkpoint week (21–27 Dec 2026)
 
 ### Added
+- **Impulse Guard** — park something you want, sleep on it, then decide. See what it costs in hours of work, and watch the money you didn't spend add up.
 - **Forecast** — see your balance for the next 90 days, with paydays, big bills and your lowest point marked. Home now shows what's safe to spend until money next comes in.
 - **Can I afford it?** — type a price and get a straight answer, how much it delays your goals and when it gets comfortable. Then plan it, or park it for later.
 - **Future You** — pick an age and see what today's habits add up to, next to an upgraded you who trims a little and invests the difference.

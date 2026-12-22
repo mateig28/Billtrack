@@ -12,6 +12,7 @@ import { MORE_NAV, PRIMARY_NAV, titleForPath, type NavItem } from './shell/nav';
 import { AddSheet, DATA_CHANGED_EVENT } from './shell/AddSheet';
 import { ProfileSheet } from './shell/ProfileSheet';
 import { DemoBanner } from './shell/DemoBanner';
+import { useWishlistBadge } from './wishlist/useWishlistBadge';
 
 function PageFallback() {
   return (
@@ -23,7 +24,18 @@ function PageFallback() {
   );
 }
 
-function SidebarLink({ item }: { item: NavItem }) {
+/** Count of things waiting for a decision, read out after the link's name. */
+function NavBadge({ count, className }: { count: number; className?: string }) {
+  if (!count) return null;
+  return (
+    <span className={cn('grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-xs font-semibold tabular text-on-brand', className)}>
+      <span aria-hidden="true">{count > 9 ? '9+' : count}</span>
+      <span className="sr-only">, {count} ready to decide</span>
+    </span>
+  );
+}
+
+function SidebarLink({ item, badge = 0 }: { item: NavItem; badge?: number }) {
   const Icon = item.icon;
   return (
     <NavLink
@@ -38,11 +50,12 @@ function SidebarLink({ item }: { item: NavItem }) {
     >
       <Icon className="size-5" strokeWidth={1.75} aria-hidden="true" />
       {item.label}
+      <NavBadge count={badge} className="ml-auto" />
     </NavLink>
   );
 }
 
-function TabLink({ item }: { item: NavItem }) {
+function TabLink({ item, badge = 0 }: { item: NavItem; badge?: number }) {
   const Icon = item.icon;
   return (
     <NavLink
@@ -50,13 +63,14 @@ function TabLink({ item }: { item: NavItem }) {
       end={item.to === '/'}
       className={({ isActive }) =>
         cn(
-          'flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium outline-none transition-colors duration-(--dur-fast) focus-visible:text-text',
+          'relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium outline-none transition-colors duration-(--dur-fast) focus-visible:text-text',
           isActive ? 'text-brand-soft' : 'text-text-3 hover:text-text-2',
         )
       }
     >
       <Icon className="size-5.5" strokeWidth={1.75} aria-hidden="true" />
       <span className="truncate">{item.label}</span>
+      <NavBadge count={badge} className="absolute top-1.5 left-1/2 ml-1.5" />
     </NavLink>
   );
 }
@@ -80,6 +94,8 @@ export function Layout() {
     window.scrollTo(0, 0);
   }, [pathname]);
 
+  const readyWishes = useWishlistBadge();
+  const badgeFor = (item: NavItem) => (item.to === '/wishlist' ? readyWishes : 0);
   const moreItems = MORE_NAV.filter((n) => !n.adminOnly || isAdmin);
   const [tabsLeft, tabsRight] = [PRIMARY_NAV.slice(0, 2), PRIMARY_NAV.slice(2)];
 
@@ -99,7 +115,7 @@ export function Layout() {
         </div>
         <nav aria-label="Main" className="mt-5 flex flex-1 flex-col gap-1 overflow-y-auto px-3">
           {PRIMARY_NAV.map((item) => (
-            <SidebarLink key={item.to} item={item} />
+            <SidebarLink key={item.to} item={item} badge={badgeFor(item)} />
           ))}
           <div className="label-caps mt-5 mb-1.5 px-3">More</div>
           {moreItems.map((item) => (
@@ -169,7 +185,7 @@ export function Layout() {
             </button>
           </div>
           {tabsRight.map((item) => (
-            <TabLink key={item.to} item={item} />
+            <TabLink key={item.to} item={item} badge={badgeFor(item)} />
           ))}
         </div>
       </nav>

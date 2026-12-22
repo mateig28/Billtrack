@@ -1,6 +1,5 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { Heart } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { ProtectedRoute, PublicOnlyRoute } from './components/ProtectedRoute';
@@ -15,7 +14,6 @@ const BudgetsPage = lazy(() => import('./pages/BudgetsPage').then((m) => ({ defa
 const ReportsPage = lazy(() => import('./pages/ReportsPage').then((m) => ({ default: m.ReportsPage })));
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })));
-const ComingSoonPage = lazy(() => import('./pages/ComingSoonPage'));
 const DevUiPage = lazy(() => import('./pages/DevUiPage'));
 const WelcomePage = lazy(() => import('./pages/WelcomePage'));
 const SignupPage = lazy(() => import('./pages/SignupPage'));
@@ -23,6 +21,7 @@ const OnboardingPage = lazy(() => import('./pages/OnboardingPage'));
 const ImportPage = lazy(() => import('./pages/ImportPage'));
 const SnapPage = lazy(() => import('./pages/SnapPage'));
 const FuturePage = lazy(() => import('./pages/FuturePage'));
+const WishlistPage = lazy(() => import('./pages/WishlistPage'));
 
 function AdminRoute({ children }: { children: ReactNode }) {
   const { isAdmin } = useAuth();
@@ -65,17 +64,7 @@ export default function App() {
                 <Route path="/" element={<DashboardPage />} />
                 <Route path="/activity" element={<TransactionsPage />} />
                 <Route path="/future" element={<FuturePage />} />
-                <Route
-                  path="/wishlist"
-                  element={
-                    <ComingSoonPage
-                      eyebrow="Impulse Guard"
-                      title="Wishlist"
-                      icon={Heart}
-                      pitch="Park the things you want for 48 hours. If you still want them after, go for it. If not, that's money that stays with you."
-                    />
-                  }
-                />
+                <Route path="/wishlist" element={<WishlistPage />} />
                 <Route path="/import" element={<ImportPage />} />
                 <Route path="/snap" element={<SnapPage />} />
                 <Route path="/budgets" element={<BudgetsPage />} />
