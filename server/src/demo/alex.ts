@@ -83,8 +83,11 @@ export function buildAlexTransactions(now = new Date()): Tx[] {
     if (day === 18) add({ type: 'expense', cat: 'Subscriptions', amount: 2.99, merchant: 'CloudNest', note: 'CloudNest 200 GB', date: d });
     if (day === 22) add({ type: 'expense', cat: 'Subscriptions', amount: 8.99, merchant: 'FlixBox', note: 'FlixBox monthly', date: d });
 
-    // Barista pay lands every Saturday (about 13 hours a week at €8)
-    if (dow === 6) add({ type: 'income', cat: 'Part-time Job', amount: 8 * pick([12, 13, 13, 14, 14]), merchant: 'Bean There Café', note: 'Barista shifts', date: d, paymentMethod: rnd() < 0.15 ? 'cash' : 'card' });
+    // Barista pay lands every Saturday (about 12 hours a week at €8), plus the tip jar in cash
+    if (dow === 6) {
+      add({ type: 'income', cat: 'Part-time Job', amount: 8 * pick([11, 11, 12, 12, 13]), merchant: 'Bean There Café', note: 'Barista shifts', date: d });
+      add({ type: 'income', cat: 'Part-time Job', amount: between(7, 13), merchant: 'Bean There Café', note: 'Tips', date: d, paymentMethod: 'cash' });
+    }
 
     // Small everyday stuff
     if (rnd() < 0.3) add({ type: 'expense', cat: 'Groceries', amount: between(1.2, 3.8), merchant: pick(['Corner Shop', 'FreshMart']), note: pick(['Energy drink', 'Snacks', 'Water & gum', 'Chocolate bar']), date: d, paymentMethod: rnd() < 0.5 ? 'cash' : 'card' });

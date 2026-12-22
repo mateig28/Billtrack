@@ -27,6 +27,8 @@ function monthLine(data: HomeData): string {
   if (inc === 0 && out === 0) return 'A fresh month. Clean slate, zero regrets.';
   if (inc === 0) return "Money's going out, nothing's come in yet this month.";
   const ratio = out / inc;
+  // Rent and bills tend to land before the month's pay does.
+  if (ratio >= 0.9 && new Date().getDate() <= 10) return 'Bills land first. The month is still young.';
   if (ratio < 0.6) return 'Spending is well under what came in. Quietly impressive.';
   if (ratio < 0.9) return "You're spending less than you earn. Keep it boring.";
   if (ratio <= 1) return 'Close to the line this month. Easy does it.';
