@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  AlertTriangle, CalendarClock, Camera, ChevronLeft, ChevronRight, CreditCard, FileUp, Plus, Repeat, Search,
+  AlertTriangle, CalendarClock, Camera, ChevronLeft, ChevronRight, CreditCard, FileUp, History, Plus, Search,
   SearchX, SlidersHorizontal, X,
 } from 'lucide-react';
 import api, { apiErrorMessage } from '@/lib/api';
@@ -21,6 +21,8 @@ import { TransactionDetailContent } from '@/components/TransactionDetail';
 import { TransactionForm } from '@/components/TransactionForm';
 import { TransactionRow } from '@/components/activity/TransactionRow';
 import { CategoryFilterSheet, type FilterCategory } from '@/components/activity/CategoryFilterSheet';
+import { RecurringTab } from '@/components/recurring/RecurringTab';
+import { SubscriptionsTab } from '@/components/recurring/SubscriptionsTab';
 import {
   SOURCE_LABELS, dayKey, paymentLabel, signedAmount, toDateInput, transactionTitle, type ActivityTransaction,
 } from '@/components/activity/shared';
@@ -88,10 +90,6 @@ function ListSkeleton() {
       ))}
     </div>
   );
-}
-
-function ComingSoon({ icon, title, text }: { icon: typeof Repeat; title: string; text: string }) {
-  return <EmptyState icon={icon} title={title} description={<>{text} <span className="text-text-3">Arrives with Smart Input this week.</span></>} />;
 }
 
 export function TransactionsPage() {
@@ -240,6 +238,11 @@ export function TransactionsPage() {
   const [deleting, setDeleting] = useState(false);
   const closeSheet = () => setSheet({ mode: 'closed' });
 
+  // Following a link to another tab (e.g. "Change it in Recurring") closes any open sheet.
+  useEffect(() => {
+    setSheet({ mode: 'closed' });
+  }, [tab]);
+
   const complete = async (t: ActivityTransaction) => {
     setCompletingId(t.id);
     try {
@@ -298,9 +301,14 @@ export function TransactionsPage() {
         title="Activity"
         description="Every money move, sorted and searchable."
         actions={
-          <Button className="hidden lg:inline-flex" onClick={() => setSheet({ mode: 'add' })}>
-            <Plus aria-hidden="true" /> Add
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" onClick={() => navigate('/import#history')} aria-label="Imports: see and undo past imports">
+              <History aria-hidden="true" /> Imports
+            </Button>
+            <Button className="hidden lg:inline-flex" onClick={() => setSheet({ mode: 'add' })}>
+              <Plus aria-hidden="true" /> Add
+            </Button>
+          </div>
         }
       />
 
@@ -503,10 +511,10 @@ export function TransactionsPage() {
         </TabsContent>
 
         <TabsContent value="recurring">
-          <ComingSoon icon={Repeat} title="Recurring money" text="Allowance, rent, the gym — set them once and Vireo adds them for you." />
+          <RecurringTab />
         </TabsContent>
         <TabsContent value="subscriptions">
-          <ComingSoon icon={CreditCard} title="Subscriptions" text="We’ll spot the subscriptions hiding in your history and total them up." />
+          <SubscriptionsTab />
         </TabsContent>
       </Tabs>
 
@@ -552,6 +560,7 @@ export function TransactionsPage() {
             onDelete={() => setSheet({ mode: 'delete', txn: sheet.txn })}
             onComplete={sheet.txn.isPending ? () => complete(sheet.txn) : undefined}
             completing={completingId === sheet.txn.id}
+            onRecurringCreated={() => load(true)}
           />
         )}
         {sheet.mode === 'delete' && (

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { CategoryIcon, categoryTint } from '@/lib/categories';
 import { formatDate } from '@/lib/format';
 import { RowMenu } from './RowMenu';
+import { SourceBadge } from './SourceBadge';
 import { paymentLabel, transactionTitle, type ActivityTransaction, iconColor } from './shared';
 
 interface TransactionRowProps {
@@ -40,15 +41,16 @@ export function TransactionRow({ transaction: t, onOpen, onEdit, onDelete, onCom
         <CategoryBubble icon={t.category.icon} color={t.category.color} />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-sm font-medium text-text">{title}</span>
-          <span className="truncate text-caption text-text-3">
+          <span className="flex min-w-0 items-center gap-1.5 text-caption text-text-3">
             {t.isPending ? (
-              <span className="inline-flex items-center gap-1 text-caution">
-                <CalendarClock className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+              <span className="inline-flex min-w-0 items-center gap-1 truncate text-caution">
+                <CalendarClock className="size-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                 Planned · {formatDate(t.date, { day: 'numeric', month: 'short' })}
               </span>
             ) : (
-              subtitle
+              <span className="truncate">{subtitle}</span>
             )}
+            <SourceBadge transaction={t} />
           </span>
         </span>
         <Money amount={t.amount} kind={t.type === 'income' ? 'income' : 'expense'} className="text-sm font-semibold" />

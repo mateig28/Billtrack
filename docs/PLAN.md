@@ -613,17 +613,18 @@ For each item check phone (375–430px) **and** laptop, **dark and light**:
 
 ## 9. Status Log (Claude Code updates this — newest at the top)
 
-**Current run:** Run 2 done (🟡 M4 visual review pending) · **Next:** Run 3 · T3.1
+**Current run:** Run 3 done (🟡 M5 optional real-world test) · **Next:** Run 4 · T4.1
 
 ### Checklist
 - Run 1: [x] T1.0 · [x] T1.1 · [x] T1.2 · [x] T1.3 · [x] T1.4 · [x] T1.5 · [x] M2 key received
 - Run 2: [x] T2.1 · [x] T2.2 · [x] T2.3 · [x] T2.4 · [x] T2.5
-- Run 3: [ ] T3.1 · [ ] T3.2 · [ ] T3.3 · [ ] T3.4
+- Run 3: [x] T3.1 · [x] T3.2 · [x] T3.3 · [x] T3.4
 - Run 4: [ ] T4.1 · [ ] T4.2 · [ ] T4.3 · [ ] T4.4
 - Run 5: [ ] T5.1 · [ ] T5.2 · [ ] T5.3 · [ ] T5.4 · [ ] T5.5 · [ ] 🧊 Freeze
 - Run 6: [ ] T6.1 · [ ] T6.2 · [ ] T6.3 · [ ] T6.4 · [ ] T6.5 · [ ] T6.6 · [ ] M7 · [ ] M8
 
 ### Log
+- 2026-12-22 · Run 3 done · AI core on the Vercel AI SDK (gemini-3.8-flash primary, fallbacks 3.6-flash, 3.5-flash-lite, older; cache, limiter, friendly AI errors), recurring engine + daily cron, statement import (preset + AI mapping, categorization, merchant rules, undo), Snap & Track (receipt, split by items, bank screenshot). Verified with scripts/smoke-smart.mjs (4 theme/width combos: exactly-once backfill, re-import imports 0, undo, sample receipt) plus one-off checks of AI mapping on unknown headers, a bank screenshot and cron auth. Note: the Gemini free tier often returns 503 or times out on the newest Flash; the Lite fallback answers in 1–4 s. The Run 6 demo cache should cover judge paths.
 - 2026-12-21 20:30 · Run 2 done · commits 9bee72f…9568f20 · Accounts API (signup/profile/delete, zod, 10/min rate limit), guest→user migration on prod+dev, onboarding API, demo sessions (`POST /api/demo/start`, isolated 24h users from server/src/demo/alex.ts, ~270 tx over 6 months, dates relative to today; prod: ~0.5 s API, welcome→Home 1.5 s; isolation verified). UI rebuilt by 6 parallel sub-agents (landing/auth, onboarding, Home, Activity+sheets, Budgets+Goals, Reports+Settings+Admin), integrated and verified: smoke 11 pages × 2 themes × 375/768/1280 locally and 375/1280 on prod, no console errors. Legacy index.css and variable bridge removed; no old purple left. Fixes found during integration: budget ownership check, goal reorder route order, earmarked deposits, merchant + goal deadline not saved, tailwind-merge dropping `text-caption`, missing rounded-pill. Decisions: sample statement is generated server-side (`GET /api/demo/sample-statement.csv`, 40 rows incl. 3 duplicates + 2 top-ups) so its duplicates always match the demo — not a static file; sample receipt is client/public/demo/sample-receipt.jpg (scripts/make-sample-receipt.mjs); landing mockup screenshots via scripts/capture-landing.mjs. English copy of the original app deployed from branch `baseline-demo-en` (commit f16905d, own Preview env vars) at the owner's request; `baseline-demo` untouched. Cut: swipe actions on Activity rows (kebab menu instead); Activity loads a month in one request (no pagination); ~270 demo transactions instead of ~350.
 - 2026-12-21 · M2 done · GEMINI_API_KEY in local .env and on Vercel (Production + Preview as sensitive, Development). Key verified by listing models (75 available; newest Flash: gemini-3.8-flash). Model choice and GEMINI_MODEL happen in T3.1. Baseline demo data (category names, notes, goals, deposits) translated to English at the owner's request; original app code and the baseline-demo branch untouched.
 - 2026-12-21 18:25 · T1.5 done · commits 927fe51 (+ login logo) · App shell: desktop sidebar, mobile top bar + bottom tabs + center Add FAB, Add sheet (manual / snap / import), profile sheet for More pages, lazy routes, placeholders for /future /wishlist /import /snap. Old /transactions and /savings redirect to /activity and /goals. Old pages render inside the shell until Run 2 restyles them. Verified: scripts/smoke.mjs (11 routes × 2 themes × 375/1280, no console errors) + scripts/smoke-shell.mjs (add a transaction, profile sheet, theme persists).

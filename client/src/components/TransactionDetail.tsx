@@ -1,6 +1,11 @@
-import type { ReactNode } from 'react';
-import { CalendarClock, CheckCircle2, Pencil, Trash2 } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { CalendarClock, CheckCircle2, ChevronRight, Pencil, Repeat, Trash2 } from 'lucide-react';
 import type { Transaction } from '@/types';
+import api, { apiErrorMessage } from '@/lib/api';
+import { useToast } from '@/context/ToastContext';
+import { Segmented } from '@/components/ui/segmented';
+import { SourceBadge } from '@/components/activity/SourceBadge';
 import { Sheet } from '@/components/ui/sheet';
 import { Money } from '@/components/ui/money';
 import { Button } from '@/components/ui/button';
@@ -15,6 +20,64 @@ interface DetailContentProps {
   onDelete?: () => void;
   onComplete?: () => void;
   completing?: boolean;
+  /** Called after "Make it recurring" created a rule (e.g. to refresh the list). Hides the action when omitted. */
+  onRecurringCreated?: (ruleId: string) => void;
+}
+
+type Freq = 'weekly' | 'monthly' | 'yearly';
+const FREQ_WORD: Record<Freq, string> = { weekly: 'week', monthly: 'month', yearly: 'year' };
+
+/** "Make it recurring": pick how often, confirm, done. */
+function MakeRecurring({ transactionId, onCreated }: { transactionId: string; onCreated: (ruleId: string) => void }) {
+  const { showToast } = useToast();
+  const [open, setOpen] = useState(false);
+  const [frequency, setFrequency] = useState<Freq>('monthly');
+  const [saving, setSaving] = useState(false);
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      const res = await api.post<{ rule: { id: string } }>(`/recurring/from-transaction/${transactionId}`, { frequency });
+      showToast(`Done — repeats every ${FREQ_WORD[frequency]}.`);
+      onCreated(res.data.rule.id);
+    } catch (err) {
+      showToast(apiErrorMessage(err, 'Couldn’t make it repeat. Try again.'), 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (!open) {
+    return (
+      <Button variant="secondary" block onClick={() => setOpen(true)}>
+        <Repeat aria-hidden="true" /> Make it recurring
+      </Button>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface-2 p-3">
+      <p className="text-sm text-text-2">How often does this one happen? Vireo adds the next ones for you.</p>
+      <Segmented
+        label="How often"
+        block
+        value={frequency}
+        onChange={setFrequency}
+        options={[
+          { value: 'weekly', label: 'Weekly' },
+          { value: 'monthly', label: 'Monthly' },
+          { value: 'yearly', label: 'Yearly' },
+        ]}
+      />
+      <div className="flex gap-2">
+        <Button variant="ghost" className="flex-1 shrink" onClick={() => setOpen(false)} disabled={saving}>
+          Not now
+        </Button>
+        <Button className="flex-1 shrink" onClick={save} loading={saving}>
+          Make it repeat
+        </Button>
+      </div>
+    </div>
+  );
 }
 
 interface Props extends DetailContentProps {
@@ -35,8 +98,11 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** The body of the transaction detail sheet: hero amount, every field, and Edit / Delete. */
-export function TransactionDetailContent({ transaction, onEdit, onDelete, onComplete, completing }: DetailContentProps) {
-  const t = transaction as ActivityTransaction;
+export function TransactionDetailContent({ transaction, onEdit, onDelete, onComplete, completing, onRecurringCreated }: DetailContentProps) {
+  const [createdRuleId, setCreatedRuleId] = useState<string | null>(null);
+  const t = { ...(transaction as ActivityTransaction), ...(createdRuleId && { recurringRuleId: createdRuleId }) };
+  const repeats = !!t.recurringRuleId;
+  const canRepeat = !!onRecurringCreated && !repeats && !t.isPending && t.type !== 'savings';
   const title = transactionTitle(t);
   const pay = paymentLabel(t.paymentMethod);
   const typeLabel = t.type === 'income' ? 'Money in' : t.type === 'savings' ? 'To savings' : 'Money out';
@@ -61,6 +127,13 @@ export function TransactionDetailContent({ transaction, onEdit, onDelete, onComp
               <CalendarClock aria-hidden="true" /> Planned
             </Badge>
           )}
+          {repeats ? (
+            <Badge tone="brand">
+              <Repeat aria-hidden="true" /> Repeats
+            </Badge>
+          ) : (
+            <SourceBadge transaction={t} className="py-0.5" />
+          )}
         </div>
       </div>
 
@@ -74,6 +147,26 @@ export function TransactionDetailContent({ transaction, onEdit, onDelete, onComp
         <Row label="Added via">{sourceLabel(t.source)}</Row>
         <Row label="Currency">{t.currency}</Row>
       </dl>
+
+      {repeats && (
+        <Link
+          to="/activity?tab=recurring"
+          className="flex min-h-12 items-center gap-3 rounded-lg border border-border px-3.5 py-2.5 text-sm text-text-2 outline-none transition-colors hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Repeat className="size-4 shrink-0 text-brand-soft" strokeWidth={1.75} aria-hidden="true" />
+          <span className="flex-1">This one repeats. Change or pause it in Recurring.</span>
+          <ChevronRight className="size-4 shrink-0 text-text-3" aria-hidden="true" />
+        </Link>
+      )}
+      {canRepeat && (
+        <MakeRecurring
+          transactionId={t.id}
+          onCreated={(id) => {
+            setCreatedRuleId(id);
+            onRecurringCreated?.(id);
+          }}
+        />
+      )}
 
       {(onEdit || onDelete || onComplete) && (
         <div className="flex flex-col gap-2">

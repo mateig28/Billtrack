@@ -35,6 +35,14 @@ function parseAmount(raw: string): number {
   return Number(cleaned);
 }
 
+/** "2026-12-05" → "5th". */
+function dayOrdinal(date: string): string {
+  const n = Number(date.slice(8, 10)) || 1;
+  const rem = n % 100;
+  if (rem >= 11 && rem <= 13) return `${n}th`;
+  return `${n}${({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th'}`;
+}
+
 /** Amount first, then type, category, details. Used by the Add sheet and by Edit. */
 export function TransactionForm({
   onSuccess,
@@ -58,6 +66,7 @@ export function TransactionForm({
   const [date, setDate] = useState(edit ? toDateInput(new Date(edit.date)) : toDateInput());
   const [paymentMethod, setPaymentMethod] = useState<'card' | 'cash'>(edit?.paymentMethod ?? 'card');
   const [isPending, setIsPending] = useState(edit?.isPending ?? false);
+  const [repeatMonthly, setRepeatMonthly] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<{ amount?: string; category?: string; form?: string }>({});
 
@@ -133,7 +142,21 @@ export function TransactionForm({
       const res = isEditing
         ? await api.put<Transaction>(`/finance/transactions/${edit!.id}`, payload)
         : await api.post<Transaction>('/finance/transactions', payload);
-      showToast(isEditing ? 'Saved. All up to date.' : isPending ? 'Planned. We’ll keep it on the radar.' : 'Added. Nice and tidy.');
+      let repeatFailed = false;
+      if (!isEditing && repeatMonthly && type !== 'savings') {
+        try {
+          await api.post(`/recurring/from-transaction/${res.data.id}`, { frequency: 'monthly' });
+        } catch {
+          repeatFailed = true;
+        }
+      }
+      if (repeatFailed) {
+        showToast('Saved, but the repeat didn’t stick. Try “Make it recurring” from the transaction.', 'error');
+      } else if (!isEditing && repeatMonthly && type !== 'savings') {
+        showToast('Saved — repeats every month.');
+      } else {
+        showToast(isEditing ? 'Saved. All up to date.' : isPending ? 'Planned. We’ll keep it on the radar.' : 'Added. Nice and tidy.');
+      }
       onSuccess(res.data);
     } catch (err) {
       setErrors({ form: apiErrorMessage(err, 'Couldn’t save that one. Try again.') });
@@ -327,14 +350,13 @@ export function TransactionForm({
           checked={isPending}
           onChange={setIsPending}
         />
-        {!isEditing && (
+        {!isEditing && type !== 'savings' && (
           <SwitchRow
             icon={<Repeat strokeWidth={1.75} />}
             label="Repeat monthly"
-            hint="Repeating payments are coming soon."
-            checked={false}
-            onChange={() => {}}
-            disabled
+            hint={repeatMonthly ? `Vireo adds it again on the ${dayOrdinal(date)} of every month.` : 'Rent, allowance, the gym. Set it once.'}
+            checked={repeatMonthly}
+            onChange={setRepeatMonthly}
           />
         )}
       </div>

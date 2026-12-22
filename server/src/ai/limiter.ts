@@ -25,3 +25,8 @@ export async function acquire(maxWaitMs = 4_000): Promise<void> {
   refill();
   tokens = Math.max(0, tokens - 1);
 }
+
+/** Give a slot back: an overloaded model (503) did no work, so it shouldn't starve the fallbacks. */
+export function release(): void {
+  tokens = Math.min(CAPACITY, tokens + 1);
+}

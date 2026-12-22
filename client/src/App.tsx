@@ -1,6 +1,6 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { Camera, FileUp, Heart, Sparkles } from 'lucide-react';
+import { Heart, Sparkles } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { ProtectedRoute, PublicOnlyRoute } from './components/ProtectedRoute';
@@ -20,6 +20,8 @@ const DevUiPage = lazy(() => import('./pages/DevUiPage'));
 const WelcomePage = lazy(() => import('./pages/WelcomePage'));
 const SignupPage = lazy(() => import('./pages/SignupPage'));
 const OnboardingPage = lazy(() => import('./pages/OnboardingPage'));
+const ImportPage = lazy(() => import('./pages/ImportPage'));
+const SnapPage = lazy(() => import('./pages/SnapPage'));
 
 function AdminRoute({ children }: { children: ReactNode }) {
   const { isAdmin } = useAuth();
@@ -83,28 +85,8 @@ export default function App() {
                     />
                   }
                 />
-                <Route
-                  path="/import"
-                  element={
-                    <ComingSoonPage
-                      eyebrow="Smart input"
-                      title="Import a statement"
-                      icon={FileUp}
-                      pitch="Drop in a CSV from your bank app. We sort every line into the right category, skip duplicates and leave out transfers."
-                    />
-                  }
-                />
-                <Route
-                  path="/snap"
-                  element={
-                    <ComingSoonPage
-                      eyebrow="Smart input"
-                      title="Snap & Track"
-                      icon={Camera}
-                      pitch="Take a photo of a receipt or a banking screenshot and we turn it into transactions in seconds."
-                    />
-                  }
-                />
+                <Route path="/import" element={<ImportPage />} />
+                <Route path="/snap" element={<SnapPage />} />
                 <Route path="/budgets" element={<BudgetsPage />} />
                 <Route path="/goals" element={<SavingsPage />} />
                 <Route path="/reports" element={<ReportsPage />} />

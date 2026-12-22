@@ -1,7 +1,7 @@
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
 
-// Newest Flash first; older Flash models are fallbacks when Google reports overload (503) or quota (429).
-const DEFAULT_CHAIN = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest'];
+// Newest Flash first; a fast Lite model comes early so short time budgets still reach it. Fallbacks apply when Google reports overload (503) or quota (429).
+const DEFAULT_CHAIN = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-flash-latest', 'gemini-flash-lite-latest'];
 
 export function modelChain(): string[] {
   const primary = process.env.GEMINI_MODEL?.trim();

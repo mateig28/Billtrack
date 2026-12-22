@@ -2,7 +2,7 @@ import { APICallError, generateObject, type ModelMessage } from 'ai';
 import type { z } from 'zod';
 import { FAST_PROVIDER_OPTIONS, aiConfigured, getModel, markModelFailed, markModelOk, orderedModels } from './model';
 import { AiError, isTransient, toAiError } from './errors';
-import { acquire } from './limiter';
+import { acquire, release } from './limiter';
 import { cacheKey, getCached, setCached } from './cache';
 
 export interface AiObjectRequest<T> {
@@ -86,6 +86,7 @@ export async function aiObject<T>(req: AiObjectRequest<T>): Promise<AiObjectResu
           const mapped = toAiError(err);
           const detail = (err as { statusCode?: number })?.statusCode ?? '';
           console.warn(`[ai] ${req.feature} failed via ${model} (${mapped.code} ${detail}) after ${Date.now() - started} ms: ${String((err as Error)?.message ?? err).slice(0, 120)}`);
+          if (detail === 503) release();
           if (mapped.code === 'AI_BAD_OUTPUT' && attempt === 0) continue; // one retry on invalid JSON
           if (isTransient(err) || mapped.code === 'AI_BUSY') {
             markModelFailed(model);

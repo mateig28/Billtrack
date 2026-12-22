@@ -5,13 +5,15 @@ import type { Transaction } from '@/types';
 export type ActivityTransaction = Transaction & {
   merchant?: string | null;
   source?: string | null;
+  recurringRuleId?: string | null;
+  importBatchId?: string | null;
 };
 
 export const SOURCE_LABELS: Record<string, string> = {
   manual: 'Added by hand',
   csv: 'Imported',
   snap: 'Snapped',
-  recurring: 'Recurring',
+  recurring: 'Repeating',
   demo: 'Demo data',
 };
 

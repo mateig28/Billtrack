@@ -6,7 +6,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [2.0.0] — Checkpoint week (21–27 Dec 2026)
 
 ### Added
-- **A new look: Vireo** — Billtrack is now Vireo. Deep forest greens, ivory and mint, a serif for the big numbers, and calm hairline cards instead of neon.
+- **A new look: Vireo** — Billtrack is now Vireo. Deep forest greens, ivory and mint, an elegant serif for headings, and calm hairline cards instead of neon.
 - **Light and dark themes** — dark by default, one tap to switch, remembered on your device with no flash on load.
 - **Install it like an app** — add Vireo to your home screen; it opens full-screen with its own icon and loads fast even on a shaky connection.
 - **New navigation** — a bottom tab bar with a big "+" in the middle on your phone, a clean sidebar on desktop. Everything else lives one tap away behind your avatar.
@@ -15,8 +15,17 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Make your own account** — anyone can sign up now, no admin needed. Usernames, a password, done.
 - **A 60-second setup** — tell Vireo your name, currency, when money comes in and one thing you're saving for. Skip anything you like.
 - **Your currency, everywhere** — pick from every currency in the world; every amount in the app follows it.
+- **Snap & Track** — photograph a receipt or a banking screenshot and Vireo turns it into transactions in seconds. Split a receipt by items if you like. Photos are read once and never stored.
+- **Import your bank statement** — drop in a CSV from Revolut or almost any bank. Vireo works out the columns, skips duplicates and top-ups, and sorts everything into categories for you to check.
+- **Categories that learn** — fix a shop's category once and every future import remembers it.
+- **Undo an import** — changed your mind? Undo a whole import within 24 hours.
+- **Repeating payments** — rent, subscriptions, allowance or your paycheck: set them once and Vireo adds them on the day, every time.
+- **What's coming up** — Home and Activity show the money due in the next 30 days, and a Subscriptions view adds up what they cost you each month and each year.
+- **Make it recurring** — turn any transaction into a repeating one with a tap, or flip "Repeat monthly" while adding it.
+- **Snapped, imported, repeating** — small badges show where each transaction came from.
+- **AI that knows when to step back** — when the AI is busy, Vireo says so calmly and gives you a simple way to finish by hand. Nothing breaks.
 - **Delete my account** — one place in Settings to erase everything, for good.
-- **One "+" for everything** — add a transaction by hand, snap a receipt or import a statement from the same menu (receipts and statements land later this week).
+- **One "+" for everything** — add a transaction by hand, snap a receipt or import a statement all from the same menu.
 
 ### Changed
 - **Easier-to-read numbers** — every amount now uses a clean, even-width typeface, so balances and prices read at a glance.
