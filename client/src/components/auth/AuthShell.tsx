@@ -35,10 +35,12 @@ interface AuthShellProps {
   subtitle: string;
   children: ReactNode;
   footer?: ReactNode;
+  /** Off for screens a signed-in person can't leave yet. */
+  backLink?: boolean;
 }
 
 /** Shared layout for /login and /signup: branded card centered on a quiet glow. */
-export function AuthShell({ title, subtitle, children, footer }: AuthShellProps) {
+export function AuthShell({ title, subtitle, children, footer, backLink = true }: AuthShellProps) {
   return (
     <div className="relative flex min-h-dvh shrink-0 flex-col bg-bg text-text">
       <BrandGlow />
@@ -54,7 +56,7 @@ export function AuthShell({ title, subtitle, children, footer }: AuthShellProps)
             {children}
           </div>
           {footer && <div className="mt-6 text-center text-sm text-text-2">{footer}</div>}
-          <div className="mt-4 flex justify-center">
+          {backLink && <div className="mt-4 flex justify-center">
             <Link
               to="/welcome"
               className="inline-flex min-h-11 items-center gap-1.5 rounded-sm px-2 text-caption text-text-3 outline-none transition-colors hover:text-text focus-visible:ring-2 focus-visible:ring-ring"
@@ -62,7 +64,7 @@ export function AuthShell({ title, subtitle, children, footer }: AuthShellProps)
               <ArrowLeft className="size-4" strokeWidth={1.75} aria-hidden="true" />
               Back to the start
             </Link>
-          </div>
+          </div>}
           <p className="text-center text-caption text-text-3">{ADULTS_ONLY}</p>
         </div>
       </main>

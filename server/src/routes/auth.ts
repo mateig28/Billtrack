@@ -14,6 +14,20 @@ const authLimiter = rateLimit({
   message: 'Too many attempts. Take a breath and try again in a minute.',
 });
 
+export const birthYearSchema = z
+  .number({ error: 'Add your birth year' })
+  .int()
+  .min(1900, 'Check that birth year')
+  .refine(isAdultBirthYear, 'Vireo is for adults 18+. Check that year.');
+
+/** Setup can't finish without an adult birth year, sent now or saved earlier. */
+export async function hasAdultBirthYear(userId: string, incoming?: number): Promise<boolean> {
+  const year = incoming ?? (await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { birthYear: true } })).birthYear;
+  return year !== null && isAdultBirthYear(year);
+}
+
+export const BIRTH_YEAR_NEEDED = { error: 'Add your birth year to finish. Vireo is for adults 18+.', field: 'birthYear' };
+
 const loginSchema = z.object({
   username: z.string({ error: 'Username and password are required' }).trim().toLowerCase().min(1, 'Username and password are required'),
   password: z.string({ error: 'Username and password are required' }).min(1, 'Username and password are required'),
@@ -68,7 +82,7 @@ router.post(
       return;
     }
     const user = await prisma.user.create({
-      data: { username: body.username, passwordHash: await bcrypt.hash(body.password, 10), role: 'user' },
+      data: { username: body.username, passwordHash: await bcrypt.hash(body.password, 10), role: 'user', ageConfirmedAt: new Date() },
     });
     res.status(201).json({ token: signToken(user), user: toPublicUser(user) });
   }),
@@ -94,12 +108,7 @@ export const profileSchema = z
   .object({
     displayName: z.string().trim().max(40, 'Keep your name under 40 characters').nullable(),
     currency: z.string().refine((c) => currencies.has(c), 'Pick a currency from the list'),
-    birthYear: z
-      .number()
-      .int()
-      .min(1900, 'Check that birth year')
-      .refine(isAdultBirthYear, 'Vireo is for adults 18+. Check that year.')
-      .nullable(),
+    birthYear: birthYearSchema,
     monthlyIncome: z.number().min(0, 'Money in can’t be negative').max(1_000_000).nullable(),
     payday: z.number().int().min(1, 'Payday is a day of the month (1–31)').max(31, 'Payday is a day of the month (1–31)').nullable(),
     hourlyRate: z.number().min(0).max(10_000).nullable(),
@@ -115,10 +124,34 @@ router.patch(
   handle<AuthRequest>(async (req, res) => {
     const body = parseOr400(profileSchema, req.body, res);
     if (!body) return;
+    if (body.onboardingCompleted && !(await hasAdultBirthYear(req.user!.userId, body.birthYear))) {
+      res.status(400).json(BIRTH_YEAR_NEEDED);
+      return;
+    }
     const user = await prisma.user.update({
       where: { id: req.user!.userId },
       data: { ...body, displayName: body.displayName === '' ? null : body.displayName },
     });
+    res.json(toPublicUser(user));
+  }),
+);
+
+const confirmAgeSchema = z.object({
+  adult: z.literal(true, { error: 'Tick the box to confirm you’re 18 or older.' }),
+  birthYear: birthYearSchema,
+});
+
+// POST /api/auth/confirm-age — asked once of accounts that never confirmed (or have no birth year)
+router.post(
+  '/confirm-age',
+  authenticate,
+  handle<AuthRequest>(async (req, res) => {
+    const body = parseOr400(confirmAgeSchema, req.body, res);
+    if (!body) return;
+    const userId = req.user!.userId;
+    // Keep the first time they confirmed
+    await prisma.user.updateMany({ where: { id: userId, ageConfirmedAt: null }, data: { ageConfirmedAt: new Date() } });
+    const user = await prisma.user.update({ where: { id: userId }, data: { birthYear: body.birthYear } });
     res.json(toPublicUser(user));
   }),
 );

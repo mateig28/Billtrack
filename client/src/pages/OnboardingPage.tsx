@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, House, Laptop, PartyPopper, Plane, ShieldCheck } from 'lucide-react';
-import { ADULTS_ONLY, latestAdultBirthYear } from '@/lib/age';
+import { ADULTS_ONLY, isAdultYear, isUnderageYear, latestAdultBirthYear } from '@/lib/age';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { Field, Input } from '@/components/ui/input';
@@ -22,9 +22,6 @@ const TOTAL_STEPS = 4;
 const CURRENT_YEAR = new Date().getFullYear();
 const MIN_BIRTH_YEAR = 1900;
 const MAX_BIRTH_YEAR = latestAdultBirthYear();
-
-/** A full, plausible year that makes someone too young: onboarding stops here. */
-const isUnderage = (birthYear: string) => birthYear.trim().length === 4 && Number(birthYear) > MAX_BIRTH_YEAR;
 
 const GOAL_SUGGESTIONS = [
   { name: 'New laptop', Icon: Laptop },
@@ -64,9 +61,10 @@ function todayIso(): string {
 function validateStep(step: number, a: Answers): Errors {
   const e: Errors = {};
   if (step === 0 && a.displayName.trim().length > 40) e.displayName = 'Keep it under 40 characters.';
-  if (step === 1 && a.birthYear.trim()) {
+  if (step === 1) {
     const y = Number(a.birthYear);
-    if (!Number.isInteger(y) || y < MIN_BIRTH_YEAR) e.birthYear = 'That year looks off. Try four digits, like 2004.';
+    if (!a.birthYear.trim()) e.birthYear = 'Add your birth year to carry on.';
+    else if (!Number.isInteger(y) || y < MIN_BIRTH_YEAR) e.birthYear = 'That year looks off. Try four digits, like 2004.';
     else if (y > MAX_BIRTH_YEAR) e.birthYear = `${ADULTS_ONLY} Double-check that year?`;
   }
   if (step === 2) {
@@ -91,10 +89,9 @@ function validateStep(step: number, a: Answers): Errors {
 function buildPayload(a: Answers, confirmed: boolean[]): OnboardingPayload {
   const p: OnboardingPayload = {};
   if (confirmed[0] && a.displayName.trim()) p.displayName = a.displayName.trim();
-  if (confirmed[1]) {
-    p.currency = a.currency;
-    if (a.birthYear.trim()) p.birthYear = Number(a.birthYear);
-  }
+  if (confirmed[1]) p.currency = a.currency;
+  // Required, so it goes along even when other steps are skipped.
+  if (isAdultYear(a.birthYear)) p.birthYear = Number(a.birthYear);
   if (confirmed[2]) {
     const income = parseAmount(a.monthlyIncome);
     if (income !== null && !Number.isNaN(income)) p.monthlyIncome = income;
@@ -156,7 +153,7 @@ export default function OnboardingPage() {
 
   const name = confirmed[0] ? answers.displayName.trim().split(/\s+/)[0] : '';
   const isLast = step === TOTAL_STEPS - 1;
-  const underage = isUnderage(answers.birthYear);
+  const underage = isUnderageYear(answers.birthYear);
 
   const goTo = (next: number) => {
     setDirection(next > step ? 'forward' : 'back');
@@ -195,6 +192,15 @@ export default function OnboardingPage() {
     setConfirmed(nextConfirmed);
     if (isLast) void submit(nextConfirmed);
     else goTo(step + 1);
+  }
+
+  function skipAll() {
+    if (isAdultYear(answers.birthYear)) {
+      void submit(confirmed);
+      return;
+    }
+    if (step !== 1) goTo(1);
+    setErrors({ birthYear: 'Add your birth year first. It’s the one thing we need.' });
   }
 
   const onSubmit = (e: FormEvent) => {
@@ -238,10 +244,10 @@ export default function OnboardingPage() {
             <CurrencyPicker value={answers.currency} onChange={(c) => set('currency', c)} labelledBy="onb-currency-label" />
           </div>
           <Field
-            label="Birth year (optional)"
+            label="Birth year"
             htmlFor="onb-birth"
             error={errors.birthYear}
-            hint="Helps us tune tips to your stage of life. Never shown to anyone."
+            hint="Vireo is for adults 18+, so we need it. Never shown to anyone."
           >
             <Input
               id="onb-birth"
@@ -379,7 +385,7 @@ export default function OnboardingPage() {
 
       <header className="relative z-10 mx-auto flex w-full max-w-xl items-center justify-between gap-4 px-5 pt-5 lg:pt-10">
         <Logo className="h-7" />
-        <Button variant="ghost" size="sm" onClick={() => void submit(confirmed)} disabled={submitting || underage}>
+        <Button variant="ghost" size="sm" onClick={skipAll} disabled={submitting || underage}>
           Skip all
         </Button>
       </header>
@@ -423,9 +429,12 @@ export default function OnboardingPage() {
                 <span className="size-11" aria-hidden="true" />
               )}
               <div className="ml-auto flex items-center gap-2">
-                <Button type="button" variant="ghost" onClick={() => advance(false)} disabled={submitting || (step === 1 && underage)}>
-                  Skip
-                </Button>
+                {/* The birth year step can't be skipped. */}
+                {step !== 1 && (
+                  <Button type="button" variant="ghost" onClick={() => advance(false)} disabled={submitting}>
+                    Skip
+                  </Button>
+                )}
                 <Button type="submit" loading={submitting} disabled={step === 1 && underage} className="min-w-32">
                   {isLast ? (
                     <>

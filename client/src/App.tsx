@@ -20,6 +20,7 @@ const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default:
 const DevUiPage = lazy(() => import('./pages/DevUiPage'));
 const WelcomePage = lazy(() => import('./pages/WelcomePage'));
 const SignupPage = lazy(() => import('./pages/SignupPage'));
+const ConfirmAgePage = lazy(() => import('./pages/ConfirmAgePage'));
 const OnboardingPage = lazy(() => import('./pages/OnboardingPage'));
 const ImportPage = lazy(() => import('./pages/ImportPage'));
 const SnapPage = lazy(() => import('./pages/SnapPage'));
@@ -61,6 +62,14 @@ export default function App() {
                 <Route path="/welcome" element={<PublicOnlyRoute><WelcomePage /></PublicOnlyRoute>} />
                 <Route path="/login" element={<PublicOnlyRoute><LoginPage /></PublicOnlyRoute>} />
                 <Route path="/signup" element={<PublicOnlyRoute><SignupPage /></PublicOnlyRoute>} />
+                <Route
+                  path="/confirm-age"
+                  element={
+                    <ProtectedRoute allowIncompleteOnboarding allowUnconfirmed>
+                      <ConfirmAgePage />
+                    </ProtectedRoute>
+                  }
+                />
                 <Route
                   path="/onboarding"
                   element={

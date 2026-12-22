@@ -83,7 +83,7 @@ if (/\/\/localhost[:/]/.test(`${base}/`)) {
     const headers = { Authorization: `Bearer ${token}` };
     const overview = await (await page.request.get(`${base}/api/future/overview`, { headers })).json();
     check(overview.age === null && overview.monthlyIncome === 0 && overview.startBalance === 0, 'an empty account gets an empty overview');
-    await page.request.patch(`${base}/api/auth/me`, { headers, data: { onboardingCompleted: true } });
+    await page.request.patch(`${base}/api/auth/me`, { headers, data: { onboardingCompleted: true, birthYear: 2004 } });
     await page.goto(`${base}/welcome`);
     await page.evaluate((t) => localStorage.setItem('vireo_token', t), token);
     await page.goto(`${base}/future`, { waitUntil: 'networkidle' });

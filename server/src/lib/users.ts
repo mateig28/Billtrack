@@ -10,6 +10,7 @@ export function toPublicUser(u: User) {
     displayName: u.displayName,
     currency: u.currency,
     birthYear: u.birthYear,
+    ageConfirmedAt: u.ageConfirmedAt,
     monthlyIncome: u.monthlyIncome,
     payday: u.payday,
     hourlyRate: u.hourlyRate,

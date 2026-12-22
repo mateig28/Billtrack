@@ -6,6 +6,8 @@ export interface User {
   displayName: string | null;
   currency: string;
   birthYear: number | null;
+  /** When they confirmed being 18+; null until they do */
+  ageConfirmedAt: string | null;
   monthlyIncome: number | null;
   payday: number | null;
   hourlyRate: number | null;

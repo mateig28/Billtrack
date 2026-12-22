@@ -160,6 +160,8 @@ export async function createAlexDemo(now = new Date()) {
       displayName: 'Alex',
       currency: 'EUR',
       birthYear: now.getUTCFullYear() - 20,
+      // Alex is fictional and 20; demo visitors aren't asked.
+      ageConfirmedAt: now,
       monthlyIncome: 850,
       payday: 1,
       hourlyRate: 8,

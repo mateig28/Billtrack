@@ -152,7 +152,7 @@ More in [docs/submission/ai-disclosure.md](docs/submission/ai-disclosure.md).
 
 - Photos are read and not stored. What was read from them can be cached for up to seven days.
 - Statement files are read in your browser. Only the transactions you keep are saved.
-- Vireo is for adults 18+. You confirm that when you sign up, and an under-18 birth year is refused.
+- Vireo is for adults 18+. You confirm that when you sign up and give your birth year during setup; under 18 is refused. Accounts from before this rule are asked once.
 - Passwords are stored hashed.
 - **Delete my account** in Settings erases your account and your records.
 - AI answers may be cached on our side to save quota, keyed by a fingerprint of the request.

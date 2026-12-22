@@ -66,12 +66,28 @@ await step(page, 'sign up', async () => {
   await page.locator('button[type="submit"]').click();
   await page.waitForURL(/\/onboarding/, { timeout: 20_000 });
 });
+await step(page, 'birth year is required', async () => {
+  const token = await page.evaluate(() => localStorage.getItem('vireo_token'));
+  const headers = { Authorization: `Bearer ${token}` };
+  const me = await (await page.request.get(`${base}/api/auth/me`, { headers })).json();
+  if (!me.ageConfirmedAt) throw new Error('sign-up did not save the 18+ confirmation');
+  for (const [method, path, data] of [['post', '/api/onboarding', {}], ['patch', '/api/auth/me', { onboardingCompleted: true }], ['patch', '/api/auth/me', { birthYear: null }]]) {
+    const res = await page.request[method](`${base}${path}`, { headers, data });
+    if (res.status() !== 400) throw new Error(`${path} ${JSON.stringify(data)} returned ${res.status()}`);
+  }
+  await page.getByRole('button', { name: 'Skip all' }).click(); // jumps to the birth year
+  await page.getByText('Add your birth year first').waitFor();
+  if (await page.getByRole('button', { name: 'Skip', exact: true }).count()) throw new Error('the birth year step can be skipped');
+  await page.getByRole('button', { name: /continue/i }).click();
+  await page.getByText('Add your birth year to carry on').waitFor();
+  await page.getByRole('button', { name: 'Back' }).click();
+});
 await step(page, 'under 18 is blocked', async () => {
   const minor = String(new Date().getFullYear() - 16);
   await page.locator('button[type="submit"]').click(); // name step, left empty
   await page.locator('#onb-birth').fill(minor);
   await page.getByRole('button', { name: 'Delete this account' }).waitFor();
-  for (const name of ['Skip all', 'Skip', /continue/i]) {
+  for (const name of ['Skip all', /continue/i]) {
     if (!(await page.getByRole('button', { name, exact: typeof name === 'string' }).isDisabled())) throw new Error(`"${name}" still works`);
   }
   await page.screenshot({ path: `${out}underage.png` });
@@ -88,6 +104,7 @@ await step(page, 'onboarding', async () => {
   for (let i = 0; i < 10 && page.url().includes('/onboarding'); i++) {
     const fill = async (id, value) => (await page.locator(id).isVisible()) && page.locator(id).fill(value);
     await fill('#onb-name', 'Sam');
+    await fill('#onb-birth', String(new Date().getFullYear() - 21));
     await fill('#onb-income', '300');
     await fill('#onb-goal', 'Headphones');
     await fill('#onb-target', '120');

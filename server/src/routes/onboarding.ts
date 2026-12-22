@@ -5,7 +5,7 @@ import { handle, parseOr400, z } from '../lib/http';
 import { toPublicUser } from '../lib/users';
 import { categoryIds, requireCategory } from '../lib/category-lookup';
 import { nextMonthlyDate } from '../lib/dates';
-import { profileSchema } from './auth';
+import { BIRTH_YEAR_NEEDED, hasAdultBirthYear, profileSchema } from './auth';
 
 const router = Router();
 
@@ -32,6 +32,10 @@ router.post(
     if (!body) return;
     const userId = req.user!.userId;
     const { goal, ...profile } = body;
+    if (!(await hasAdultBirthYear(userId, profile.birthYear))) {
+      res.status(400).json(BIRTH_YEAR_NEEDED);
+      return;
+    }
 
     const user = await prisma.$transaction(async (tx) => {
       const updated = await tx.user.update({

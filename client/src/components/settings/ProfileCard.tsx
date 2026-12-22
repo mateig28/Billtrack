@@ -40,9 +40,10 @@ const num = (s: string) => Number(s.replace(',', '.'));
 function validate(f: FormState): Errors {
   const e: Errors = {};
   if (f.displayName.trim().length > 40) e.displayName = 'Keep your name under 40 characters';
-  if (f.birthYear.trim()) {
+  {
     const y = num(f.birthYear);
-    if (!Number.isInteger(y) || y < 1900) e.birthYear = 'Check that birth year';
+    if (!f.birthYear.trim()) e.birthYear = 'Add your birth year';
+    else if (!Number.isInteger(y) || y < 1900) e.birthYear = 'Check that birth year';
     else if (y > latestAdultBirthYear()) e.birthYear = ADULTS_ONLY;
   }
   if (f.monthlyIncome.trim()) {

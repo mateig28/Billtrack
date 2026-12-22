@@ -39,7 +39,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 - **Made for students and first-jobbers** — Vireo is now for adults 18 and over, mostly 18–25: the words, the examples, the categories and the advice speak to rent, shifts and scholarships.
-- **18+ only** — sign-up asks you to confirm you're an adult, and setup won't accept a birth year under 18.
+- **18+ only** — sign-up asks you to confirm you're an adult, and setup asks for your birth year. Under 18 is refused, on screen and on the server.
+- **One quick age check** — if your account is older than this rule, you confirm your age and birth year once, at your next visit. Your confirmation is saved on your account.
 - **Meet you at 30** — Future You now looks to 30 by default, anywhere from 25 to 40.
 - **A new demo life** — Alex is 20, in a shared flat, with a barista job, family support, a small scholarship, rent and bills, a laptop goal and an Erasmus trip.
 - **Faster to open** — the landing page loads lighter pictures, and the rest of the app downloads only once you're in.

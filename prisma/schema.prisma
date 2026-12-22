@@ -29,6 +29,8 @@ model User {
   hourlyRate          Float?
   cooldownHours       Int       @default(48)
   onboardingCompleted Boolean   @default(false)
+  // When the person confirmed they are 18 or older; null until they do
+  ageConfirmedAt      DateTime?
   isDemo              Boolean   @default(false)
   demoExpiresAt       DateTime?
 
