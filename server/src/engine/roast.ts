@@ -1,5 +1,6 @@
 // The no-AI roast: same totals, hand-written punchlines. Pure functions.
 import { money } from '../lib/money';
+import { DISCRETIONARY } from './math';
 
 export interface RoastFacts {
   month: string;
@@ -22,11 +23,14 @@ export interface Roast {
   oneTip: string;
 }
 
+/** The category worth teasing: a treat if there is one, rather than the food shop. */
+export const topTreat = (f: RoastFacts) => f.categories.find((c) => DISCRETIONARY.includes(c.name)) ?? f.categories[0];
+
 export function templateRoast(f: RoastFacts, mode: 'gentle' | 'brutal'): Roast {
   const brutal = mode === 'brutal';
   const fmt = (n: number) => money(n, f.currency, 0);
   const lines: string[] = [];
-  const top = f.categories[0];
+  const top = topTreat(f);
   if (top) lines.push(brutal ? `${fmt(top.total)} on ${top.name}. That isn't a category, it's a lifestyle choice.` : `${top.name} took first place with ${fmt(top.total)}. A loyal relationship.`);
   if (f.deliveries >= 3) lines.push(brutal ? `${f.deliveries} food deliveries. The drivers know your door better than your friends do.` : `${f.deliveries} food deliveries. Your kitchen says hi.`);
   if (f.biggest) lines.push(brutal ? `${fmt(f.biggest.amount)} in one go on "${f.biggest.what}". Bold. No notes. Some notes.` : `Biggest moment: ${fmt(f.biggest.amount)} on "${f.biggest.what}". Hope it sparked joy.`);

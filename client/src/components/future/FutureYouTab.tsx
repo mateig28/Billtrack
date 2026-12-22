@@ -18,7 +18,7 @@ import type { FutureOverview } from './types';
 const PathsChart = lazy(() => import('./PathsChart'));
 
 /** Used when we don't know the birth year. */
-export const ASSUMED_AGE = 18;
+export const ASSUMED_AGE = 20;
 
 /** The user's choices on this tab. null = not touched yet, so use the default. */
 export interface FutureYouState {
@@ -40,9 +40,9 @@ export function FutureYouTab({ overview, state, onChange }: Props) {
   const { monthlyNet, monthlyExpenses, monthlyIncome, categories } = overview;
 
   const today = overview.age ?? ASSUMED_AGE;
-  const minAge = Math.max(20, today + 1);
-  const maxAge = Math.max(35, minAge + 10);
-  const defaultAge = today < 25 ? 25 : today + 5;
+  const minAge = Math.max(25, today + 1);
+  const maxAge = Math.max(40, minAge + 10);
+  const defaultAge = today < 30 ? 30 : today + 5;
   const age = Math.min(maxAge, Math.max(minAge, state.age ?? defaultAge));
   const years = age - today;
 

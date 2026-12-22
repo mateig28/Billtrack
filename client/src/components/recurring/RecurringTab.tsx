@@ -177,7 +177,7 @@ export function RecurringTab() {
       <EmptyState
         icon={Repeat}
         title="Nothing on repeat yet"
-        description="Allowance, rent, the gym, that streaming thing. Set them once and Vireo adds them on the day."
+        description="Rent, your pay, the gym, that streaming thing. Set them once and Vireo adds them on the day."
         action={newButton}
       />
     );

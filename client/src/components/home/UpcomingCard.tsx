@@ -139,7 +139,7 @@ export function UpcomingCard({ planned }: { planned: Section<Transaction[]> }) {
           </span>
           <span className="flex flex-col gap-0.5">
             <span className="text-sm font-medium text-text">Add a repeating payment</span>
-            <span className="text-caption text-text-3">Phone plan, allowance, that gym you swear you'll use. Heads-up before they hit.</span>
+            <span className="text-caption text-text-3">Rent, your pay, that gym you swear you'll use. Heads-up before they hit.</span>
           </span>
         </Link>
       )}

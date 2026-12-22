@@ -25,7 +25,8 @@ export interface Suggestion {
 // Keyword fallback (no AI). Order matters: more specific first.
 const KEYWORDS: Array<[string, 'income' | 'expense', RegExp]> = [
   ['Food Delivery', 'expense', /\b(glovo|glovio|wolt|uber ?eats|bolt ?food|deliveroo|just ?eat|foodpanda|tazz|quickbite|dashly|delivery)\b/i],
-  ['Subscriptions', 'expense', /\b(spotify|netflix|youtube|prime|disney|icloud|cloud|tunely|flixbox|subscription|mobi|vodafone|orange|digi|telekom|phone plan)\b/i],
+  ['Rent & Bills', 'expense', /\b(rent|landlord|utilit(y|ies)|electricity|broadband|internet|energy|brightgrid|mobi|vodafone|orange|digi|telekom|phone plan)\b/i],
+  ['Subscriptions', 'expense', /\b(spotify|netflix|youtube|prime|disney|icloud|cloud|tunely|flixbox|subscription)\b/i],
   ['Tech & Gaming', 'expense', /\b(steam|playstation|psn|xbox|nintendo|game|gamevault|google ?play|app ?store|tech|electronics)\b/i],
   ['Clothes & Sneakers', 'expense', /\b(zara|h&m|nike|adidas|sneaker|sole|shoes|apparel|fashion|pull ?bear|bershka)\b/i],
   ['Groceries', 'expense', /\b(market|mart|grocer|supermarket|lidl|kaufland|carrefour|aldi|tesco|spar|penny|mega ?image|corner shop|kiosk|freshmart)\b/i],
@@ -38,7 +39,8 @@ const KEYWORDS: Array<[string, 'income' | 'expense', RegExp]> = [
   ['Travel', 'expense', /\b(air|ryanair|wizz|hotel|airbnb|booking|hostel|flight)\b/i],
   ['Shopping', 'expense', /\b(amazon|emag|store|shop|marketplace|ikea|temu|shein|decathlon)\b/i],
   ['Gifts', 'expense', /\bgift\b/i],
-  ['Allowance', 'income', /\b(allowance|pocket money|mom|dad|parents)\b/i],
+  ['Family Support', 'income', /\b(allowance|family|mom|dad|parents)\b/i],
+  ['Scholarship', 'income', /\b(scholarship|bursary|stipend|grant)\b/i],
   ['Part-time Job', 'income', /\b(salary|payroll|wage|shift|employer|salariu)\b/i],
   ['Refunds', 'income', /\b(refund|reversal|cashback|chargeback)\b/i],
   ['Gifts', 'income', /\b(gift|birthday)\b/i],
@@ -144,7 +146,7 @@ export async function categorize(userId: string, items: CategorizeItem[]): Promi
         feature: 'import-categorize',
         schema: aiSchema,
         system:
-          'You categorize bank transactions for a budgeting app used by 16–22 year olds. ' +
+          'You categorize bank transactions for a budgeting app used by university students and first-jobbers (18–25). ' +
           'For each item pick exactly one category name from the list for its type (expense or income). ' +
           'cleanName is a short, human display name for the merchant (e.g. "UBER *EATS PENDING" → "Uber Eats", "Top-Up by *4821" → "Top-up"). ' +
           'confidence is 0–1: below 0.7 when you are guessing. Return one result per input merchantKey, unchanged.',

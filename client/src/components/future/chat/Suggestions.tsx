@@ -11,7 +11,7 @@ function useSuggestions(): string[] {
       'Was the sneaker splurge worth it?',
       "What's my biggest money leak?",
       'How do I get the laptop by summer?',
-      'What do you wish I knew at 17?',
+      'What do you wish I knew at 20?',
       'Can I afford a €120 concert ticket?',
     ];
   }

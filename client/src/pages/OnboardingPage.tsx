@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, PartyPopper, Plane, ShieldCheck, Smartphone, Ticket } from 'lucide-react';
+import { ArrowLeft, ArrowRight, House, Laptop, PartyPopper, Plane, ShieldCheck } from 'lucide-react';
+import { ADULTS_ONLY, latestAdultBirthYear } from '@/lib/age';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { Field, Input } from '@/components/ui/input';
@@ -20,12 +21,15 @@ import { ThemeChoice } from '@/components/onboarding/ThemeChoice';
 const TOTAL_STEPS = 4;
 const CURRENT_YEAR = new Date().getFullYear();
 const MIN_BIRTH_YEAR = 1900;
-const MAX_BIRTH_YEAR = CURRENT_YEAR - 13;
+const MAX_BIRTH_YEAR = latestAdultBirthYear();
+
+/** A full, plausible year that makes someone too young: onboarding stops here. */
+const isUnderage = (birthYear: string) => birthYear.trim().length === 4 && Number(birthYear) > MAX_BIRTH_YEAR;
 
 const GOAL_SUGGESTIONS = [
-  { name: 'New phone', Icon: Smartphone },
-  { name: 'Summer trip', Icon: Plane },
-  { name: 'Concert tickets', Icon: Ticket },
+  { name: 'New laptop', Icon: Laptop },
+  { name: 'Erasmus trip', Icon: Plane },
+  { name: 'Rent deposit', Icon: House },
   { name: 'Emergency fund', Icon: ShieldCheck },
 ];
 
@@ -62,8 +66,8 @@ function validateStep(step: number, a: Answers): Errors {
   if (step === 0 && a.displayName.trim().length > 40) e.displayName = 'Keep it under 40 characters.';
   if (step === 1 && a.birthYear.trim()) {
     const y = Number(a.birthYear);
-    if (!Number.isInteger(y) || y < MIN_BIRTH_YEAR) e.birthYear = 'That year looks off. Try four digits, like 2007.';
-    else if (y > MAX_BIRTH_YEAR) e.birthYear = 'Vireo is for ages 13 and up. Double-check that year?';
+    if (!Number.isInteger(y) || y < MIN_BIRTH_YEAR) e.birthYear = 'That year looks off. Try four digits, like 2004.';
+    else if (y > MAX_BIRTH_YEAR) e.birthYear = `${ADULTS_ONLY} Double-check that year?`;
   }
   if (step === 2) {
     const income = parseAmount(a.monthlyIncome);
@@ -116,7 +120,7 @@ function stepForField(field: string | undefined): number | null {
 }
 
 export default function OnboardingPage() {
-  const { user, setUserData } = useAuth();
+  const { user, setUserData, deleteAccount } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
 
@@ -152,6 +156,7 @@ export default function OnboardingPage() {
 
   const name = confirmed[0] ? answers.displayName.trim().split(/\s+/)[0] : '';
   const isLast = step === TOTAL_STEPS - 1;
+  const underage = isUnderage(answers.birthYear);
 
   const goTo = (next: number) => {
     setDirection(next > step ? 'forward' : 'back');
@@ -194,7 +199,7 @@ export default function OnboardingPage() {
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!submitting) advance(true);
+    if (!submitting && !(step === 1 && underage)) advance(true);
   };
 
   const greeting = name ? `${name}, ` : '';
@@ -245,18 +250,35 @@ export default function OnboardingPage() {
               maxLength={4}
               value={answers.birthYear}
               onChange={(e) => set('birthYear', e.target.value.replace(/\D/g, ''))}
-              placeholder={String(CURRENT_YEAR - 18)}
+              placeholder={String(CURRENT_YEAR - 20)}
               className="tabular max-w-40"
-              aria-invalid={!!errors.birthYear || undefined}
+              aria-invalid={!!errors.birthYear || underage || undefined}
             />
           </Field>
+          {underage && (
+            <div role="alert" className="flex flex-col items-start gap-3 rounded-md border border-caution/40 bg-caution/10 px-4 py-3 text-sm text-text">
+              <p>
+                <strong className="font-semibold">{ADULTS_ONLY}</strong> We can’t set you up with that birth year. Typo? Fix it above. If it’s right,
+                come back when you’re 18. We can delete this account now so nothing is kept.
+              </p>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="h-11"
+                onClick={() => void deleteAccount().catch(() => setFormError('We couldn’t delete the account. Try again in a moment.'))}
+              >
+                Delete this account
+              </Button>
+            </div>
+          )}
         </div>
       ),
     },
     {
       eyebrow: name ? `Okay ${name}, money talk` : 'Money in',
       title: 'Money in',
-      subtitle: 'Allowance, a part-time job, birthday cash — roughly how much lands each month?',
+      subtitle: 'A job, family support, a scholarship: roughly how much lands each month?',
       body: (
         <div className="flex flex-col gap-6">
           <Field label="Typical monthly money in" htmlFor="onb-income" error={errors.monthlyIncome}>
@@ -279,7 +301,7 @@ export default function OnboardingPage() {
             <PaydayPicker value={answers.payday} onChange={(d) => set('payday', d)} labelledBy="onb-payday-label" />
           </div>
           <p className="rounded-md bg-brand-tint px-4 py-3 text-caption text-text-2">
-            We’ll add a monthly <span className="font-medium text-text">“Allowance / Income”</span> entry
+            We’ll add a repeating <span className="font-medium text-text">“Monthly money in”</span> entry
             {answers.payday ? ` on ${paydayLabel(answers.payday)}` : ''} so your forecast knows what’s coming.
           </p>
         </div>
@@ -309,7 +331,7 @@ export default function OnboardingPage() {
               id="onb-goal"
               value={answers.goalName}
               onChange={(e) => set('goalName', e.target.value)}
-              placeholder="e.g. New phone"
+              placeholder="e.g. New laptop"
               maxLength={60}
               aria-invalid={!!errors.goalName || undefined}
             />
@@ -357,7 +379,7 @@ export default function OnboardingPage() {
 
       <header className="relative z-10 mx-auto flex w-full max-w-xl items-center justify-between gap-4 px-5 pt-5 lg:pt-10">
         <Logo className="h-7" />
-        <Button variant="ghost" size="sm" onClick={() => void submit(confirmed)} disabled={submitting}>
+        <Button variant="ghost" size="sm" onClick={() => void submit(confirmed)} disabled={submitting || underage}>
           Skip all
         </Button>
       </header>
@@ -401,10 +423,10 @@ export default function OnboardingPage() {
                 <span className="size-11" aria-hidden="true" />
               )}
               <div className="ml-auto flex items-center gap-2">
-                <Button type="button" variant="ghost" onClick={() => advance(false)} disabled={submitting}>
+                <Button type="button" variant="ghost" onClick={() => advance(false)} disabled={submitting || (step === 1 && underage)}>
                   Skip
                 </Button>
-                <Button type="submit" loading={submitting} className="min-w-32">
+                <Button type="submit" loading={submitting} disabled={step === 1 && underage} className="min-w-32">
                   {isLast ? (
                     <>
                       Let’s go <PartyPopper />

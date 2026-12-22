@@ -1,5 +1,5 @@
 import {
-  Bike, Briefcase, Bus, CircleDashed, Coins, Dumbbell, Gamepad2, Gift, GraduationCap, PiggyBank, Plane,
+  Award, Bike, Briefcase, Bus, CircleDashed, Coins, Dumbbell, Gamepad2, Gift, GraduationCap, HeartHandshake, House, PiggyBank, Plane,
   Repeat, Rocket, Shirt, ShoppingBag, ShoppingBasket, Sparkles, Tag, Ticket, Undo2, Utensils, Wallet,
   type LucideIcon,
 } from 'lucide-react';
@@ -7,7 +7,7 @@ import {
 // Category icons are stored in the DB as lucide icon names (see server/src/categories.ts).
 const ICONS: Record<string, LucideIcon> = {
   ShoppingBasket, Utensils, Bike, Bus, ShoppingBag, Shirt, Gamepad2, Repeat, Ticket, GraduationCap,
-  Dumbbell, Sparkles, Gift, Plane, CircleDashed, Wallet, Briefcase, Rocket, Undo2, Coins, PiggyBank, Tag,
+  Dumbbell, Sparkles, Gift, Plane, CircleDashed, Wallet, Briefcase, Rocket, Undo2, Coins, PiggyBank, Tag, House, HeartHandshake, Award,
 };
 
 interface CategoryIconProps {

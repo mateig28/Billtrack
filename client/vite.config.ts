@@ -16,7 +16,7 @@ export default defineConfig({
       manifest: {
         name: 'Vireo',
         short_name: 'Vireo',
-        description: 'Money that grows with you. Vireo logs your spending for you and shows where it is heading.',
+        description: 'Money that grows with you. The money app for students and first-jobbers: Vireo logs your spending for you and shows where it is heading.',
         lang: 'en',
         start_url: '/',
         scope: '/',

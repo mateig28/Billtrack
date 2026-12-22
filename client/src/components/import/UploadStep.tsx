@@ -60,7 +60,7 @@ export function UploadStep({ isDemo, busy, onParsed }: UploadStepProps) {
             </span>
             <div className="flex min-w-0 flex-col gap-1">
               <p className="text-sm font-semibold text-text">No statement handy? Borrow Alex’s.</p>
-              <p className="text-sm text-text-2">A month of a student’s spending, exported from a bank app. Watch Vireo sort it in seconds.</p>
+              <p className="text-sm text-text-2">A month of Alex’s spending, exported from a bank app. Watch Vireo sort it in seconds.</p>
             </div>
           </div>
           <Button onClick={useSample} loading={loadingSample} disabled={busy} block>

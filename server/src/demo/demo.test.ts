@@ -1,7 +1,34 @@
 import { describe, expect, it } from 'vitest';
+import { ALEX_RULES, buildAlexTransactions } from './alex';
+import { detectSubscriptions } from '../engine/subscriptions';
+import { merchantKey } from '../import/normalize';
 import { fill } from './fill';
 import { demoRoast } from './roast';
 import type { RoastFacts } from '../engine/roast';
+
+describe('demo persona', () => {
+  // Whatever day someone taps "Try the demo", the story has to hold.
+  const days = Array.from({ length: 80 }, (_, i) => new Date(Date.UTC(2026, 11, 22 + i, 12)));
+  const deposits = 380 + 150;
+
+  it('never runs out of money', () => {
+    for (const now of days) {
+      const balance = buildAlexTransactions(now).reduce((s, t) => s + (t.type === 'income' ? Number(t.amount) : -Number(t.amount)), -deposits);
+      expect(balance, now.toISOString()).toBeGreaterThan(100);
+    }
+  });
+
+  it('leaves exactly CloudNest and FlixBox for the detector to find', () => {
+    for (const now of days) {
+      const txs = buildAlexTransactions(now);
+      const charges = txs
+        .filter((t) => t.type === 'expense')
+        .map((t, i) => ({ id: String(i), key: merchantKey(t.merchant ?? ''), name: t.merchant ?? '', amount: Number(t.amount), date: t.date as Date, categoryId: t.cat, category: t.cat }));
+      const tracked = new Set([...ALEX_RULES.flatMap((r) => [r.merchant, r.name]), ...txs.filter((t) => t.ruleName).map((t) => t.merchant!)].map(merchantKey));
+      expect(detectSubscriptions(charges, tracked, now).map((s) => s.name).sort(), now.toISOString()).toEqual(['CloudNest', 'FlixBox']);
+    }
+  });
+});
 
 describe('demo answers', () => {
   it('fills known placeholders only', () => {

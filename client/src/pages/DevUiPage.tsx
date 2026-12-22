@@ -37,7 +37,7 @@ const demoCategories = [
   { name: 'Food Delivery', icon: 'Bike', color: 'chart-3' },
   { name: 'Clothes & Sneakers', icon: 'Shirt', color: 'chart-6' },
   { name: 'Tech & Gaming', icon: 'Gamepad2', color: 'chart-1' },
-  { name: 'Allowance', icon: 'Wallet', color: 'chart-2' },
+  { name: 'Family Support', icon: 'HeartHandshake', color: 'chart-2' },
 ];
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {

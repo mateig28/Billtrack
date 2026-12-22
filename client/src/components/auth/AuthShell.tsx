@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { Logo } from '@/components/ui/logo';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
+import { ADULTS_ONLY } from '@/lib/age';
 
 /** Soft brand glow behind public pages. Token colors only. */
 export function BrandGlow() {
@@ -62,6 +63,7 @@ export function AuthShell({ title, subtitle, children, footer }: AuthShellProps)
               Back to the start
             </Link>
           </div>
+          <p className="text-center text-caption text-text-3">{ADULTS_ONLY}</p>
         </div>
       </main>
     </div>

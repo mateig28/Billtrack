@@ -14,7 +14,7 @@ export const DEMO_QUESTIONS = [
   'Was the sneaker splurge worth it?',
   "What's my biggest money leak?",
   'How do I get the laptop by summer?',
-  'What do you wish I knew at 17?',
+  'What do you wish I knew at 20?',
   'Can I afford a €120 concert ticket?',
 ];
 
@@ -80,7 +80,7 @@ async function story(index: number, who: Who): Promise<Story | null> {
     return {
       placeholders: { left: m(left), months: `${months} ${months === 1 ? 'month' : 'months'}`, needed: m(needed), spare: m(spare) },
       answer: fits
-        ? 'Totally doable. You need {left} more, so about {needed} a month for the next {months}. You usually have around {spare} left over, so it fits. Move it the day your allowance lands, before it finds other plans.'
+        ? 'Totally doable. You need {left} more, so about {needed} a month for the next {months}. You usually have around {spare} left over, so it fits. Move it the day your pay lands, before it finds other plans.'
         : 'You need {left} more, about {needed} a month for {months}, and you usually have {spare} left over. So it is tight. Trim food delivery, grab an extra café shift, or give it a bit longer.',
     };
   }
@@ -102,7 +102,9 @@ async function story(index: number, who: Who): Promise<Story | null> {
   const answer =
     r.verdict === 'comfortable'
       ? 'Yes. You have {balance}, and even at the lowest point you would still hold {lowest} after the {ticket} ticket. Go, and remember it for me.'
-      : r.verdict === 'tight'
+      : r.verdict === 'tight' && r.lowest.balance >= f.buffer
+        ? 'Yes, you can cover it. You have {balance}, and your lowest point stays at {lowest} after the {ticket} ticket. The catch is your goals, which slip about {slip}. If it is a band you love, go. If it is just plans, sleep on it.'
+        : r.verdict === 'tight'
         ? `You can, but it is tight. You have {balance}, and after the {ticket} ticket your lowest point is {lowest}.${slip ? ' It also pushes your goals back about {slip}.' : ''} If it is a band you love, go. If it is just plans, sleep on it.`
         : 'Not yet. You have {balance}, and {ticket} would take you down to {lowest}. Park it on the wishlist and check again after your next money lands.';
   return { placeholders: { ticket: m(120), balance: m(f.balance), lowest: m(r.lowest.balance), slip: `${slip} days` }, answer };
@@ -113,7 +115,7 @@ export async function demoCoachAnswer(userId: string, question: string, age: num
   const index = DEMO_QUESTIONS.indexOf(question);
   if (index < 0) return null;
   const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { currency: true, hourlyRate: true, monthlyIncome: true, birthYear: true } });
-  const ageNow = user.birthYear ? new Date().getUTCFullYear() - user.birthYear : 17;
+  const ageNow = user.birthYear ? new Date().getUTCFullYear() - user.birthYear : 20;
   const s = await story(index, { userId, currency: user.currency, hourlyRate: user.hourlyRate, monthlyIncome: user.monthlyIncome, ageNow, age });
   return s && fill(s.answer, s.placeholders);
 }

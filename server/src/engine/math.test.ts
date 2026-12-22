@@ -47,9 +47,9 @@ describe('goals', () => {
 
 describe('monthly stats', () => {
   const rows: MoneyRow[] = [
-    { date: day(2026, 10, 1), type: 'income', amount: 400, category: 'Allowance' },
+    { date: day(2026, 10, 1), type: 'income', amount: 400, category: 'Family Support' },
     { date: day(2026, 10, 5), type: 'expense', amount: 100, category: 'Eating Out' },
-    { date: day(2026, 11, 1), type: 'income', amount: 500, category: 'Allowance' },
+    { date: day(2026, 11, 1), type: 'income', amount: 500, category: 'Family Support' },
     { date: day(2026, 11, 5), type: 'expense', amount: 300, category: 'Eating Out' },
     { date: day(2026, 12, 2), type: 'expense', amount: 999, category: 'Travel' },
   ];

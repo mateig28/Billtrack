@@ -1,4 +1,4 @@
-// The Vireo category tree, aimed at 16–22 year olds.
+// The Vireo category tree, aimed at university students and first-jobbers (18–25).
 // `icon` is a lucide-react icon name, `color` a chart token name (see client/src/lib/categories.tsx).
 
 export interface CategoryDef {
@@ -11,6 +11,7 @@ export interface CategoryDef {
 
 const expense: Array<[string, string]> = [
   ['Groceries', 'ShoppingBasket'],
+  ['Rent & Bills', 'House'],
   ['Eating Out', 'Utensils'],
   ['Food Delivery', 'Bike'],
   ['Transport', 'Bus'],
@@ -28,13 +29,17 @@ const expense: Array<[string, string]> = [
 ];
 
 const income: Array<[string, string]> = [
-  ['Allowance', 'Wallet'],
   ['Part-time Job', 'Briefcase'],
+  ['Family Support', 'HeartHandshake'],
+  ['Scholarship', 'Award'],
   ['Side Hustle', 'Rocket'],
   ['Gifts', 'Gift'],
   ['Refunds', 'Undo2'],
   ['Other Income', 'Coins'],
 ];
+
+/** Categories that changed name: `${type}:${old name}` → new name. Used by the migration script. */
+export const RENAMED_CATEGORIES: Record<string, string> = { 'income:Allowance': 'Family Support' };
 
 const chart = (i: number) => `chart-${(i % 6) + 1}`;
 
@@ -63,14 +68,14 @@ export const LEGACY_CATEGORY_MAP: Record<string, string> = {
   'expense:investitie in mine/networking': 'Education',
   'expense:investitie in mine/altele': 'Education',
   'expense:necesar': 'Other',
-  'expense:necesar/chirie': 'Other',
-  'expense:necesar/utilitati': 'Other',
+  'expense:necesar/chirie': 'Rent & Bills',
+  'expense:necesar/utilitati': 'Rent & Bills',
   'expense:necesar/sanatate': 'Health & Fitness',
-  'expense:necesar/telefon/internet': 'Subscriptions',
+  'expense:necesar/telefon/internet': 'Rent & Bills',
   'expense:necesar/altele': 'Other',
-  'income:recurent': 'Allowance',
+  'income:recurent': 'Family Support',
   'income:recurent/internship': 'Part-time Job',
-  'income:recurent/alocatie': 'Allowance',
+  'income:recurent/alocatie': 'Family Support',
   'income:recurent/salariu': 'Part-time Job',
   'income:recurent/altele': 'Other Income',
   'income:ocazional': 'Other Income',

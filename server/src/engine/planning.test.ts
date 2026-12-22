@@ -25,7 +25,7 @@ describe('forecast', () => {
 
   const events: FlowEvent[] = [
     { date: day(2026, 12, 28), amount: -50, name: 'Gym', kind: 'bill' },
-    { date: day(2027, 1, 1), amount: 200, name: 'Allowance', kind: 'income' },
+    { date: day(2027, 1, 1), amount: 200, name: 'Family Support', kind: 'income' },
   ];
   const points = projectBalance({ start: 300, today, events, dailySpend: 5, dailyIncome: 0, sigma: 4 });
 

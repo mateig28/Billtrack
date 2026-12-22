@@ -4,6 +4,7 @@ import { prisma } from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { handle, parseOr400, rateLimit, z } from '../lib/http';
 import { signToken, toPublicUser } from '../lib/users';
+import { isAdultBirthYear } from '../lib/age';
 
 const router = Router();
 
@@ -25,6 +26,7 @@ const signupSchema = z.object({
     .toLowerCase()
     .regex(/^[a-z0-9_]{3,20}$/, 'Usernames are 3–20 characters: lowercase letters, numbers and _'),
   password: z.string({ error: 'Pick a password' }).min(8, 'Passwords need at least 8 characters').max(200, 'That password is a bit too long'),
+  adult: z.literal(true, { error: 'Vireo is for adults 18+. Tick the box to confirm your age.' }),
 });
 
 // POST /api/auth/login
@@ -96,7 +98,7 @@ export const profileSchema = z
       .number()
       .int()
       .min(1900, 'Check that birth year')
-      .max(new Date().getFullYear() - 10, 'Vireo is for people aged 13 and up')
+      .refine(isAdultBirthYear, 'Vireo is for adults 18+. Check that year.')
       .nullable(),
     monthlyIncome: z.number().min(0, 'Money in can’t be negative').max(1_000_000).nullable(),
     payday: z.number().int().min(1, 'Payday is a day of the month (1–31)').max(31, 'Payday is a day of the month (1–31)').nullable(),

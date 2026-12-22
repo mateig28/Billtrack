@@ -18,7 +18,7 @@ const QUESTIONS = [
   'Was the sneaker splurge worth it?',
   "What's my biggest money leak?",
   'How do I get the laptop by summer?',
-  'What do you wish I knew at 17?',
+  'What do you wish I knew at 20?',
   'Can I afford a €120 concert ticket?',
 ];
 
@@ -50,10 +50,10 @@ for (const [theme, width] of [['dark', 375], ['light', 1280], ['light', 375], ['
   try {
     await demoLogin(page, base);
     await page.goto(`${base}/future`, { waitUntil: 'networkidle' });
-    await page.getByRole('heading', { name: /meet you at 25/i }).waitFor();
+    await page.getByRole('heading', { name: /meet you at 30/i }).waitFor();
     await shot('you');
     await page.getByRole('slider').first().press('ArrowRight');
-    check(await page.getByRole('heading', { name: /meet you at 26/i }).isVisible(), 'the age slider moves the headline');
+    check(await page.getByRole('heading', { name: /meet you at 31/i }).isVisible(), 'the age slider moves the headline');
 
     await page.goto(`${base}/future?tab=what-if`, { waitUntil: 'networkidle' });
     await page.getByRole('button', { name: /skip one delivery/i }).click();
@@ -78,7 +78,7 @@ if (/\/\/localhost[:/]/.test(`${base}/`)) {
   const { context, page, shot } = await open('dark', 375);
   try {
     const name = `qa_${Date.now().toString(36)}`;
-    const signup = await page.request.post(`${base}/api/auth/signup`, { data: { username: name, password: 'qa-password-123' } });
+    const signup = await page.request.post(`${base}/api/auth/signup`, { data: { username: name, password: 'qa-password-123', adult: true } });
     const { token } = await signup.json();
     const headers = { Authorization: `Bearer ${token}` };
     const overview = await (await page.request.get(`${base}/api/future/overview`, { headers })).json();
@@ -105,7 +105,7 @@ if (process.env.ASK === '1') {
   const headers = { Authorization: `Bearer ${token}` };
   for (const message of QUESTIONS) {
     const started = Date.now();
-    const res = await page.request.post(`${base}/api/chat`, { headers, data: { message, age: 25 }, timeout: 70_000 });
+    const res = await page.request.post(`${base}/api/chat`, { headers, data: { message, age: 30 }, timeout: 70_000 });
     const body = await res.json();
     const answer = body.messages?.[1]?.content ?? JSON.stringify(body);
     check(res.ok(), `${message} (${Math.round((Date.now() - started) / 1000)} s)`);

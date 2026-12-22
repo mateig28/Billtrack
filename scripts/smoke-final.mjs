@@ -57,8 +57,32 @@ await step(page, 'sign up', async () => {
   await page.locator('input[name="username"]').fill(username);
   await page.locator('input[name="password"]').fill(PASSWORD);
   await page.locator('input[name="confirm"]').fill(PASSWORD);
+  // The age gate: no tick, no account (screen and API).
+  await page.locator('button[type="submit"]').click();
+  await page.getByText('Tick the box to confirm').waitFor();
+  const refused = await page.request.post(`${base}/api/auth/signup`, { data: { username: `${username}x`, password: PASSWORD } });
+  if (refused.status() !== 400) throw new Error(`sign-up without the age box returned ${refused.status()}`);
+  await page.locator('input[name="adult"]').check();
   await page.locator('button[type="submit"]').click();
   await page.waitForURL(/\/onboarding/, { timeout: 20_000 });
+});
+await step(page, 'under 18 is blocked', async () => {
+  const minor = String(new Date().getFullYear() - 16);
+  await page.locator('button[type="submit"]').click(); // name step, left empty
+  await page.locator('#onb-birth').fill(minor);
+  await page.getByRole('button', { name: 'Delete this account' }).waitFor();
+  for (const name of ['Skip all', 'Skip', /continue/i]) {
+    if (!(await page.getByRole('button', { name, exact: typeof name === 'string' }).isDisabled())) throw new Error(`"${name}" still works`);
+  }
+  await page.screenshot({ path: `${out}underage.png` });
+  const token = await page.evaluate(() => localStorage.getItem('vireo_token'));
+  const headers = { Authorization: `Bearer ${token}` };
+  for (const [method, path] of [['patch', '/api/auth/me'], ['post', '/api/onboarding']]) {
+    const res = await page.request[method](`${base}${path}`, { headers, data: { birthYear: Number(minor) } });
+    if (res.status() !== 400) throw new Error(`${path} accepted an under-18 birth year (${res.status()})`);
+  }
+  await page.locator('#onb-birth').fill(String(new Date().getFullYear() - 21));
+  await page.getByRole('button', { name: 'Back' }).click();
 });
 await step(page, 'onboarding', async () => {
   for (let i = 0; i < 10 && page.url().includes('/onboarding'); i++) {
@@ -67,7 +91,8 @@ await step(page, 'onboarding', async () => {
     await fill('#onb-income', '300');
     await fill('#onb-goal', 'Headphones');
     await fill('#onb-target', '120');
-    await page.locator('button[type="submit"]').click();
+    // The last step may still be saving when the loop comes round again.
+    await page.locator('button[type="submit"]').click({ timeout: 4_000 }).catch(() => undefined);
     await page.waitForTimeout(900);
   }
   await page.waitForURL((u) => !u.pathname.startsWith('/onboarding'), { timeout: 20_000 });

@@ -1,13 +1,13 @@
 // The demo's first roast for this month and last. "Roast me again" asks the AI.
 import { money } from '../lib/money';
-import type { Roast, RoastFacts } from '../engine/roast';
+import { topTreat, type Roast, type RoastFacts } from '../engine/roast';
 
 export function demoRoast(f: RoastFacts, mode: 'gentle' | 'brutal'): Roast {
   const brutal = mode === 'brutal';
   const fmt = (v: number) => money(Math.round(v), f.currency, 0);
   const spare = f.income - f.total;
   const change = f.previousTotal > 0 ? Math.round(((f.total - f.previousTotal) / f.previousTotal) * 100) : 0;
-  const top = f.categories[0];
+  const top = topTreat(f);
   const over = f.overBudget[0];
   const goal = f.goals[0]?.name;
   const delivery = f.deliveries >= 3;

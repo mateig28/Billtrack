@@ -5,6 +5,7 @@ import { Logo } from '@/components/ui/logo';
 import { BrandGlow, PublicTopBar } from '@/components/auth/AuthShell';
 import { DemoButton } from '@/components/auth/DemoButton';
 import { PhoneMockup } from '@/components/auth/PhoneMockup';
+import { ADULTS_ONLY } from '@/lib/age';
 
 interface Problem {
   icon: LucideIcon;
@@ -29,7 +30,7 @@ const PROBLEMS: Problem[] = [
   {
     icon: Sprout,
     quote: '“Saving feels pointless.”',
-    answer: 'Meet the you at 25 your habits are building — then watch small choices add up.',
+    answer: 'Meet the you at 30 your habits are building — then watch small choices add up.',
     features: ['Future You', 'What-if', 'Impulse Guard'],
   },
 ];
@@ -43,7 +44,7 @@ function Hero() {
           Money that grows <span className="text-brand-soft">with you.</span>
         </h1>
         <p className="mt-5 max-w-xl text-pretty text-base text-text-2 sm:text-lg">
-          Vireo logs your spending for you, shows where it's heading, and introduces you to the person your habits are building.
+          <strong className="font-semibold text-text">The money app for students and first-jobbers.</strong> Vireo logs your spending for you, shows where it's heading, and introduces you to the person your habits are building.
         </p>
         <div className="mt-8 flex w-full max-w-sm flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center lg:justify-start">
           <DemoButton className="w-full sm:w-auto" />
@@ -74,7 +75,7 @@ function Problems() {
         <h2 id="problems-title" className="font-display-tight mt-3 max-w-2xl text-balance text-3xl text-text sm:text-4xl">
           Built for your first real money.
         </h2>
-        <p className="mt-3 max-w-lg text-pretty text-text-2">Allowance, a weekend job, a side hustle. Vireo keeps up so you don't have to.</p>
+        <p className="mt-3 max-w-lg text-pretty text-text-2">Barista shifts, family support, a first paycheck, rent to split. Vireo keeps up so you don't have to.</p>
       </div>
       <ul className="grid gap-4 md:grid-cols-3">
         {PROBLEMS.map(({ icon: Icon, quote, answer, features }) => (
@@ -110,7 +111,7 @@ function ClosingCta() {
           <Logo variant="mark" className="mb-5 h-12" title="Vireo" />
           <h2 className="font-display-tight max-w-xl text-balance text-2xl text-text sm:text-3xl">Poke around Alex's money first.</h2>
           <p className="mt-3 max-w-md text-pretty text-sm text-text-2 sm:text-base">
-            Six months of fictional spending, ready to explore. No email, no card, no strings.
+            Alex is a second-year student. Six months of fictional money, ready to explore. No email, no card.
           </p>
           <DemoButton className="mt-7 w-full max-w-xs sm:w-auto sm:max-w-none" />
         </div>
@@ -136,7 +137,7 @@ export default function WelcomePage() {
       <footer className="relative z-10 border-t border-border">
         <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-3 px-5 py-8 text-center text-caption text-text-3 sm:flex-row sm:justify-between sm:px-8 sm:text-left">
           <Logo variant="lockup" className="h-6 opacity-80" title="Vireo" />
-          <p>Built in one week for Checkpoint 2026 · Educational tool, not financial advice.</p>
+          <p>{ADULTS_ONLY} Educational tool, not financial advice. Built in one week for Checkpoint 2026.</p>
         </div>
       </footer>
     </div>

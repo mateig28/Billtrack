@@ -161,7 +161,7 @@ function RuleForm({
     e.preventDefault();
     const value = parseAmount(amount);
     const next: Errors = {};
-    if (!name.trim()) next.name = 'Give it a name, like “Rent” or “Allowance”.';
+    if (!name.trim()) next.name = 'Give it a name, like “Rent” or “Scholarship”.';
     if (!amount.trim()) next.amount = 'How much each time?';
     else if (!Number.isFinite(value) || value <= 0) next.amount = 'Use a positive number, like 9.99.';
     else if (value > 1_000_000) next.amount = 'That is a lot. Double-check it.';
@@ -271,7 +271,7 @@ function RuleForm({
             ref={nameRef}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder={type === 'income' ? 'Allowance' : 'Phone plan'}
+            placeholder={type === 'income' ? 'Scholarship' : 'Rent'}
             maxLength={60}
             autoComplete="off"
             aria-invalid={!!errors.name || undefined}

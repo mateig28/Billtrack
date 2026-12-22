@@ -20,16 +20,16 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Light and dark themes** — dark by default, one tap to switch, remembered on your device with no flash on load.
 - **Install it like an app** — add Vireo to your home screen; it opens full-screen with its own icon and loads fast even on a shaky connection.
 - **New navigation** — a bottom tab bar with a big "+" in the middle on your phone, a clean sidebar on desktop. Everything else lives one tap away behind your avatar.
-- **Try the demo — no sign-up** — one tap gives you your own copy of Alex, a 17-year-old with six months of real-looking money life. Poke at anything; it resets by itself after 24 hours and nobody else sees your changes.
+- **Try the demo — no sign-up** — one tap gives you your own copy of Alex, a 20-year-old student with six months of real-looking money life. Poke at anything; it resets by itself after 24 hours and nobody else sees your changes.
 - **A front door** — a new landing page that shows what Vireo does before you commit to anything.
-- **Make your own account** — anyone can sign up now, no admin needed. Usernames, a password, done.
+- **Make your own account** — adults can sign up now, no admin needed. A username, a password, a tick that you're 18 or older, done.
 - **A 60-second setup** — tell Vireo your name, currency, when money comes in and one thing you're saving for. Skip anything you like.
 - **Your currency, everywhere** — pick from every currency in the world; every amount in the app follows it.
 - **Snap & Track** — photograph a receipt or a banking screenshot and Vireo turns it into transactions in seconds. Split a receipt by items if you like. Photos are read once and never stored.
 - **Import your bank statement** — drop in a CSV from Revolut or almost any bank. Vireo works out the columns, skips duplicates and top-ups, and sorts everything into categories for you to check.
 - **Categories that learn** — fix a shop's category once and every future import remembers it.
 - **Undo an import** — changed your mind? Undo a whole import within 24 hours.
-- **Repeating payments** — rent, subscriptions, allowance or your paycheck: set them once and Vireo adds them on the day, every time.
+- **Repeating payments** — rent, bills, subscriptions, a scholarship or your paycheck: set them once and Vireo adds them on the day, every time.
 - **What's coming up** — Home and Activity show the money due in the next 30 days, and a Subscriptions view adds up what they cost you each month and each year.
 - **Make it recurring** — turn any transaction into a repeating one with a tap, or flip "Repeat monthly" while adding it.
 - **Snapped, imported, repeating** — small badges show where each transaction came from.
@@ -38,6 +38,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **One "+" for everything** — add a transaction by hand, snap a receipt or import a statement all from the same menu.
 
 ### Changed
+- **Made for students and first-jobbers** — Vireo is now for adults 18 and over, mostly 18–25: the words, the examples, the categories and the advice speak to rent, shifts and scholarships.
+- **18+ only** — sign-up asks you to confirm you're an adult, and setup won't accept a birth year under 18.
+- **Meet you at 30** — Future You now looks to 30 by default, anywhere from 25 to 40.
+- **A new demo life** — Alex is 20, in a shared flat, with a barista job, family support, a small scholarship, rent and bills, a laptop goal and an Erasmus trip.
 - **Faster to open** — the landing page loads lighter pictures, and the rest of the app downloads only once you're in.
 - **Easier to tap and read** — bigger touch areas on phones, stronger green and amber text in light mode, and better keyboard and screen-reader support.
 - **Instant demo answers** — in the demo, the suggested questions, roasts and sample files answer straight away, even when the AI is having a busy day.
@@ -51,7 +55,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Reports that read at a glance** — money in vs out, where it went and your daily rhythm, compared with last month.
 - **Settings in one tidy place** — profile, theme, Impulse Guard cooldown, your own subcategories and your account.
 - **Vireo speaks English** — every screen, button, message and error is now in English, with amounts and dates formatted the international way.
-- **Categories made for real life** — a fresh set of categories built around how young people actually spend and earn: Food Delivery, Clothes & Sneakers, Tech & Gaming, Subscriptions, Allowance, Part-time Job, Side Hustle and more, each with its own icon. Your existing transactions were moved over automatically.
+- **Categories made for real life** — a fresh set of categories built around how students and first-jobbers actually spend and earn: Rent & Bills, Food Delivery, Clothes & Sneakers, Tech & Gaming, Subscriptions, Part-time Job, Family Support, Scholarship and more, each with its own icon. Your existing transactions were moved over automatically.
 - **Smarter budget suggestions** — one tap fills in sensible budgets from this month's income and leaves room to save.
 
 ### Fixed

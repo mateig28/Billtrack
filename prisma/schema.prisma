@@ -21,7 +21,7 @@ model User {
   displayName         String?
   currency            String    @default("EUR")
   birthYear           Int?
-  // Typical money in per month (allowance + job)
+  // Typical money in per month (job, family support, scholarship)
   monthlyIncome       Float?
   // Day of month money usually arrives
   payday              Int?

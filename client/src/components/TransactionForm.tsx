@@ -354,7 +354,7 @@ export function TransactionForm({
           <SwitchRow
             icon={<Repeat strokeWidth={1.75} />}
             label="Repeat monthly"
-            hint={repeatMonthly ? `Vireo adds it again on the ${dayOrdinal(date)} of every month.` : 'Rent, allowance, the gym. Set it once.'}
+            hint={repeatMonthly ? `Vireo adds it again on the ${dayOrdinal(date)} of every month.` : 'Rent, the gym, your pay. Set it once.'}
             checked={repeatMonthly}
             onChange={setRepeatMonthly}
           />

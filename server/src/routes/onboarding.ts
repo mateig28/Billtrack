@@ -43,9 +43,9 @@ router.post(
         const cats = await categoryIds();
         const rule = {
           type: 'income',
-          name: 'Allowance / Income',
+          name: 'Monthly money in',
           amount: profile.monthlyIncome,
-          categoryId: requireCategory(cats, 'income', 'Allowance'),
+          categoryId: requireCategory(cats, 'income', 'Other Income'),
           frequency: 'monthly',
           nextDate: nextMonthlyDate(profile.payday ?? 1),
           origin: 'onboarding',

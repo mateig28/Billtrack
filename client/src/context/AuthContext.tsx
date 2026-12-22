@@ -14,7 +14,7 @@ interface AuthContextValue {
   /** Name to greet the user with. */
   firstName: string;
   login: (username: string, password: string) => Promise<void>;
-  signup: (username: string, password: string) => Promise<void>;
+  signup: (username: string, password: string, adult: boolean) => Promise<void>;
   /** Start a fresh demo session as Alex. */
   startDemo: () => Promise<void>;
   /** Sign out and go to `to` (default: the landing page). */
@@ -78,8 +78,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signup = useCallback(
-    async (username: string, password: string) => {
-      const res = await api.post<AuthResponse>('/auth/signup', { username, password });
+    async (username: string, password: string, adult: boolean) => {
+      const res = await api.post<AuthResponse>('/auth/signup', { username, password, adult });
       acceptSession(res.data);
     },
     [acceptSession],

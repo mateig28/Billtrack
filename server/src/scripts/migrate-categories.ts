@@ -1,10 +1,11 @@
-// Idempotent migration: legacy (pre-Vireo) categories → the English Vireo category tree.
-// Usage (from server/): npx ts-node src/scripts/migrate-categories.ts [--dry-run]
+// Idempotent migration: legacy (pre-Vireo) and renamed categories → the current Vireo category tree.
+// Usage (from server/): npx ts-node src/scripts/migrate-categories.ts [--dry-run] [--add-only]
+// --add-only just creates and updates categories, so the running app keeps working until the new code is live.
 // Never run this against the `baseline` schema (the frozen original app).
 import { PrismaClient } from '@prisma/client';
 import dotenv from 'dotenv';
 import path from 'path';
-import { CATEGORY_TREE, LEGACY_CATEGORY_MAP, legacyKey } from '../categories';
+import { CATEGORY_TREE, LEGACY_CATEGORY_MAP, RENAMED_CATEGORIES, legacyKey } from '../categories';
 
 dotenv.config({ path: path.resolve(process.cwd(), '../.env') });
 dotenv.config();
@@ -14,6 +15,7 @@ if ((process.env.DATABASE_URL ?? '').includes('schema=baseline')) {
 }
 
 const dryRun = process.argv.includes('--dry-run');
+const addOnly = process.argv.includes('--add-only');
 const prisma = new PrismaClient();
 
 async function main() {
@@ -33,6 +35,13 @@ async function main() {
       : await prisma.category.create({ data: { ...def, isDefault: true } });
     target.set(`${def.type}:${def.name}`, cat.id);
   }
+
+  if (addOnly) {
+    console.log(`${dryRun ? '[dry run] ' : ''}Categories ready: ${CATEGORY_TREE.length}. Nothing moved (--add-only).`);
+    return;
+  }
+
+  await applyRenames(target);
 
   // 2. Move everything that hangs off legacy categories onto the new ones.
   const all = await prisma.category.findMany({ include: { subcategories: true } });
@@ -86,6 +95,46 @@ async function main() {
     `${dryRun ? '[dry run] ' : ''}Categories ready: ${CATEGORY_TREE.length}. Legacy categories migrated: ${legacy.length}. ` +
       `Transactions moved: ${movedTx}. Budgets moved: ${movedBudgets}, merged: ${mergedBudgets}.`,
   );
+}
+
+/** A renamed category: everything that points at the old one (including subcategories) moves across. */
+async function applyRenames(target: Map<string, string>) {
+  let moved = 0;
+  for (const [key, newName] of Object.entries(RENAMED_CATEGORIES)) {
+    const [type, oldName] = key.split(':');
+    const old = await prisma.category.findFirst({ where: { type, name: oldName } });
+    const to = target.get(`${type}:${newName}`);
+    if (!old || !to) continue;
+    const where = { categoryId: old.id };
+    moved += await prisma.transaction.count({ where });
+    if (dryRun) continue;
+    await prisma.$transaction(async (tx) => {
+      await tx.subcategory.updateMany({ where, data: { categoryId: to } });
+      await tx.transaction.updateMany({ where, data: { categoryId: to } });
+      await tx.recurringRule.updateMany({ where, data: { categoryId: to } });
+      await tx.merchantRule.updateMany({ where, data: { categoryId: to } });
+      for (const b of await tx.monthlyBudget.findMany({ where })) {
+        const clash = await tx.monthlyBudget.findFirst({ where: { categoryId: to, month: b.month, year: b.year, userId: b.userId } });
+        if (clash) {
+          await tx.monthlyBudget.update({ where: { id: clash.id }, data: { amount: clash.amount + b.amount } });
+          await tx.monthlyBudget.delete({ where: { id: b.id } });
+        } else await tx.monthlyBudget.update({ where: { id: b.id }, data: { categoryId: to } });
+      }
+      await tx.category.delete({ where: { id: old.id } });
+    });
+  }
+
+  // Onboarding used to call every income "Allowance / Income".
+  const onboarding = { origin: 'onboarding', name: 'Allowance / Income' };
+  const rules = await prisma.recurringRule.findMany({ where: onboarding, select: { id: true } });
+  const other = target.get('income:Other Income');
+  if (rules.length && other && !dryRun) {
+    const ids = rules.map((r) => r.id);
+    await prisma.transaction.updateMany({ where: { recurringRuleId: { in: ids } }, data: { categoryId: other } });
+    await prisma.transaction.updateMany({ where: { recurringRuleId: { in: ids }, note: 'Allowance / Income' }, data: { note: 'Monthly money in' } });
+    await prisma.recurringRule.updateMany({ where: { id: { in: ids } }, data: { name: 'Monthly money in', categoryId: other } });
+  }
+  console.log(`${dryRun ? '[dry run] ' : ''}Renamed categories: ${moved} transactions moved. Onboarding income rules renamed: ${rules.length}.`);
 }
 
 main()

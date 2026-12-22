@@ -3,6 +3,9 @@
 
 export const DISCRETIONARY = ['Eating Out', 'Food Delivery', 'Shopping', 'Clothes & Sneakers', 'Tech & Gaming', 'Entertainment', 'Subscriptions'];
 
+/** Bills that pay themselves every month: never a "splurge" or a "leak". */
+export const FIXED_COSTS = ['Rent & Bills'];
+
 /** Yearly growth assumed for money that just sits in an account. */
 export const CASH_RETURN = 0.02;
 

@@ -1,3 +1,4 @@
+import { ADULTS_ONLY, latestAdultBirthYear } from '@/lib/age';
 import { useState, type FormEvent } from 'react';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { Field, Input } from '@/components/ui/input';
@@ -38,12 +39,11 @@ const num = (s: string) => Number(s.replace(',', '.'));
 /** Mirrors the server's profileSchema so most mistakes are caught before saving. */
 function validate(f: FormState): Errors {
   const e: Errors = {};
-  const maxYear = new Date().getFullYear() - 10;
   if (f.displayName.trim().length > 40) e.displayName = 'Keep your name under 40 characters';
   if (f.birthYear.trim()) {
     const y = num(f.birthYear);
     if (!Number.isInteger(y) || y < 1900) e.birthYear = 'Check that birth year';
-    else if (y > maxYear) e.birthYear = 'Vireo is for people aged 13 and up';
+    else if (y > latestAdultBirthYear()) e.birthYear = ADULTS_ONLY;
   }
   if (f.monthlyIncome.trim()) {
     const v = num(f.monthlyIncome);
@@ -142,7 +142,7 @@ export function ProfileCard({ user }: { user: User }) {
               aria-invalid={!!errors.birthYear}
             />
           </Field>
-          <Field label={`Typical monthly money in (${sym})`} htmlFor="pf-income" error={errors.monthlyIncome} hint="Allowance, wages, whatever lands each month.">
+          <Field label={`Typical monthly money in (${sym})`} htmlFor="pf-income" error={errors.monthlyIncome} hint="Wages, family support, whatever lands each month.">
             <Input
               id="pf-income"
               inputMode="decimal"
