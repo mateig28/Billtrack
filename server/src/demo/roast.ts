@@ -29,7 +29,11 @@ export function demoRoast(f: RoastFacts, mode: 'gentle' | 'brutal'): Roast {
     title: brutal ? 'Well, well, well.' : 'A gentle little roast',
     lines: lines.slice(0, 5),
     verdict:
-      spare >= 0
+      spare >= 0 && spare < f.income * 0.05
+        ? brutal
+          ? `${fmt(spare)} left over. Don't spend it all in one place.`
+          : `You spent ${fmt(f.total)} and kept ${fmt(spare)}. Break-even still counts, just about.`
+        : spare >= 0
         ? brutal
           ? `You still kept ${fmt(spare)}, so you're not doomed. Just dramatic.`
           : `You spent ${fmt(f.total)} and still kept ${fmt(spare)}. That's a win${goal ? ` your ${goal} can feel` : ''}.`

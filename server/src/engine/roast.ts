@@ -47,7 +47,7 @@ export function templateRoast(f: RoastFacts, mode: 'gentle' | 'brutal'): Roast {
   return {
     title: brutal ? 'Well, well, well.' : 'A gentle little roast',
     lines: lines.slice(0, 5),
-    verdict: spare >= 0 ? `You spent ${fmt(f.total)} and still kept ${fmt(spare)}. Fine. You're fine.` : `You spent ${fmt(-spare)} more than came in. Future you has questions.`,
+    verdict: spare >= 0 && spare < f.income * 0.05 ? `You spent ${fmt(f.total)} and kept ${fmt(spare)}. Break-even, just about.` : spare >= 0 ? `You spent ${fmt(f.total)} and still kept ${fmt(spare)}. Fine. You're fine.` : `You spent ${fmt(-spare)} more than came in. Future you has questions.`,
     oneTip: top ? `Set a ${top.name} budget a bit under ${fmt(top.total)} and check it once a week.` : 'Log what you spend for two weeks. Patterns show up fast.',
   };
 }
