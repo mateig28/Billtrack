@@ -115,25 +115,29 @@ export function CategoryBreakdown({ categories }: { categories: SummaryCategory[
   return (
     <div className="grid gap-6 md:grid-cols-[minmax(0,13rem)_1fr] md:items-center">
       <div className="relative mx-auto size-44 md:size-52">
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
-            <Pie
-              data={sorted}
-              dataKey="total"
-              nameKey="categoryName"
-              innerRadius="68%"
-              outerRadius="100%"
-              paddingAngle={sorted.length > 1 ? 2 : 0}
-              stroke="none"
-              isAnimationActive
-            >
-              {sorted.map((c) => (
-                <Cell key={c.categoryId} fill={categoryColor(c.categoryColor)} />
-              ))}
-            </Pie>
-            <Tooltip content={<ChartTooltip />} />
-          </PieChart>
-        </ResponsiveContainer>
+        {/* The list beside it says the same in words. */}
+        <div aria-hidden="true" className="size-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart>
+              <Pie
+                rootTabIndex={-1}
+                data={sorted}
+                dataKey="total"
+                nameKey="categoryName"
+                innerRadius="68%"
+                outerRadius="100%"
+                paddingAngle={sorted.length > 1 ? 2 : 0}
+                stroke="none"
+                isAnimationActive
+              >
+                {sorted.map((c) => (
+                  <Cell key={c.categoryId} fill={categoryColor(c.categoryColor)} />
+                ))}
+              </Pie>
+              <Tooltip content={<ChartTooltip />} />
+            </PieChart>
+          </ResponsiveContainer>
+        </div>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
           <span className="label-caps">Spent</span>
           <span className="tabular font-numeric text-xl text-text">{formatMoney(total, undefined, { decimals: 0 })}</span>

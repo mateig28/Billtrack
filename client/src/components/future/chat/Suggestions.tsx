@@ -45,7 +45,7 @@ export function Suggestions({ onPick, disabled, layout = 'wrap' }: SuggestionsPr
             disabled={disabled}
             onClick={() => onPick(question)}
             className={cn(
-              'h-auto min-h-10 py-2 text-left disabled:opacity-45',
+              'h-auto min-h-11 py-2 text-left disabled:opacity-45',
               layout === 'wrap' && 'whitespace-normal',
             )}
           >

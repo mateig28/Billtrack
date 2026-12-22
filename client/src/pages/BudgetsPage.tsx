@@ -250,7 +250,7 @@ export function BudgetsPage() {
                     <Button
                       variant="ghost"
                       size="md"
-                      className="h-10 text-brand-soft"
+                      className="h-11 text-brand-soft"
                       onClick={() => setSheet({ kind: 'add', categoryId: c.id })}
                       aria-label={`Set a limit for ${c.name}`}
                     >

@@ -64,9 +64,9 @@ export function SuggestedSubscriptions({ state, onRetry, onSorted }: SuggestedSu
           <Radar className="size-5" strokeWidth={1.75} aria-hidden="true" />
         </span>
         <div className="flex min-w-0 flex-col gap-0.5">
-          <h3 id="spotted-heading" className="text-base font-semibold text-text">
+          <h2 id="spotted-heading" className="text-base font-semibold text-text">
             Spotted {suggestions.length} possible {suggestions.length === 1 ? 'subscription' : 'subscriptions'}
-          </h3>
+          </h2>
           <p className="text-sm text-text-2">
             About <span className="font-semibold text-text tabular">{formatMoney(yearly)}</span> a year you aren’t tracking yet.
           </p>

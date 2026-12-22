@@ -24,7 +24,7 @@ interface GoalCardProps {
 }
 
 const menuItem =
-  'flex h-10 cursor-pointer select-none items-center gap-2.5 rounded-sm px-2.5 text-sm text-text outline-none data-highlighted:bg-surface-3 [&_svg]:size-4 [&_svg]:text-text-3';
+  'flex h-11 cursor-pointer select-none items-center gap-2.5 rounded-sm px-2.5 text-sm text-text outline-none data-highlighted:bg-surface-3 [&_svg]:size-4 [&_svg]:text-text-3';
 
 export function GoalCard({ goal, rank, isFirst, isLast, celebrate, onMoveUp, onMoveDown, onAddMoney, onEdit, onComplete, onDelete }: GoalCardProps) {
   const funded = goal.progressPercent >= 100;
@@ -82,7 +82,7 @@ export function GoalCard({ goal, rank, isFirst, isLast, celebrate, onMoveUp, onM
 
         <DropdownMenu.Root>
           <DropdownMenu.Trigger asChild>
-            <Button variant="ghost" size="icon-sm" className="-mt-1 -mr-1 size-10" aria-label={`More actions for ${goal.name}`}>
+            <Button variant="ghost" size="icon-sm" className="-mt-1 -mr-1 size-11" aria-label={`More actions for ${goal.name}`}>
               <MoreHorizontal />
             </Button>
           </DropdownMenu.Trigger>
@@ -113,24 +113,24 @@ export function GoalCard({ goal, rank, isFirst, isLast, celebrate, onMoveUp, onM
 
       <div className="flex items-center gap-2">
         {funded ? (
-          <Button size="md" className="h-10 flex-1" onClick={onComplete}>
+          <Button size="md" className="h-11 flex-1" onClick={onComplete}>
             <ShoppingBag /> Mark as bought
           </Button>
         ) : (
-          <Button size="md" className="h-10 flex-1" onClick={onAddMoney}>
+          <Button size="md" className="h-11 flex-1" onClick={onAddMoney}>
             <Plus /> Add money
           </Button>
         )}
         {funded && (
-          <Button variant="secondary" size="md" className="h-10" onClick={onAddMoney} aria-label={`Add money to ${goal.name}`}>
+          <Button variant="secondary" size="md" className="h-11" onClick={onAddMoney} aria-label={`Add money to ${goal.name}`}>
             <Plus />
           </Button>
         )}
         <div className="flex">
-          <Button variant="ghost" size="icon-sm" className="size-10" disabled={isFirst} onClick={onMoveUp} aria-label={`Move ${goal.name} up`}>
+          <Button variant="ghost" size="icon-sm" className="size-11" disabled={isFirst} onClick={onMoveUp} aria-label={`Move ${goal.name} up`}>
             <ArrowUp />
           </Button>
-          <Button variant="ghost" size="icon-sm" className="size-10" disabled={isLast} onClick={onMoveDown} aria-label={`Move ${goal.name} down`}>
+          <Button variant="ghost" size="icon-sm" className="size-11" disabled={isLast} onClick={onMoveDown} aria-label={`Move ${goal.name} down`}>
             <ArrowDown />
           </Button>
         </div>

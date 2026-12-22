@@ -37,19 +37,24 @@ export default function FuturePage() {
           <ForecastTab form={afford} onForm={(patch) => setAfford((s) => ({ ...s, ...patch }))} />
         </TabsContent>
 
+        {/* Every tab keeps its panel, so the tab buttons always point at something. */}
         {tab === 'forecast' ? null : loading ? (
-          <FutureSkeleton />
+          <TabsContent value={tab}>
+            <FutureSkeleton />
+          </TabsContent>
         ) : !data ? (
-          <EmptyState
-            icon={AlertTriangle}
-            title="The crystal ball fogged up"
-            description={error}
-            action={
-              <Button variant="secondary" onClick={reload}>
-                Try again
-              </Button>
-            }
-          />
+          <TabsContent value={tab}>
+            <EmptyState
+              icon={AlertTriangle}
+              title="The crystal ball fogged up"
+              description={error}
+              action={
+                <Button variant="secondary" onClick={reload}>
+                  Try again
+                </Button>
+              }
+            />
+          </TabsContent>
         ) : (
           <>
             <TabsContent value="you">

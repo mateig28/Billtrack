@@ -200,7 +200,7 @@ export function ReceiptReview({ receipt, categories, saving, onSave, onRetake }:
                         value={it.name}
                         maxLength={60}
                         onChange={(e) => updateItem(it.key, { name: e.target.value })}
-                        className="h-10 flex-1 text-sm"
+                        className="h-11 flex-1 text-sm"
                       />
                       <div className="w-28 shrink-0">
                         <MoneyInput
@@ -208,7 +208,7 @@ export function ReceiptReview({ receipt, categories, saving, onSave, onRetake }:
                           value={it.amount}
                           onChange={(e) => updateItem(it.key, { amount: e.target.value })}
                           aria-invalid={!(parseAmount(it.amount) > 0)}
-                          className="h-10 text-right text-sm"
+                          className="h-11 text-right text-sm"
                         />
                       </div>
                       <Button

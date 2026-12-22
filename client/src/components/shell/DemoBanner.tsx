@@ -24,7 +24,7 @@ export function DemoBanner() {
       <button
         type="button"
         onClick={() => logout('/signup')}
-        className="shrink-0 py-1 font-semibold text-brand-soft underline-offset-4 hover:underline"
+        className="relative shrink-0 py-1 font-semibold text-brand-soft underline-offset-4 after:absolute after:-inset-2 after:content-[''] hover:underline"
       >
         <span className="sm:hidden">Sign up</span>
         <span className="hidden sm:inline">Create your own account</span>

@@ -73,7 +73,7 @@ export function Conversation({ chat, age, onLeave, className, footerClassName, f
           {history === 'failed' && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-surface-2 py-1 pr-1 pl-3">
               <p className="text-caption text-text-2">Couldn't load your earlier chat.</p>
-              <Button variant="ghost" className="h-10" onClick={() => void chat.reload()}>
+              <Button variant="ghost" className="h-11" onClick={() => void chat.reload()}>
                 <RotateCcw /> Reload
               </Button>
             </div>
@@ -116,21 +116,21 @@ export function Conversation({ chat, age, onLeave, className, footerClassName, f
               <div role="alert" className="flex flex-col gap-3 rounded-lg border border-border-strong bg-surface-2 p-3.5">
                 <p className="text-sm text-text">{failure.message}</p>
                 <div className="flex flex-wrap gap-2">
-                  <Button className="h-10" onClick={() => send(failure.question)}>
+                  <Button className="h-11" onClick={() => send(failure.question)}>
                     <RotateCcw /> Retry
                   </Button>
-                  <Button variant="secondary" className="h-10" onClick={() => chat.setDraft(failure.question)}>
+                  <Button variant="secondary" className="h-11" onClick={() => chat.setDraft(failure.question)}>
                     <Pencil /> Edit question
                   </Button>
                 </div>
                 <div className="flex flex-col items-start border-t border-border pt-2">
                   <p className="text-caption text-text-3">Meanwhile, no AI needed:</p>
-                  <Button asChild variant="link" className="h-10 px-0">
+                  <Button asChild variant="link" className="h-11 px-0">
                     <Link to="/future?tab=what-if" onClick={onLeave}>
                       <SlidersHorizontal /> Play with the What-if sliders
                     </Link>
                   </Button>
-                  <Button asChild variant="link" className="h-10 px-0">
+                  <Button asChild variant="link" className="h-11 px-0">
                     <Link to="/reports" onClick={onLeave}>
                       <ChartColumn /> See where your money went
                     </Link>

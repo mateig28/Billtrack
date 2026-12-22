@@ -25,7 +25,7 @@ export function MonthSwitcher({ month, year, onChange, max }: MonthSwitcherProps
       <Button
         variant="ghost"
         size="icon-sm"
-        className="size-10"
+        className="size-11"
         aria-label="Previous month"
         onClick={() => {
           const p = shift(month, year, -1);
@@ -41,7 +41,7 @@ export function MonthSwitcher({ month, year, onChange, max }: MonthSwitcherProps
       <Button
         variant="ghost"
         size="icon-sm"
-        className="size-10"
+        className="size-11"
         aria-label="Next month"
         disabled={atMax}
         onClick={() => {

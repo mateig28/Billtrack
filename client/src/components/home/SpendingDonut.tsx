@@ -97,36 +97,40 @@ export function SpendingDonut({ summary, monthName, onRetry }: SpendingDonutProp
       ) : (
         <div className="flex flex-col items-center gap-5 @md:flex-row @md:items-center @md:gap-6">
           <div className="relative size-44 shrink-0">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={slices}
-                  dataKey="value"
-                  nameKey="name"
-                  innerRadius="70%"
-                  outerRadius="100%"
-                  paddingAngle={slices.length > 1 ? 2.5 : 0}
-                  cornerRadius={5}
-                  stroke="none"
-                  startAngle={90}
-                  endAngle={-270}
-                  animationDuration={700}
-                  onMouseLeave={() => setActive(null)}
-                >
-                  {slices.map((s, i) => (
-                    <Cell
-                      key={s.id ?? 'rest'}
-                      fill={s.fill}
-                      className="cursor-pointer outline-none transition-opacity duration-(--dur-fast)"
-                      opacity={active === null || active === i ? 1 : 0.35}
-                      onMouseEnter={() => setActive(i)}
-                      onClick={() => open(s)}
-                    />
-                  ))}
-                </Pie>
-                <Tooltip content={<ChartTooltip />} />
-              </PieChart>
-            </ResponsiveContainer>
+            {/* The list beside it says the same in words. */}
+            <div aria-hidden="true" className="size-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    rootTabIndex={-1}
+                    data={slices}
+                    dataKey="value"
+                    nameKey="name"
+                    innerRadius="70%"
+                    outerRadius="100%"
+                    paddingAngle={slices.length > 1 ? 2.5 : 0}
+                    cornerRadius={5}
+                    stroke="none"
+                    startAngle={90}
+                    endAngle={-270}
+                    animationDuration={700}
+                    onMouseLeave={() => setActive(null)}
+                  >
+                    {slices.map((s, i) => (
+                      <Cell
+                        key={s.id ?? 'rest'}
+                        fill={s.fill}
+                        className="cursor-pointer outline-none transition-opacity duration-(--dur-fast)"
+                        opacity={active === null || active === i ? 1 : 0.35}
+                        onMouseEnter={() => setActive(i)}
+                        onClick={() => open(s)}
+                      />
+                    ))}
+                  </Pie>
+                  <Tooltip content={<ChartTooltip />} />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
             <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
               <div className="flex flex-col items-center">
                 <span className="text-xs text-text-3">{active === null ? 'Spent' : slices[active]?.name}</span>

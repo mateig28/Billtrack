@@ -37,7 +37,7 @@ export function DepositList({ deposits, goalNames, onDelete }: DepositListProps)
               </span>
             </div>
             <Money amount={d.amount} kind="savings" className="text-sm font-semibold" />
-            <Button variant="ghost" size="icon-sm" className="size-10" onClick={() => onDelete(d)} aria-label={`Delete ${formatDate(d.date)} deposit`}>
+            <Button variant="ghost" size="icon-sm" className="size-11" onClick={() => onDelete(d)} aria-label={`Delete ${formatDate(d.date)} deposit`}>
               <Trash2 />
             </Button>
           </li>

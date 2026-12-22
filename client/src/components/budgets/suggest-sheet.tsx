@@ -129,7 +129,7 @@ export function SuggestSheet({ open, onOpenChange, available, income, incomeSour
                   id={`suggest-${c.id}`}
                   value={values[c.id] ?? ''}
                   onChange={(e) => setValues((v) => ({ ...v, [c.id]: e.target.value }))}
-                  className="h-10 text-right"
+                  className="h-11 text-right"
                 />
               </div>
             </div>

@@ -59,7 +59,7 @@ export function CurrencyPicker({ value, onChange, labelledBy }: CurrencyPickerPr
     <div className="flex flex-col gap-3">
       <div role="group" aria-labelledby={labelledBy} className="flex flex-wrap gap-2">
         {quick.map((code) => (
-          <Chip key={code} selected={value === code} onClick={() => onChange(code)} className="h-10 px-4 text-sm">
+          <Chip key={code} selected={value === code} onClick={() => onChange(code)} className="h-11 px-4 text-sm">
             {code}
           </Chip>
         ))}

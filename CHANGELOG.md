@@ -38,6 +38,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **One "+" for everything** — add a transaction by hand, snap a receipt or import a statement all from the same menu.
 
 ### Changed
+- **Faster to open** — the landing page loads lighter pictures, and the rest of the app downloads only once you're in.
+- **Easier to tap and read** — bigger touch areas on phones, stronger green and amber text in light mode, and better keyboard and screen-reader support.
 - **Instant demo answers** — in the demo, the suggested questions, roasts and sample files answer straight away, even when the AI is having a busy day.
 - **Easier-to-read numbers** — every amount now uses a clean, even-width typeface, so balances and prices read at a glance.
 - **A calmer dark mode** — near-black charcoal backgrounds, with green saved for what matters.
@@ -53,6 +55,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Smarter budget suggestions** — one tap fills in sensible budgets from this month's income and leaves room to save.
 
 ### Fixed
+- **No more blank screens** — if a page trips, you get a reload card and the menu keeps working, including right after Vireo updates.
+- **A real "page not found"** — wrong links now say so instead of quietly dropping you on Home.
 - **Buying a finished goal** — the price now comes out of your savings only, not out of your available balance a second time.
 - **Shop names stick** — the merchant you type when adding a transaction is now saved.
 - **Goal deadlines stick** — the target date you set for a goal is now saved.

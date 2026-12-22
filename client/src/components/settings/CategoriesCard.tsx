@@ -85,12 +85,12 @@ function CategoryRow({ cat, expanded, onToggle, onChanged }: { cat: Category; ex
                     aria-label={`New name for ${sub.name}`}
                     maxLength={50}
                     autoFocus
-                    className="h-10"
+                    className="h-11"
                   />
-                  <Button size="icon-sm" className="size-10" aria-label="Save name" loading={busy} onClick={() => rename(sub)}>
+                  <Button size="icon-sm" className="size-11" aria-label="Save name" loading={busy} onClick={() => rename(sub)}>
                     <Check />
                   </Button>
-                  <Button size="icon-sm" variant="ghost" className="size-10" aria-label="Cancel" onClick={() => setMode({ kind: 'idle' })}>
+                  <Button size="icon-sm" variant="ghost" className="size-11" aria-label="Cancel" onClick={() => setMode({ kind: 'idle' })}>
                     <X />
                   </Button>
                 </div>
@@ -115,7 +115,7 @@ function CategoryRow({ cat, expanded, onToggle, onChanged }: { cat: Category; ex
                 <Button
                   size="icon-sm"
                   variant="ghost"
-                  className="size-10"
+                  className="size-11"
                   aria-label={`Rename ${sub.name}`}
                   onClick={() => {
                     setMode({ kind: 'edit', sub });
@@ -124,7 +124,7 @@ function CategoryRow({ cat, expanded, onToggle, onChanged }: { cat: Category; ex
                 >
                   <Pencil />
                 </Button>
-                <Button size="icon-sm" variant="ghost" className="size-10" aria-label={`Delete ${sub.name}`} onClick={() => setMode({ kind: 'delete', sub })}>
+                <Button size="icon-sm" variant="ghost" className="size-11" aria-label={`Delete ${sub.name}`} onClick={() => setMode({ kind: 'delete', sub })}>
                   <Trash2 />
                 </Button>
               </div>
@@ -140,12 +140,12 @@ function CategoryRow({ cat, expanded, onToggle, onChanged }: { cat: Category; ex
                 aria-label={`New subcategory in ${cat.name}`}
                 maxLength={50}
                 autoFocus
-                className="h-10"
+                className="h-11"
               />
-              <Button size="icon-sm" className="size-10" aria-label="Add subcategory" loading={busy} onClick={add}>
+              <Button size="icon-sm" className="size-11" aria-label="Add subcategory" loading={busy} onClick={add}>
                 <Check />
               </Button>
-              <Button size="icon-sm" variant="ghost" className="size-10" aria-label="Cancel" onClick={() => setMode({ kind: 'idle' })}>
+              <Button size="icon-sm" variant="ghost" className="size-11" aria-label="Cancel" onClick={() => setMode({ kind: 'idle' })}>
                 <X />
               </Button>
             </div>
@@ -153,7 +153,7 @@ function CategoryRow({ cat, expanded, onToggle, onChanged }: { cat: Category; ex
             <Button
               variant="ghost"
               size="sm"
-              className="h-10 w-fit text-brand-soft"
+              className="h-11 w-fit text-brand-soft"
               onClick={() => {
                 setMode({ kind: 'add' });
                 setName('');

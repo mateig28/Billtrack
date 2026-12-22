@@ -61,10 +61,10 @@ export function BudgetCard({ budget, daysLeft, onEdit, onDelete }: BudgetCardPro
           </p>
         </div>
         <div className="flex shrink-0 items-center">
-          <Button variant="ghost" size="icon-sm" className="size-10" aria-label={`Edit ${budget.category.name} budget`} onClick={onEdit}>
+          <Button variant="ghost" size="icon-sm" className="size-11" aria-label={`Edit ${budget.category.name} budget`} onClick={onEdit}>
             <Pencil />
           </Button>
-          <Button variant="ghost" size="icon-sm" className="size-10" aria-label={`Delete ${budget.category.name} budget`} onClick={onDelete}>
+          <Button variant="ghost" size="icon-sm" className="size-11" aria-label={`Delete ${budget.category.name} budget`} onClick={onDelete}>
             <Trash2 />
           </Button>
         </div>

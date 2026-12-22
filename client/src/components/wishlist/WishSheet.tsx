@@ -114,7 +114,7 @@ export function WishSheet({ open, onOpenChange, cooldownHours, onAdded }: WishSh
         </Field>
 
         <Field label="Pick a vibe">
-          <div role="radiogroup" aria-label="Emoji" className="grid grid-cols-8 gap-1.5">
+          <div role="radiogroup" aria-label="Emoji" className="grid grid-cols-6 gap-1.5 sm:grid-cols-8">
             {EMOJI.map((e) => (
               <button
                 key={e.value}

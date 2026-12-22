@@ -45,7 +45,8 @@ export function SubscriptionsTab() {
   );
 
   let body;
-  if (state.status === 'loading') body = <RecurringSkeleton />;
+  // Wait for the suggestions too: they sit above the list and would push it down if they arrived late.
+  if (state.status === 'loading' || detected.state.status === 'loading') body = <RecurringSkeleton />;
   else if (state.status === 'error')
     body = (
       <EmptyState

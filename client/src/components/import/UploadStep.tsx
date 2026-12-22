@@ -123,7 +123,7 @@ export function UploadStep({ isDemo, busy, onParsed }: UploadStepProps) {
         <a
           href={SAMPLE_URL}
           download="alex-revolut-statement.csv"
-          className="inline-flex min-h-10 items-center gap-1.5 font-medium text-brand-soft underline-offset-4 hover:underline"
+          className="inline-flex min-h-11 items-center gap-1.5 font-medium text-brand-soft underline-offset-4 hover:underline"
         >
           <Download className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
           Download a sample CSV

@@ -20,8 +20,8 @@ function CardHeader({ className, ...props }: React.ComponentProps<'div'>) {
   return <div data-slot="card-header" className={cn('flex items-start justify-between gap-3', className)} {...props} />;
 }
 
-function CardTitle({ className, ...props }: React.ComponentProps<'h3'>) {
-  return <h3 data-slot="card-title" className={cn('text-base font-semibold leading-tight text-text', className)} {...props} />;
+function CardTitle({ className, ...props }: React.ComponentProps<'h2'>) {
+  return <h2 data-slot="card-title" className={cn('text-base font-semibold leading-tight text-text', className)} {...props} />;
 }
 
 function CardLabel({ className, ...props }: React.ComponentProps<'p'>) {

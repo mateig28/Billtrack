@@ -16,11 +16,12 @@ const buttonVariants = cva(
         link: 'h-auto px-0 text-brand-soft underline-offset-4 hover:underline',
       },
       size: {
-        sm: 'h-9 rounded-sm px-3 text-caption [&_svg]:size-4',
+        // Small buttons look small but keep a 44px touch area.
+        sm: "h-9 rounded-sm px-3 text-caption after:absolute after:-inset-1 after:content-[''] [&_svg]:size-4",
         md: 'h-11 rounded-md px-4 text-sm [&_svg]:size-4.5',
         lg: 'h-13 rounded-lg px-6 text-base [&_svg]:size-5',
         icon: 'size-11 rounded-md [&_svg]:size-5',
-        'icon-sm': 'size-9 rounded-sm [&_svg]:size-4',
+        'icon-sm': "size-9 rounded-sm after:absolute after:-inset-1 after:content-[''] [&_svg]:size-4",
       },
       block: { true: 'w-full' },
     },

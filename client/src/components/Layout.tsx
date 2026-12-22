@@ -12,6 +12,7 @@ import { MORE_NAV, PRIMARY_NAV, titleForPath, type NavItem } from './shell/nav';
 import { AddSheet, DATA_CHANGED_EVENT } from './shell/AddSheet';
 import { ProfileSheet } from './shell/ProfileSheet';
 import { DemoBanner } from './shell/DemoBanner';
+import { RouteError } from './RouteError';
 import { useWishlistBadge } from './wishlist/useWishlistBadge';
 
 function PageFallback() {
@@ -101,6 +102,13 @@ export function Layout() {
 
   return (
     <div className="vireo-shell min-h-dvh bg-bg text-text">
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-md bg-brand px-4 py-3 text-sm font-semibold text-on-brand focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+      >
+        Skip to content
+      </a>
+
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-(--sidebar-w) flex-col border-r border-border bg-surface lg:flex">
         <div className="flex h-20 items-center px-6">
@@ -141,7 +149,7 @@ export function Layout() {
 
       {/* Mobile top bar */}
       <header className="sticky top-0 z-30 flex h-(--topbar-h) items-center gap-3 border-b border-border bg-bg/85 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-md lg:hidden">
-        <NavLink to="/" aria-label="Vireo home" className="shrink-0">
+        <NavLink to="/" aria-label="Vireo home" className="grid size-11 shrink-0 place-items-center">
           <Logo variant="mark" className="h-7" />
         </NavLink>
         <h1 className="min-w-0 flex-1 truncate text-base font-semibold text-text">{titleForPath(pathname)}</h1>
@@ -149,19 +157,21 @@ export function Layout() {
           type="button"
           onClick={() => setProfileOpen(true)}
           aria-label="Open menu"
-          className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="-mr-1.5 grid size-11 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Avatar name={user?.displayName || user?.username || '?'} size="sm" />
         </button>
       </header>
 
       {/* Page */}
-      <main className="lg:pl-(--sidebar-w)">
+      <main id="main" tabIndex={-1} className="outline-none lg:pl-(--sidebar-w)">
         <div className="mx-auto w-full max-w-5xl px-4 pt-5 pb-[calc(var(--tabbar-h)+env(safe-area-inset-bottom)+2rem)] md:px-6 lg:px-10 lg:pt-10 lg:pb-16">
           <DemoBanner />
-          <Suspense fallback={<PageFallback />}>
-            <Outlet key={dataVersion} />
-          </Suspense>
+          <RouteError resetKey={pathname}>
+            <Suspense fallback={<PageFallback />}>
+              <Outlet key={dataVersion} />
+            </Suspense>
+          </RouteError>
         </div>
       </main>
 

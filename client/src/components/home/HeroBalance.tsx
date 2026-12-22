@@ -113,7 +113,7 @@ function SafeToSpend({ balance, payday, forecast }: { balance: BalanceSummary; p
     <div className="mt-1 flex flex-col items-start gap-1.5">
       <Link
         to="/future?tab=forecast"
-        className="inline-flex min-h-9 items-center gap-2 rounded-full bg-brand-tint px-3.5 text-sm text-brand-soft outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="relative inline-flex min-h-9 items-center gap-2 rounded-full bg-brand-tint px-3.5 after:absolute after:-inset-1 after:content-[''] text-sm text-brand-soft outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Sprout className="size-4 shrink-0" aria-hidden="true" />
         <span>

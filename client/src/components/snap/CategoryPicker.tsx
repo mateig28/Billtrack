@@ -34,7 +34,7 @@ export function CategoryPicker({ categories, type, value, onChange, suggested, f
         aria-label={`Category: ${current?.name ?? 'pick one'}${forLabel ? ` for ${forLabel}` : ''}. Change`}
         className={cn(
           'inline-flex max-w-full min-w-0 items-center self-start gap-1.5 rounded-full border border-border bg-surface-2 pr-2.5 pl-1 text-left outline-none transition-colors duration-(--dur-fast) ease-vireo hover:border-border-strong focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50',
-          size === 'sm' ? 'h-9 text-caption' : 'h-10 text-sm',
+          size === 'sm' ? 'h-11 text-caption' : 'h-11 text-sm',
         )}
       >
         <span

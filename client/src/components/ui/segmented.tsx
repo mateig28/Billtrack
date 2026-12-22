@@ -33,7 +33,7 @@ export function Segmented<T extends string>({ value, onChange, options, label, s
             key={opt.value}
             className={cn(
               'relative flex flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-sm px-3 font-medium transition-colors duration-(--dur-fast) ease-vireo has-focus-visible:ring-2 has-focus-visible:ring-ring',
-              size === 'sm' ? 'h-8 text-caption' : 'h-9 text-sm',
+              size === 'sm' ? 'h-8 text-caption pointer-coarse:h-10' : 'h-9 text-sm pointer-coarse:h-11',
               active ? 'bg-surface-3 text-text' : 'text-text-3 hover:text-text-2',
             )}
           >

@@ -1,7 +1,8 @@
 // Captures the Home screen of a fresh demo session for the landing page phone mockup.
-// Usage: BASE_URL=http://localhost:5173 node scripts/capture-landing.mjs → client/public/landing/home-{dark,light}.png
+// Usage: BASE_URL=http://localhost:5173 node scripts/capture-landing.mjs → client/public/landing/home-{dark,light}.webp
 import { chromium } from 'playwright';
 import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
 import { demoLogin } from './demo-login.mjs';
 
 const base = (process.env.BASE_URL ?? 'http://localhost:5173').replace(/\/$/, '');
@@ -15,7 +16,8 @@ for (const theme of ['dark', 'light']) {
   await page.waitForTimeout(1500);
   // Marketing shot: leave out the demo banner
   await page.evaluate(() => document.querySelector('[data-demo-banner]')?.remove());
-  await page.screenshot({ path: fileURLToPath(new URL(`../client/public/landing/home-${theme}.png`, import.meta.url)) });
+  // Twice the size the phone frame is shown at, as WebP, so the landing page stays quick.
+  await sharp(await page.screenshot()).resize(560).webp({ quality: 82 }).toFile(fileURLToPath(new URL(`../client/public/landing/home-${theme}.webp`, import.meta.url)));
   await context.close();
 }
 await browser.close();

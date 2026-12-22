@@ -365,7 +365,7 @@ function RuleForm({
             value={interval}
             onChange={(e) => setEvery(e.target.value)}
             aria-invalid={!!errors.interval || undefined}
-            className="tabular h-10 w-16 text-center"
+            className="tabular h-11 w-16 text-center"
           />
           <span>{intervalNum === 1 ? unitOne : unitMany}</span>
           {errors.interval && <span className="text-caption text-negative">{errors.interval}</span>}

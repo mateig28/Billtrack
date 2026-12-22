@@ -21,7 +21,7 @@ export function HomeCard({ title, link, action, children, className }: HomeCardP
         {link && (
           <Link
             to={link.to}
-            className="-mr-2 inline-flex min-h-10 items-center gap-0.5 rounded-sm px-2 text-caption font-medium text-brand-soft outline-none transition-colors hover:text-text focus-visible:ring-2 focus-visible:ring-ring"
+            className="-mr-2 inline-flex min-h-11 items-center gap-0.5 rounded-sm px-2 text-caption font-medium text-brand-soft outline-none transition-colors hover:text-text focus-visible:ring-2 focus-visible:ring-ring"
           >
             {link.label}
             <ChevronRight className="size-4" aria-hidden="true" />
@@ -44,7 +44,7 @@ export function SectionError({ message, onRetry }: { message: string; onRetry: (
       <button
         type="button"
         onClick={onRetry}
-        className="inline-flex min-h-10 items-center gap-1.5 rounded-sm border border-border-strong px-3 text-caption font-medium text-text outline-none transition-colors hover:bg-surface-3 focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-border-strong px-3 text-caption font-medium text-text outline-none transition-colors hover:bg-surface-3 focus-visible:ring-2 focus-visible:ring-ring"
       >
         <RotateCw className="size-3.5" aria-hidden="true" /> Try again
       </button>

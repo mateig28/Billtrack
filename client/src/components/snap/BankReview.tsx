@@ -101,7 +101,7 @@ export function BankReview({ rows, categories, saving, onSave, onRetake }: Props
                   aria-checked={r.include}
                   aria-label={`Include ${name}`}
                   onClick={() => update(i, { include: !r.include })}
-                  className="-m-1.5 grid size-10 shrink-0 place-items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="-m-1.5 grid size-11 shrink-0 place-items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <span
                     className={cn(

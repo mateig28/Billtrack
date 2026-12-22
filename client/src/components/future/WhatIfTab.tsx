@@ -89,9 +89,9 @@ export function WhatIfTab({ overview, state, onChange, onGoalPlanned }: Props) {
                     key={p.id}
                     selected={state.preset === p.id}
                     onClick={() => pickPreset(p.id, p.monthly)}
-                    className="h-auto min-h-10 py-1.5 text-left whitespace-normal"
+                    className="h-auto min-h-11 py-1.5 text-left whitespace-normal"
                   >
-                    {p.label} <span className="tabular opacity-80">{whole(p.monthly)}/mo</span>
+                    {p.label} <span className="tabular">{whole(p.monthly)}/mo</span>
                   </Chip>
                 ))}
               </div>

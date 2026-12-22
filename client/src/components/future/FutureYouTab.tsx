@@ -147,9 +147,9 @@ export function FutureYouTab({ overview, state, onChange }: Props) {
                           selected={trimmed.includes(c.name)}
                           onClick={() => toggle(c.name)}
                           icon={<CategoryIcon icon={c.icon} size={16} />}
-                          className="h-auto min-h-10 py-1.5 text-left whitespace-normal"
+                          className="h-auto min-h-11 py-1.5 text-left whitespace-normal"
                         >
-                          {c.name} <span className="tabular opacity-80">{whole(c.monthly)}/mo</span>
+                          {c.name} <span className="tabular">{whole(c.monthly)}/mo</span>
                         </Chip>
                       ))}
                     </div>

@@ -15,7 +15,7 @@ export function useNewConversation(chat: FutureChatState) {
     <Button
       variant="ghost"
       size={iconOnly ? 'icon' : 'md'}
-      className={iconOnly ? undefined : 'h-10 px-3'}
+      className={iconOnly ? undefined : 'h-11 px-3'}
       disabled={!canStart}
       loading={chat.clearing}
       aria-label="New conversation"
@@ -31,12 +31,12 @@ export function useNewConversation(chat: FutureChatState) {
     <div role="group" aria-label="Start a new conversation" className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-surface-2 px-4 py-2">
       <p className="text-sm text-text-2">Start fresh? This clears the chat.</p>
       <div className="flex gap-2">
-        <Button variant="ghost" className="h-10" onClick={() => setConfirming(false)}>
+        <Button variant="ghost" className="h-11" onClick={() => setConfirming(false)}>
           Keep it
         </Button>
         <Button
           variant="danger"
-          className="h-10"
+          className="h-11"
           onClick={() => {
             setConfirming(false);
             void chat.reset();

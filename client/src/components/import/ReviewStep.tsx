@@ -361,7 +361,7 @@ function CheckBox({ state, label, onClick }: { state: 'all' | 'some' | 'none'; l
       aria-checked={state === 'all' ? true : state === 'some' ? 'mixed' : false}
       aria-label={label}
       onClick={onClick}
-      className="-m-2 grid size-10 shrink-0 place-items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="-m-2 grid size-11 shrink-0 place-items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <span
         aria-hidden="true"

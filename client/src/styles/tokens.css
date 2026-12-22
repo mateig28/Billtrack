@@ -73,7 +73,7 @@
 
   --brand: #0e4a32;
   --brand-strong: #0b3d2a;
-  --brand-soft: #267a50; /* darkened from #3FA372 to pass WCAG AA as text */
+  --brand-soft: #1e6943; /* darkened from #3FA372 to pass WCAG AA as text, also on tinted surfaces */
   --brand-tint: rgba(14, 74, 50, 0.08);
   --on-brand: #f7f5ef;
   --logo-from: #0e4a32;
@@ -81,7 +81,7 @@
 
   --positive: #1e7a4f;
   --negative: #b4533f;
-  --caution: #8a6c14;
+  --caution: #74590d; /* WCAG AA on its own tinted badge */
 
   --chart-1: #0e4a32;
   --chart-2: #3fa372;

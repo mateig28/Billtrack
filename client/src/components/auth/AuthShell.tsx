@@ -18,7 +18,7 @@ export function BrandGlow() {
 export function PublicTopBar({ children, logo = 'lockup' }: { children?: ReactNode; logo?: 'lockup' | 'mark' }) {
   return (
     <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-5 py-4 sm:px-8">
-      <Link to="/welcome" className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Vireo home">
+      <Link to="/welcome" className="inline-flex min-h-11 items-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Vireo home">
         <Logo variant={logo} className={logo === 'mark' ? 'h-9' : 'h-8'} title="Vireo" />
       </Link>
       <div className="flex items-center gap-1">
@@ -56,7 +56,7 @@ export function AuthShell({ title, subtitle, children, footer }: AuthShellProps)
           <div className="mt-4 flex justify-center">
             <Link
               to="/welcome"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-sm px-2 text-caption text-text-3 outline-none transition-colors hover:text-text focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-sm px-2 text-caption text-text-3 outline-none transition-colors hover:text-text focus-visible:ring-2 focus-visible:ring-ring"
             >
               <ArrowLeft className="size-4" strokeWidth={1.75} aria-hidden="true" />
               Back to the start

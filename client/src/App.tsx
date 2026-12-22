@@ -1,11 +1,14 @@
 import { lazy, Suspense, type ReactNode } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { ProtectedRoute, PublicOnlyRoute } from './components/ProtectedRoute';
-import { Layout } from './components/Layout';
+import { RouteError } from './components/RouteError';
+import { Logo } from './components/ui/logo';
 
-// Route-level code splitting: each page is its own chunk.
+// Route-level code splitting: each page is its own chunk. The signed-in shell too, so the landing page stays light.
+const Layout = lazy(() => import('./components/Layout').then((m) => ({ default: m.Layout })));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })));
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 const TransactionsPage = lazy(() => import('./pages/TransactionsPage').then((m) => ({ default: m.TransactionsPage })));
@@ -30,7 +33,21 @@ function AdminRoute({ children }: { children: ReactNode }) {
 }
 
 function FullPageFallback() {
-  return <div className="min-h-dvh bg-bg" aria-busy="true" />;
+  return (
+    <div className="grid min-h-dvh place-items-center bg-bg" aria-busy="true" aria-label="Loading">
+      <Logo variant="mark" className="h-12 animate-pulse opacity-60" title="Loading Vireo" />
+    </div>
+  );
+}
+
+/** Catches crashes outside the signed-in shell (which has its own, so the navigation survives). */
+function AppErrorBoundary({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  return (
+    <RouteError resetKey={pathname}>
+      {children}
+    </RouteError>
+  );
 }
 
 export default function App() {
@@ -38,55 +55,57 @@ export default function App() {
     <BrowserRouter>
       <ToastProvider>
         <AuthProvider>
-          <Suspense fallback={<FullPageFallback />}>
-            <Routes>
-              <Route path="/welcome" element={<PublicOnlyRoute><WelcomePage /></PublicOnlyRoute>} />
-              <Route path="/login" element={<PublicOnlyRoute><LoginPage /></PublicOnlyRoute>} />
-              <Route path="/signup" element={<PublicOnlyRoute><SignupPage /></PublicOnlyRoute>} />
-              <Route
-                path="/onboarding"
-                element={
-                  <ProtectedRoute allowIncompleteOnboarding>
-                    <OnboardingPage />
-                  </ProtectedRoute>
-                }
-              />
-              {/* Hidden component gallery for QA and screenshots (not in the nav). */}
-              <Route path="/dev/ui" element={<DevUiPage />} />
-
-              <Route
-                element={
-                  <ProtectedRoute>
-                    <Layout />
-                  </ProtectedRoute>
-                }
-              >
-                <Route path="/" element={<DashboardPage />} />
-                <Route path="/activity" element={<TransactionsPage />} />
-                <Route path="/future" element={<FuturePage />} />
-                <Route path="/wishlist" element={<WishlistPage />} />
-                <Route path="/import" element={<ImportPage />} />
-                <Route path="/snap" element={<SnapPage />} />
-                <Route path="/budgets" element={<BudgetsPage />} />
-                <Route path="/goals" element={<SavingsPage />} />
-                <Route path="/reports" element={<ReportsPage />} />
-                <Route path="/settings" element={<SettingsPage />} />
+          <AppErrorBoundary>
+            <Suspense fallback={<FullPageFallback />}>
+              <Routes>
+                <Route path="/welcome" element={<PublicOnlyRoute><WelcomePage /></PublicOnlyRoute>} />
+                <Route path="/login" element={<PublicOnlyRoute><LoginPage /></PublicOnlyRoute>} />
+                <Route path="/signup" element={<PublicOnlyRoute><SignupPage /></PublicOnlyRoute>} />
                 <Route
-                  path="/admin"
+                  path="/onboarding"
                   element={
-                    <AdminRoute>
-                      <AdminPage />
-                    </AdminRoute>
+                    <ProtectedRoute allowIncompleteOnboarding>
+                      <OnboardingPage />
+                    </ProtectedRoute>
                   }
                 />
-                {/* Old URLs */}
-                <Route path="/transactions" element={<Navigate to="/activity" replace />} />
-                <Route path="/savings" element={<Navigate to="/goals" replace />} />
-              </Route>
+                {/* Hidden component gallery for QA and screenshots (not in the nav). */}
+                <Route path="/dev/ui" element={<DevUiPage />} />
 
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </Suspense>
+                <Route
+                  element={
+                    <ProtectedRoute>
+                      <Layout />
+                    </ProtectedRoute>
+                  }
+                >
+                  <Route path="/" element={<DashboardPage />} />
+                  <Route path="/activity" element={<TransactionsPage />} />
+                  <Route path="/future" element={<FuturePage />} />
+                  <Route path="/wishlist" element={<WishlistPage />} />
+                  <Route path="/import" element={<ImportPage />} />
+                  <Route path="/snap" element={<SnapPage />} />
+                  <Route path="/budgets" element={<BudgetsPage />} />
+                  <Route path="/goals" element={<SavingsPage />} />
+                  <Route path="/reports" element={<ReportsPage />} />
+                  <Route path="/settings" element={<SettingsPage />} />
+                  <Route
+                    path="/admin"
+                    element={
+                      <AdminRoute>
+                        <AdminPage />
+                      </AdminRoute>
+                    }
+                  />
+                  {/* Old URLs */}
+                  <Route path="/transactions" element={<Navigate to="/activity" replace />} />
+                  <Route path="/savings" element={<Navigate to="/goals" replace />} />
+                </Route>
+
+                <Route path="*" element={<NotFoundPage />} />
+              </Routes>
+            </Suspense>
+          </AppErrorBoundary>
         </AuthProvider>
       </ToastProvider>
     </BrowserRouter>

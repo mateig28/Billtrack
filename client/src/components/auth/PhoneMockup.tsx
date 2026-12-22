@@ -53,6 +53,9 @@ function Screenshot({ src }: { src: string }) {
       {state !== 'failed' && (
         <img
           src={src}
+          fetchPriority="high"
+          width={560}
+          height={1212}
           alt="Vireo Home screen: balance, safe-to-spend and this month's spending"
           className={cn('absolute inset-0 size-full object-cover object-top', state === 'loading' && 'opacity-0')}
           onLoad={(e) => setState(e.currentTarget.naturalWidth > 0 ? 'ok' : 'failed')}
@@ -66,7 +69,7 @@ function Screenshot({ src }: { src: string }) {
 /** CSS phone frame with the Home screenshot for the current theme. */
 export function PhoneMockup({ className }: { className?: string }) {
   const { theme } = useTheme();
-  const src = theme === 'light' ? '/landing/home-light.png' : '/landing/home-dark.png';
+  const src = theme === 'light' ? '/landing/home-light.webp' : '/landing/home-dark.webp';
   return (
     <div className={cn('relative w-64 sm:w-72', className)}>
       <div className="relative aspect-9/19 overflow-hidden rounded-4xl border-8 border-surface-3 bg-bg shadow-float ring-1 ring-border-strong">

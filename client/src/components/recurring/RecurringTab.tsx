@@ -92,10 +92,10 @@ export function UpcomingTimeline({ upcoming }: { upcoming: UpcomingList | null }
   return (
     <section aria-labelledby="next30-heading" className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3 sm:p-4">
       <header className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-1">
-        <h3 id="next30-heading" className="flex items-center gap-2 text-base font-semibold text-text">
+        <h2 id="next30-heading" className="flex items-center gap-2 text-base font-semibold text-text">
           <CalendarDays className="size-4.5 text-brand-soft" strokeWidth={1.75} aria-hidden="true" />
           Next 30 days
-        </h3>
+        </h2>
         {upcoming && upcoming.items.length > 0 && (
           <p className="text-caption text-text-3">
             In <Money amount={upcoming.totalIn} kind="income" className="font-semibold" /> · Out{' '}
@@ -210,9 +210,9 @@ export function RecurringTab() {
 
         {groups.map((g) => (
           <section key={g.key} aria-labelledby={`rec-${g.key}`} className="flex flex-col gap-1">
-            <h3 id={`rec-${g.key}`} className="label-caps px-2 text-text-3">
+            <h2 id={`rec-${g.key}`} className="label-caps px-2 text-text-3">
               {GROUP_LABELS[g.key]}
-            </h3>
+            </h2>
             <ul className="flex flex-col">
               {g.rules.map((r) => (
                 <RuleRow key={r.id} rule={r} onOpen={() => setSheet({ kind: 'edit', rule: r })} />

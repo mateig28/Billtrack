@@ -10,7 +10,7 @@ interface RowMenuProps {
 }
 
 const itemClass =
-  'flex h-10 cursor-pointer items-center gap-2.5 rounded-sm px-2.5 text-sm text-text outline-none select-none data-highlighted:bg-surface-3 [&_svg]:size-4 [&_svg]:text-text-2';
+  'flex h-11 cursor-pointer items-center gap-2.5 rounded-sm px-2.5 text-sm text-text outline-none select-none data-highlighted:bg-surface-3 [&_svg]:size-4 [&_svg]:text-text-2';
 
 /** Kebab menu for a transaction row: Mark as done (planned only) · Edit · Delete. */
 export function RowMenu({ label, onEdit, onDelete, onComplete }: RowMenuProps) {
@@ -18,7 +18,7 @@ export function RowMenu({ label, onEdit, onDelete, onComplete }: RowMenuProps) {
     <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger
         aria-label={`More actions for ${label}`}
-        className="grid size-10 shrink-0 place-items-center rounded-sm text-text-3 outline-none transition-colors hover:bg-surface-3 hover:text-text focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-surface-3 data-[state=open]:text-text"
+        className="grid size-11 shrink-0 place-items-center rounded-sm text-text-3 outline-none transition-colors hover:bg-surface-3 hover:text-text focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-surface-3 data-[state=open]:text-text"
       >
         <MoreVertical className="size-4.5" strokeWidth={1.75} aria-hidden="true" />
       </DropdownMenu.Trigger>

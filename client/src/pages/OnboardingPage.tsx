@@ -298,7 +298,7 @@ export default function OnboardingPage() {
                 selected={answers.goalName === idea}
                 onClick={() => set('goalName', answers.goalName === idea ? '' : idea)}
                 icon={<Icon aria-hidden="true" />}
-                className="h-10"
+                className="h-11"
               >
                 {idea}
               </Chip>
@@ -362,65 +362,67 @@ export default function OnboardingPage() {
         </Button>
       </header>
 
-      <form onSubmit={onSubmit} noValidate className="relative z-10 mx-auto flex w-full max-w-xl flex-1 flex-col px-5 pt-6 lg:pt-10">
-        <div className="flex flex-1 flex-col lg:flex-none lg:rounded-xl lg:border lg:border-border lg:bg-surface lg:p-10 lg:shadow-float">
-          <div className="flex items-center justify-between gap-3">
-            <ProgressDots total={TOTAL_STEPS} current={step} />
-            <span className="tabular text-caption text-text-3">
-              {step + 1} of {TOTAL_STEPS}
-            </span>
-          </div>
+      <main className="flex flex-1 flex-col">
+        <form onSubmit={onSubmit} noValidate className="relative z-10 mx-auto flex w-full max-w-xl flex-1 flex-col px-5 pt-6 lg:pt-10">
+          <div className="flex flex-1 flex-col lg:flex-none lg:rounded-xl lg:border lg:border-border lg:bg-surface lg:p-10 lg:shadow-float">
+            <div className="flex items-center justify-between gap-3">
+              <ProgressDots total={TOTAL_STEPS} current={step} />
+              <span className="tabular text-caption text-text-3">
+                {step + 1} of {TOTAL_STEPS}
+              </span>
+            </div>
 
-          <div
-            key={step}
-            className={cn(
-              'mt-8 flex flex-col animate-in fade-in-0 duration-(--dur-slow) ease-vireo motion-reduce:animate-none',
-              direction === 'forward' ? 'slide-in-from-right-6' : 'slide-in-from-left-6',
+            <div
+              key={step}
+              className={cn(
+                'mt-8 flex flex-col animate-in fade-in-0 duration-(--dur-slow) ease-vireo motion-reduce:animate-none',
+                direction === 'forward' ? 'slide-in-from-right-6' : 'slide-in-from-left-6',
+              )}
+            >
+              <p className="text-caption font-medium text-brand-soft">{current.eyebrow}</p>
+              <h1 className="mt-2 font-display text-3xl leading-tight font-semibold text-text lg:text-4xl">{current.title}</h1>
+              <p className="mt-3 text-base text-text-2">{current.subtitle}</p>
+              <div className="mt-8">{current.body}</div>
+            </div>
+
+            {formError && (
+              <p role="alert" className="mt-6 rounded-md border border-negative/40 bg-surface-2 px-4 py-3 text-sm text-negative">
+                {formError}
+              </p>
             )}
-          >
-            <p className="text-caption font-medium text-brand-soft">{current.eyebrow}</p>
-            <h1 className="mt-2 font-display text-3xl leading-tight font-semibold text-text lg:text-4xl">{current.title}</h1>
-            <p className="mt-3 text-base text-text-2">{current.subtitle}</p>
-            <div className="mt-8">{current.body}</div>
-          </div>
 
-          {formError && (
-            <p role="alert" className="mt-6 rounded-md border border-negative/40 bg-surface-2 px-4 py-3 text-sm text-negative">
-              {formError}
-            </p>
-          )}
-
-          {/* Footer: sticky on phones so the main action is always under the thumb */}
-          <div className="sticky bottom-0 -mx-5 mt-auto flex items-center gap-2 border-t border-border bg-bg/90 px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:static lg:mx-0 lg:mt-10 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
-            {step > 0 ? (
-              <Button type="button" variant="ghost" size="icon" aria-label="Back" onClick={() => goTo(step - 1)} disabled={submitting}>
-                <ArrowLeft />
-              </Button>
-            ) : (
-              <span className="size-11" aria-hidden="true" />
-            )}
-            <div className="ml-auto flex items-center gap-2">
-              <Button type="button" variant="ghost" onClick={() => advance(false)} disabled={submitting}>
-                Skip
-              </Button>
-              <Button type="submit" loading={submitting} className="min-w-32">
-                {isLast ? (
-                  <>
-                    Let’s go <PartyPopper />
-                  </>
-                ) : (
-                  <>
-                    Continue <ArrowRight />
-                  </>
-                )}
-              </Button>
+            {/* Footer: sticky on phones so the main action is always under the thumb */}
+            <div className="sticky bottom-0 -mx-5 mt-auto flex items-center gap-2 border-t border-border bg-bg/90 px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:static lg:mx-0 lg:mt-10 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+              {step > 0 ? (
+                <Button type="button" variant="ghost" size="icon" aria-label="Back" onClick={() => goTo(step - 1)} disabled={submitting}>
+                  <ArrowLeft />
+                </Button>
+              ) : (
+                <span className="size-11" aria-hidden="true" />
+              )}
+              <div className="ml-auto flex items-center gap-2">
+                <Button type="button" variant="ghost" onClick={() => advance(false)} disabled={submitting}>
+                  Skip
+                </Button>
+                <Button type="submit" loading={submitting} className="min-w-32">
+                  {isLast ? (
+                    <>
+                      Let’s go <PartyPopper />
+                    </>
+                  ) : (
+                    <>
+                      Continue <ArrowRight />
+                    </>
+                  )}
+                </Button>
+              </div>
             </div>
           </div>
-        </div>
-        <p className="hidden py-6 text-center text-caption text-text-3 lg:block">
-          {greeting ? `${greeting}you can change all of this later in Settings.` : 'You can change all of this later in Settings.'}
-        </p>
-      </form>
+          <p className="hidden py-6 text-center text-caption text-text-3 lg:block">
+            {greeting ? `${greeting}you can change all of this later in Settings.` : 'You can change all of this later in Settings.'}
+          </p>
+        </form>
+      </main>
     </div>
   );
 }

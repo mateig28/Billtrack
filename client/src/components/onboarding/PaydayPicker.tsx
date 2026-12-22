@@ -31,7 +31,7 @@ export function PaydayPicker({ value, onChange, labelledBy }: PaydayPickerProps)
             aria-label={`Day ${day}`}
             onClick={() => onChange(active ? null : day)}
             className={cn(
-              'tabular flex h-10 items-center justify-center rounded-sm text-sm font-medium outline-none transition-colors duration-(--dur-fast) ease-vireo focus-visible:ring-2 focus-visible:ring-ring',
+              'tabular flex h-11 items-center justify-center rounded-sm text-sm font-medium outline-none transition-colors duration-(--dur-fast) ease-vireo focus-visible:ring-2 focus-visible:ring-ring',
               active ? 'bg-brand text-on-brand' : 'bg-surface-2 text-text-2 hover:bg-surface-3 hover:text-text',
             )}
           >
