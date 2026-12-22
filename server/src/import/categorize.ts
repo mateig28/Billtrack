@@ -1,8 +1,7 @@
 import { z } from 'zod';
 import { prisma } from '../db';
 import { aiObject } from '../ai/generate';
-import { cacheKey } from '../ai/cache';
-import { DEMO_TEMPLATE_VERSION } from '../demo/ai-cache';
+import { SAMPLE_CATEGORIES } from '../demo/categories';
 import { merchantKey } from './normalize';
 import { AiError, toAiError } from '../ai/errors';
 
@@ -121,31 +120,20 @@ export async function categorize(userId: string, items: CategorizeItem[]): Promi
     .map((t) => `${t}: ${cats.filter((c) => c.type === t).map((c) => c.name).join(', ')}`)
     .join('\n');
 
-  // Demo visitors share saved answers per shop, so the sample statement and receipt need no live call.
-  // The key covers the exact text the AI saw, so only identical input gets the same answer.
+  // Demo visitors: a shop already in the demo's history keeps its category, and the sample files are
+  // known, so neither needs the AI.
   const demo = unknown.length ? (await prisma.user.findUnique({ where: { id: userId }, select: { isDemo: true } }))?.isDemo === true : false;
-  const demoKey = (item: CategorizeItem) => cacheKey(`demo:v${DEMO_TEMPLATE_VERSION}:category`, [categoryList, item.type, item.merchantKey, item.samples.slice(0, 2)]);
   if (demo) {
-    // A shop already in the demo's history keeps its category.
     const history = await prisma.transaction.findMany({ where: { userId, merchant: { not: null } }, select: { merchant: true, type: true, categoryId: true }, orderBy: { date: 'asc' } });
-    const known = new Map(history.map((t) => [`${t.type}:${merchantKey(t.merchant!)}`, t.categoryId]));
+    const own = new Map(history.map((t) => [`${t.type}:${merchantKey(t.merchant!)}`, t.categoryId]));
     for (let i = unknown.length - 1; i >= 0; i--) {
       const item = unknown[i];
-      const found = cats.find((c) => c.id === known.get(`${item.type}:${item.merchantKey}`));
+      const k = `${item.type}:${item.merchantKey}`;
+      const found = cats.find((c) => c.id === own.get(k)) ?? cats.find((c) => c.type === item.type && c.name === SAMPLE_CATEGORIES[k]);
       if (!found) continue;
-      out.set(`${item.type}:${item.merchantKey}`, { merchantKey: item.merchantKey, categoryId: found.id, categoryName: found.name, confidence: 1, cleanName: fallbackCleanName(item.samples[0] ?? item.merchantKey, item.merchantKey), via: 'rule' });
+      out.set(k, { merchantKey: item.merchantKey, categoryId: found.id, categoryName: found.name, confidence: own.has(k) ? 1 : 0.95, cleanName: fallbackCleanName(item.samples[0] ?? item.merchantKey, item.merchantKey), via: own.has(k) ? 'rule' : 'ai' });
       unknown.splice(i, 1);
-    }
-    const saved = await prisma.aiCache.findMany({ where: { key: { in: unknown.map(demoKey) } } });
-    const byKey = new Map(saved.map((s) => [s.key, s.response as { category: string; confidence: number; cleanName: string }]));
-    for (let i = unknown.length - 1; i >= 0; i--) {
-      const item = unknown[i];
-      const hit = byKey.get(demoKey(item));
-      const found = hit && cats.find((c) => c.type === item.type && c.name === hit.category);
-      if (!hit || !found) continue;
-      out.set(`${item.type}:${item.merchantKey}`, { merchantKey: item.merchantKey, categoryId: found.id, categoryName: found.name, confidence: hit.confidence, cleanName: hit.cleanName, via: 'ai' });
-      unknown.splice(i, 1);
-      aiUsed = true;
+      aiUsed = aiUsed || !own.has(k);
     }
   }
 
@@ -168,7 +156,6 @@ export async function categorize(userId: string, items: CategorizeItem[]): Promi
       });
       aiUsed = true;
       const byKey = new Map(object.results.map((r) => [r.merchantKey, r]));
-      const toSave: { key: string; feature: string; response: { category: string; confidence: number; cleanName: string } }[] = [];
       for (const item of batch) {
         const r = byKey.get(item.merchantKey);
         const cat = r && cats.find((c) => c.type === item.type && c.name.toLowerCase() === r.category.toLowerCase());
@@ -181,20 +168,8 @@ export async function categorize(userId: string, items: CategorizeItem[]): Promi
             cleanName: r.cleanName.trim() || fallbackCleanName(item.samples[0] ?? '', item.merchantKey),
             via: 'ai',
           });
-          if (demo) {
-            const s = out.get(`${item.type}:${item.merchantKey}`)!;
-            toSave.push({ key: demoKey(item), feature: 'demo', response: { category: cat.name, confidence: s.confidence, cleanName: s.cleanName } });
-          }
         }
       }
-      // A shop the AI skipped gets the keyword guess saved, or every visitor would ask about it again.
-      if (demo) {
-        for (const item of batch.filter((i) => !out.has(`${i.type}:${i.merchantKey}`))) {
-          const g = keywordGuess(item, cats);
-          toSave.push({ key: demoKey(item), feature: 'demo', response: { category: g.categoryName, confidence: g.confidence, cleanName: g.cleanName } });
-        }
-      }
-      if (toSave.length) await prisma.aiCache.createMany({ data: toSave, skipDuplicates: true }).catch((err) => console.error('Demo category cache write failed:', err));
     } catch (err) {
       aiError = toAiError(err);
     }

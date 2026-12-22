@@ -82,13 +82,12 @@ router.post(
       res.json({ ...meta, empty: true });
       return;
     }
-    // Demo visitors: this month and last come from saved roasts.
+    // Demo visitors' first roast of this month and last is written ahead; "Roast me again" asks the AI.
     const now = new Date();
-    const monthKey = (offset: number) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, 1)).toISOString().slice(0, 7);
-    if (isDemo && (body.month === monthKey(0) || body.month === monthKey(-1))) {
-      const ready = await demoRoast(facts, body.mode, body.month === monthKey(0) ? 'this month' : 'last month', body.take).catch(() => null);
-      res.setHeader('X-Demo-Source', ready?.source ?? 'fallback');
-      res.json(ready ? { ...meta, ...ready.roast, source: 'ai' } : { ...meta, ...templateRoast(facts, body.mode), source: 'template' });
+    const recent = [0, -1].map((offset) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, 1)).toISOString().slice(0, 7));
+    if (isDemo && body.take === 0 && recent.includes(body.month)) {
+      res.setHeader('X-Demo-Source', 'ready');
+      res.json({ ...meta, ...demoRoast(facts, body.mode), source: 'ready' });
       return;
     }
     try {

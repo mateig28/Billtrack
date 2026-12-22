@@ -1,9 +1,9 @@
-// Fills the demo's saved AI answers, so "Try the demo" visitors get them instantly and without using quota:
+// Checks the demo's ready answers, so "Try the demo" visitors get them instantly and without using quota:
 // the five suggested Future You questions, both roast tones for this month and last, the sample bank
 // statement's categories and the sample receipt's categories.
 // Usage: npm run demo:warm                      (production)
 //        BASE_URL=http://localhost:5173 npm run demo:warm
-// Safe to run again: answers already saved are not written a second time. Exits 1 if anything is missing.
+// They ship with the app (server/src/demo), so this writes nothing. Exits 1 if any path would call the AI.
 import { chromium } from 'playwright';
 import { demoLogin } from './demo-login.mjs';
 
@@ -22,7 +22,7 @@ const token = await demoLogin(page, base);
 const headers = { Authorization: `Bearer ${token}` };
 const results = [];
 const note = (name, state) => {
-  results.push({ name, ok: state === 'cache' || state === 'ai', state });
+  results.push({ name, ok: state === 'ready', state });
   console.log(`${state.padEnd(8)} ${name}`);
 };
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -56,7 +56,7 @@ try {
   const [res] = await Promise.all([answer('/api/import/categorize'), page.getByRole('button', { name: /looks right/i }).click({ timeout: 45_000 })]);
   const { suggestions } = await res.json();
   const guessed = suggestions.filter((s) => s.via === 'keywords').length;
-  note(`sample statement (${suggestions.length} shops)`, guessed ? `${guessed} guessed` : 'cache');
+  note(`sample statement (${suggestions.length} shops)`, guessed ? `${guessed} guessed` : 'ready');
 } catch (err) {
   note(`sample statement: ${err.message.split('\n')[0]}`, 'failed');
 }
@@ -67,12 +67,12 @@ try {
   const { receipt } = await res.json();
   const all = [receipt.suggestion, ...receipt.items.map((i) => i.suggestion)];
   const guessed = all.filter((s) => s.via === 'keywords').length;
-  note(`sample receipt (${receipt.items.length} items)`, guessed ? `${guessed} guessed` : 'cache');
+  note(`sample receipt (${receipt.items.length} items)`, guessed ? `${guessed} guessed` : 'ready');
 } catch (err) {
   note(`sample receipt: ${err.message.split('\n')[0]}`, 'failed');
 }
 
 await browser.close();
 const missing = results.filter((r) => !r.ok);
-console.log(missing.length ? `\n${missing.length} of ${results.length} not saved yet. Run it again in a few minutes.` : `\nAll ${results.length} demo answers are saved.`);
+console.log(missing.length ? `\n${missing.length} of ${results.length} demo paths are not ready.` : `\nAll ${results.length} demo paths are ready.`);
 process.exit(missing.length ? 1 : 0);

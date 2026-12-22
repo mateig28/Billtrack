@@ -63,17 +63,17 @@ router.post(
     const askedAt = new Date();
 
     try {
-      // Demo visitors' suggested questions come from saved answers (no live AI call, no quota).
+      // Demo visitors' suggested questions are written ahead and filled with live numbers: no AI call.
       const ready = user.isDemo ? await demoCoachAnswer(userId, body.message, body.age).catch(() => null) : null;
-      if (ready) res.setHeader('X-Demo-Source', ready.source);
-      const { text } = ready ?? (await aiReply({
+      if (ready) res.setHeader('X-Demo-Source', 'ready');
+      const text = ready ?? (await aiReply({
         system: persona(body.age, user.birthYear ? askedAt.getUTCFullYear() - user.birthYear : null, user.currency, user.displayName),
         messages: [
           ...history.reverse().map((m) => ({ role: m.role === 'user' ? ('user' as const) : ('assistant' as const), content: m.content })),
           { role: 'user' as const, content: body.message },
         ],
         tools: coachTools(userId),
-      }));
+      })).text;
       // Saved only once there is an answer, so a failed try leaves no orphan question.
       const question = await prisma.chatMessage.create({ data: { userId, role: 'user', content: body.message, createdAt: askedAt }, select });
       const answer = await prisma.chatMessage.create({ data: { userId, role: 'model', content: text }, select });
