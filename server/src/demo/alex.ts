@@ -101,7 +101,11 @@ export function buildAlexTransactions(now = new Date()): Tx[] {
 
     if (day === 14) add({ type: 'expense', cat: 'Tech & Gaming', amount: between(4.99, 24.99), merchant: 'GameVault', note: pick(['Game on sale', 'Season pass', 'In-game skins', 'Indie game']), date: d });
     if (day === 20) add({ type: 'expense', cat: 'Personal Care', amount: between(5.5, 12), merchant: 'Glow Pharmacy', note: 'Skincare', date: d });
-    if (day === 11 && rnd() < 0.7) add({ type: 'expense', cat: 'Entertainment', amount: 8.5, merchant: 'Starlight Cinema', note: 'Movie night', date: d });
+    // Cinema nights land on a different day each month, so they read as a habit, not a subscription.
+    if (day === 11 && rnd() < 0.7) {
+      const night = utcNoon(y, m, [6, 19, 9, 24, 8, 21, 11, 25, 7, 18, 10, 23][m]);
+      if (night <= today) add({ type: 'expense', cat: 'Entertainment', amount: 8.5, merchant: 'Starlight Cinema', note: 'Movie night', date: night });
+    }
 
     // One-offs
     if (monthsAgo === 2 && day === 6) add({ type: 'expense', cat: 'Clothes & Sneakers', amount: 119, merchant: 'Sole Society', note: 'New sneakers (worth it?)', date: d });
@@ -226,6 +230,8 @@ export async function createAlexDemo(now = new Date()) {
         { userId, name: 'Air Max sneakers', price: 129, emoji: '👟', reason: 'Saw them on a friend', status: 'cooling', createdAt: new Date(now.getTime() - 17 * h), cooldownEndsAt: new Date(now.getTime() + 31 * h) },
         { userId, name: 'Mechanical keyboard', price: 79, emoji: '⌨️', reason: 'For gaming and school', status: 'ready', createdAt: new Date(now.getTime() - 53 * h), cooldownEndsAt: new Date(now.getTime() - 5 * h) },
         { userId, name: 'Bluetooth speaker', price: 45, emoji: '🔊', status: 'skipped', createdAt: new Date(now.getTime() - 12 * 24 * h), cooldownEndsAt: new Date(now.getTime() - 10 * 24 * h), decidedAt: new Date(now.getTime() - 10 * 24 * h) },
+        { userId, name: 'LED strip lights', price: 70, emoji: '💡', status: 'skipped', createdAt: new Date(now.getTime() - 30 * 24 * h), cooldownEndsAt: new Date(now.getTime() - 28 * 24 * h), decidedAt: new Date(now.getTime() - 27 * 24 * h) },
+        { userId, name: 'Limited hoodie', price: 59, emoji: '🧥', status: 'skipped', createdAt: new Date(now.getTime() - 47 * 24 * h), cooldownEndsAt: new Date(now.getTime() - 45 * 24 * h), decidedAt: new Date(now.getTime() - 45 * 24 * h) },
       ],
     });
 

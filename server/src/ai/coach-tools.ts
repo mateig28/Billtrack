@@ -5,7 +5,9 @@ import { z } from 'zod';
 import { prisma } from '../db';
 import { calculateGoalProgress } from '../engine/goals';
 import { projectSavings, round2 } from '../engine/math';
-import { getMoneyOnHand, getMonthlyStats } from '../engine/stats';
+import { loadForecast } from '../engine/context';
+import { dayKey, lowestPoint } from '../engine/forecast';
+import { getMonthlyStats } from '../engine/stats';
 import { monthlyAmount } from '../recurring/engine';
 
 const periodSchema = z
@@ -77,21 +79,20 @@ export function coachTools(userId: string) {
         (await getMonthlyStats(userId, months)).map((s) => ({ month: s.month, money_in: s.income, money_out: s.expenses, left_over: s.net, complete: s.full })),
     }),
     get_balance_and_forecast: tool({
-      description: 'Money the user has right now, and planned or repeating money in and out over the next days.',
+      description: 'Spendable money now, the expected balance over the next days (includes everyday spending), what is safe to spend before money next arrives, and planned or repeating items.',
       inputSchema: z.object({ days: z.number().int().min(1).max(90) }),
       execute: async ({ days }) => {
-        const until = new Date(Date.now() + days * 86_400_000);
-        const [have, deposits, spentGoals, upcoming] = await Promise.all([
-          getMoneyOnHand(userId),
-          prisma.savingsDeposit.aggregate({ where: { userId }, _sum: { amount: true } }),
-          prisma.savingGoal.aggregate({ where: { userId, isCompleted: true }, _sum: { targetAmount: true } }),
-          prisma.recurringRule.findMany({ where: { userId, active: true, nextDate: { lte: until } }, select: { name: true, type: true, amount: true, nextDate: true } }),
-        ]);
+        const f = await loadForecast(userId);
+        const window = f.points.slice(0, days + 1);
+        const last = window[window.length - 1];
         return {
-          money_now: have,
-          of_which_set_aside_for_goals: round2(Math.max(0, (deposits._sum.amount ?? 0) - (spentGoals._sum.targetAmount ?? 0))),
-          next_repeating: upcoming.map((r) => ({ name: r.name, type: r.type, amount: r.amount, date: r.nextDate.toISOString().slice(0, 10) })),
-          note: 'Everyday spending is not included in this view.',
+          spendable_now: f.balance,
+          expected_balance: { date: last.date, amount: last.balance },
+          lowest_expected: lowestPoint(window),
+          safe_to_spend_before_next_money: f.safeToSpend,
+          next_money_date: dayKey(f.nextIncomeDate),
+          upcoming: f.events.filter((e) => dayKey(e.date) <= last.date).slice(0, 15).map((e) => ({ name: e.name, amount: e.amount, date: dayKey(e.date) })),
+          note: 'Money set aside for goals is not counted as spendable.',
         };
       },
     }),
