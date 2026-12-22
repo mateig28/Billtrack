@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [2.0.0] — Checkpoint week (21–27 Dec 2026)
 
 ### Added
+- **Worth knowing** — short cards on Home tell you what changed: a budget running out, money that just arrived, a goal falling behind. Act in a tap or dismiss.
+- **Roast my month** — a gentle or brutal recap of your spending, on a card you can save and share.
 - **Forgotten subscriptions** — Vireo spots charges that keep coming back, shows what they cost a year and lets you track them or wave them off. Price rises get flagged.
 - **Impulse Guard** — park something you want, sleep on it, then decide. See what it costs in hours of work, and watch the money you didn't spend add up.
 - **Forecast** — see your balance for the next 90 days, with paydays, big bills and your lowest point marked. Home now shows what's safe to spend until money next comes in.

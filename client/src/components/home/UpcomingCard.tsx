@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarClock, Flame, Lightbulb, Repeat, type LucideIcon } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import { CalendarClock, Repeat } from 'lucide-react';
 import { Money } from '@/components/ui/money';
 import { Skeleton } from '@/components/ui/skeleton';
 import api from '@/lib/api';
@@ -144,33 +143,6 @@ export function UpcomingCard({ planned }: { planned: Section<Transaction[]> }) {
           </span>
         </Link>
       )}
-    </HomeCard>
-  );
-}
-
-const SOON: { icon: LucideIcon; title: string; text: string }[] = [
-  { icon: Lightbulb, title: 'Insights', text: 'Patterns in your spending, spotted for you.' },
-  { icon: Flame, title: 'Roast my month', text: 'An honest, slightly savage recap. With love.' },
-];
-
-/** Clearly-marked placeholders for features shipping later this week. */
-export function ComingSoonCard() {
-  return (
-    <HomeCard title="More coming this week">
-      <ul className="flex flex-col gap-2">
-        {SOON.map(({ icon: Icon, title, text }) => (
-          <li key={title} className="flex items-center gap-3 rounded-md bg-surface-2 p-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-surface-3 text-text-2">
-              <Icon className="size-4" strokeWidth={1.75} aria-hidden="true" />
-            </span>
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="text-sm font-medium text-text">{title}</span>
-              <span className="text-caption text-text-3">{text}</span>
-            </span>
-            <Badge tone="outline">Soon</Badge>
-          </li>
-        ))}
-      </ul>
     </HomeCard>
   );
 }

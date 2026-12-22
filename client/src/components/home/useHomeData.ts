@@ -32,8 +32,8 @@ function settle<T, R = T>(result: PromiseSettledResult<{ data: T }>, map?: (data
 export function useHomeData(month: number, year: number) {
   const [data, setData] = useState<HomeData>(LOADING);
 
-  const load = useCallback(async () => {
-    setData(LOADING);
+  const load = useCallback(async (quiet = false) => {
+    if (!quiet) setData(LOADING);
     const [balance, summary, goals, recent, planned] = await Promise.allSettled([
       api.get<BalanceSummary>('/finance/balance'),
       api.get<MonthlySummary>(`/finance/summary?month=${month}&year=${year}`),
@@ -54,5 +54,9 @@ export function useHomeData(month: number, year: number) {
     void load();
   }, [load]);
 
-  return { data, reload: load };
+  const reload = useCallback(() => load(), [load]);
+  /** Re-fetch without flashing skeletons, after a small change made from Home itself. */
+  const refresh = useCallback(() => load(true), [load]);
+
+  return { data, reload, refresh };
 }

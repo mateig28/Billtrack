@@ -8,7 +8,9 @@ import { HeroBalance } from '@/components/home/HeroBalance';
 import { SpendingDonut } from '@/components/home/SpendingDonut';
 import { GoalsCard } from '@/components/home/GoalsCard';
 import { RecentCard } from '@/components/home/RecentCard';
-import { ComingSoonCard, UpcomingCard } from '@/components/home/UpcomingCard';
+import { UpcomingCard } from '@/components/home/UpcomingCard';
+import { InsightsCarousel } from '@/components/home/InsightsCarousel';
+import { RoastHomeCard } from '@/components/roast/RoastHomeCard';
 import { useHomeData, type HomeData } from '@/components/home/useHomeData';
 
 function greetingFor(hour: number): string {
@@ -37,7 +39,7 @@ export function DashboardPage() {
   const month = now.getMonth() + 1;
   const year = now.getFullYear();
   const monthName = formatDate(now, { month: 'long' });
-  const { data, reload } = useHomeData(month, year);
+  const { data, reload, refresh } = useHomeData(month, year);
   const [addOpen, setAddOpen] = useState(false);
 
   const isBrandNew = data.recent.status === 'ok' && data.recent.data.total === 0;
@@ -60,6 +62,8 @@ export function DashboardPage() {
         payday={user?.payday}
         onRetry={reload}
       />
+
+      <InsightsCarousel onMoneyMoved={refresh} />
 
       {isBrandNew && (
         <section className="flex flex-col items-start gap-4 rounded-lg border border-dashed border-border-strong bg-surface p-5 sm:flex-row sm:items-center">
@@ -87,7 +91,7 @@ export function DashboardPage() {
         <div className="flex flex-col gap-4 lg:col-span-2 lg:gap-6">
           <GoalsCard goals={data.goals} onRetry={reload} />
           {!isBrandNew && <UpcomingCard planned={data.planned} />}
-          <ComingSoonCard />
+          {!isBrandNew && <RoastHomeCard />}
         </div>
       </div>
 

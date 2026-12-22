@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, BarChart3, ChevronLeft, ChevronRight, PiggyBank, RotateCw, Scale } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, BarChart3, ChevronLeft, ChevronRight, Flame, PiggyBank, RotateCw, Scale } from 'lucide-react';
+import { RoastSheet } from '@/components/roast/RoastSheet';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardDescription, CardHeader, CardLabel, CardTitle } from '@/components/ui/card';
 import { StatCard } from '@/components/ui/stat-card';
@@ -91,6 +92,7 @@ export function ReportsPage() {
   const [period, setPeriod] = useState(current);
   const [range, setRange] = useState<Range>('6');
   const [topKind, setTopKind] = useState<TopKind>('merchants');
+  const [roastOpen, setRoastOpen] = useState(false);
 
   const { month, year } = period;
   const isCurrent = month === current.month && year === current.year;
@@ -107,7 +109,16 @@ export function ReportsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Reports" description="Where your money came from, where it went, and how this month stacks up." />
+      <PageHeader
+        title="Reports"
+        description="Where your money came from, where it went, and how this month stacks up."
+        actions={
+          <Button variant="secondary" onClick={() => setRoastOpen(true)}>
+            <Flame aria-hidden="true" /> Roast my month
+          </Button>
+        }
+      />
+      <RoastSheet open={roastOpen} onOpenChange={setRoastOpen} initialMonth={`${year}-${String(month).padStart(2, '0')}`} />
 
       {/* Period switcher */}
       <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-surface p-1.5">
