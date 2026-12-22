@@ -1,27 +1,25 @@
 import { useMemo, useState } from 'react';
-import { AlertTriangle, CreditCard, Plus, Sparkles } from 'lucide-react';
+import { AlertTriangle, CreditCard, Plus, TrendingUp } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Money } from '@/components/ui/money';
 import { EmptyState } from '@/components/ui/empty-state';
+import { formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { RuleSheet, type RuleSheetMode } from './RuleSheet';
 import { RecurringSkeleton, RuleRow } from './RecurringTab';
 import { useRecurring } from './useRecurring';
 import { relativeDay, yearlyAmount } from './shared';
-
-function Teaser() {
-  return (
-    <p className="flex items-center gap-2 rounded-md border border-dashed border-border-strong px-3 py-2.5 text-caption text-text-3">
-      <Sparkles className="size-4 shrink-0 text-brand-soft" strokeWidth={1.75} aria-hidden="true" />
-      Soon: Vireo will spot subscriptions you forgot about, straight from your history.
-    </p>
-  );
-}
+import { useDetected } from './SuggestedData';
+import { SuggestedSubscriptions } from './SuggestedSubscriptions';
 
 /** Activity → Subscriptions: repeating payments marked as subscriptions, with monthly and yearly cost. */
 export function SubscriptionsTab() {
   const { state, reload } = useRecurring({ withUpcoming: false });
   const [sheet, setSheet] = useState<RuleSheetMode>(null);
+  const detected = useDetected();
+  const increases = detected.state.status === 'ready' ? detected.state.data.priceIncreases : [];
+  const hasSuggestions = detected.state.status === 'ready' && detected.state.data.suggestions.length > 0;
 
   const subs = useMemo(
     () =>
@@ -33,6 +31,18 @@ export function SubscriptionsTab() {
     [state],
   );
   const monthly = subs.filter((s) => s.active).reduce((sum, s) => sum + s.monthlyAmount, 0);
+
+  const suggested = (
+    <SuggestedSubscriptions
+      state={detected.state}
+      onRetry={() => void detected.reload()}
+      onSorted={(key, action) => {
+        detected.remove(key);
+        if (action === 'track') void reload(true);
+        void detected.reload(true);
+      }}
+    />
+  );
 
   let body;
   if (state.status === 'loading') body = <RecurringSkeleton />;
@@ -47,18 +57,24 @@ export function SubscriptionsTab() {
     );
   else if (subs.length === 0)
     body = (
-      <div className="flex flex-col gap-3">
-        <EmptyState
-          icon={CreditCard}
-          title="No subscriptions tracked"
-          description="Streaming, music, cloud storage, the gym. Add one and flip on “It’s a subscription” to see what it really costs per year."
-          action={
-            <Button onClick={() => setSheet({ kind: 'new', subscription: true })}>
-              <Plus aria-hidden="true" /> Add a subscription
-            </Button>
-          }
-        />
-        <Teaser />
+      <div className="flex flex-col gap-4">
+        {suggested}
+        {hasSuggestions ? (
+          <Button variant="secondary" className="self-start" onClick={() => setSheet({ kind: 'new', subscription: true })}>
+            <Plus aria-hidden="true" /> Add one by hand
+          </Button>
+        ) : (
+          <EmptyState
+            icon={CreditCard}
+            title="No subscriptions tracked"
+            description="Streaming, music, cloud storage, the gym. Add one and flip on “It’s a subscription” to see what it really costs per year."
+            action={
+              <Button onClick={() => setSheet({ kind: 'new', subscription: true })}>
+                <Plus aria-hidden="true" /> Add a subscription
+              </Button>
+            }
+          />
+        )}
       </div>
     );
   else
@@ -78,33 +94,42 @@ export function SubscriptionsTab() {
           {subs.filter((s) => s.active).length} active. Worth asking: which ones did you actually use this month?
         </p>
 
+        {suggested}
+
         <ul className="flex flex-col">
-          {subs.map((r) => (
-            <RuleRow
-              key={r.id}
-              rule={r}
-              onOpen={() => setSheet({ kind: 'edit', rule: r })}
-              subtitle={r.active ? `Next charge ${relativeDay(r.nextDate, true)}` : undefined}
-              right={
-                <span className="flex shrink-0 flex-col items-end gap-0.5">
-                  <span className={cn('text-sm font-semibold', r.active ? 'text-text' : 'text-text-3')}>
-                    <Money amount={r.monthlyAmount} />
-                    <span className="text-caption font-normal text-text-3">/mo</span>
+          {subs.map((r) => {
+            const rise = increases.find((i) => i.ruleId === r.id);
+            return (
+              <RuleRow
+                key={r.id}
+                rule={r}
+                onOpen={() => setSheet({ kind: 'edit', rule: r })}
+                subtitle={r.active ? `Next charge ${relativeDay(r.nextDate, true)}` : undefined}
+                right={
+                  <span className="flex shrink-0 flex-col items-end gap-0.5">
+                    <span className={cn('text-sm font-semibold', r.active ? 'text-text' : 'text-text-3')}>
+                      <Money amount={r.monthlyAmount} />
+                      <span className="text-caption font-normal text-text-3">/mo</span>
+                    </span>
+                    <span className="text-caption text-text-3">
+                      <Money amount={yearlyAmount(r)} decimals={0} />
+                      /yr
+                    </span>
+                    {rise && (
+                      <Badge tone="caution" title={`Price went from ${formatMoney(rise.from)} to ${formatMoney(rise.to)}`}>
+                        <TrendingUp aria-hidden="true" /> Now {formatMoney(rise.to)}
+                      </Badge>
+                    )}
                   </span>
-                  <span className="text-caption text-text-3">
-                    <Money amount={yearlyAmount(r)} decimals={0} />
-                    /yr
-                  </span>
-                </span>
-              }
-            />
-          ))}
+                }
+              />
+            );
+          })}
         </ul>
 
         <Button variant="secondary" className="self-start" onClick={() => setSheet({ kind: 'new', subscription: true })}>
           <Plus aria-hidden="true" /> Add a subscription
         </Button>
-        <Teaser />
       </div>
     );
 

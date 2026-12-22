@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Radar, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -6,6 +6,7 @@ import { Card } from '@/components/ui/card';
 import { Money } from '@/components/ui/money';
 import { CategoryBubble } from '@/components/activity/TransactionRow';
 import { ConfirmSheet } from '@/components/budgets/confirm-sheet';
+import api from '@/lib/api';
 import type { CommitResult, ImportCategory } from './types';
 
 interface SuccessStepProps {
@@ -15,6 +16,39 @@ interface SuccessStepProps {
   undoing: boolean;
   onUndo: () => void;
   onAnother: () => void;
+}
+
+/** "We spotted N possible subscriptions": says nothing when there are none or the check fails. */
+function SpottedSubscriptions() {
+  const [count, setCount] = useState(0);
+
+  useEffect(() => {
+    let live = true;
+    api
+      .get<{ suggestions: unknown[] }>('/subscriptions')
+      .then(({ data }) => live && setCount(data.suggestions?.length ?? 0))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  if (count === 0) return null;
+  return (
+    <Link
+      to="/activity?tab=subscriptions"
+      className="flex min-h-11 items-center gap-3 rounded-lg border border-brand-soft/30 bg-surface px-4 py-3 text-sm text-text outline-none transition-colors duration-(--dur-fast) ease-vireo hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <Radar className="size-4.5 shrink-0 text-brand-soft" strokeWidth={1.75} aria-hidden="true" />
+      <span className="flex-1">
+        We spotted {count} possible {count === 1 ? 'subscription' : 'subscriptions'}
+      </span>
+      <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-brand-soft">
+        Review
+        <ArrowRight className="size-4" aria-hidden="true" />
+      </span>
+    </Link>
+  );
 }
 
 export function SuccessStep({ result, categories, activityHref, undoing, onUndo, onAnother }: SuccessStepProps) {
@@ -78,10 +112,7 @@ export function SuccessStep({ result, categories, activityHref, undoing, onUndo,
         </Card>
       )}
 
-      <p className="inline-flex items-center gap-2 px-1 text-caption text-text-3">
-        <Radar className="size-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-        Soon Vireo will spot subscriptions hiding in your imports.
-      </p>
+      <SpottedSubscriptions />
 
       <div className="flex flex-col gap-2 sm:flex-row-reverse sm:justify-between">
         <Button asChild>
