@@ -46,7 +46,7 @@ for (const theme of ['dark', 'light']) {
       const res = await page.goto(`${base}${p}`, { waitUntil: 'networkidle' });
       if (!res || res.status() >= 400) problems.push(`[${theme} ${vp.name}] ${p} → HTTP ${res?.status()}`);
       await page.waitForTimeout(500);
-      const name = `${p === '/' ? 'home' : p.slice(1).replace(/\//g, '-')}-${theme}-${vp.name}.png`;
+      const name = `${p === '/' ? 'home' : p.slice(1).replace(/[/?=]+/g, '-')}-${theme}-${vp.name}.png`;
       await page.screenshot({ path: outDir + name, fullPage: true });
     }
     await context.close();
