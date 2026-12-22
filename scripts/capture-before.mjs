@@ -1,13 +1,16 @@
 // Captures "before" screenshots of the original Billtrack (baseline-demo deployment).
 // Usage: BASELINE_URL=https://... BASELINE_DEMO_PASSWORD=... node scripts/capture-before.mjs
+// ONLY=en writes the English Before → After set (phone screen only, no admin) to docs/before/en/.
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const base = process.env.BASELINE_URL;
 const password = process.env.BASELINE_DEMO_PASSWORD;
 if (!base || !password) throw new Error('BASELINE_URL and BASELINE_DEMO_PASSWORD are required');
 
-const outDir = new URL('../docs/before/', import.meta.url);
+const pairs = process.env.ONLY === 'en';
+const outDir = new URL(pairs ? '../docs/before/en/' : '../docs/before/', import.meta.url);
 mkdirSync(outDir, { recursive: true });
 
 const viewports = [
@@ -18,13 +21,13 @@ const viewports = [
 const browser = await chromium.launch();
 const errors = [];
 
-for (const vp of viewports) {
+for (const vp of pairs ? viewports.slice(0, 1) : viewports) {
   const context = await browser.newContext({ viewport: vp, deviceScaleFactor: 2 });
   const page = await context.newPage();
   page.on('console', (m) => m.type() === 'error' && errors.push(`${vp.name}: ${m.text()}`));
   const shot = async (name) => {
     await page.waitForTimeout(900);
-    await page.screenshot({ path: new URL(`${name}-${vp.name}.png`, outDir).pathname.slice(1), fullPage: true });
+    await page.screenshot({ path: fileURLToPath(new URL(`${name}-${vp.name}.png`, outDir)), fullPage: !pairs });
     console.log(`saved ${name}-${vp.name}.png`);
   };
 
@@ -48,7 +51,7 @@ for (const vp of viewports) {
   await page.locator('.txn-main').first().click();
   await shot('06-transaction-detail');
   await page.goto(`${base}/transactions`, { waitUntil: 'networkidle' });
-  await page.getByText('Planificate').first().click();
+  await page.getByText(/Planificate|Planned/).first().click();
   await page.waitForLoadState('networkidle');
   await shot('07-planned');
 
@@ -56,8 +59,10 @@ for (const vp of viewports) {
   await shot('08-savings-goals-budgets');
   await page.goto(`${base}/settings`, { waitUntil: 'networkidle' });
   await shot('09-settings');
-  await page.goto(`${base}/admin`, { waitUntil: 'networkidle' });
-  await shot('10-admin');
+  if (!pairs) {
+    await page.goto(`${base}/admin`, { waitUntil: 'networkidle' });
+    await shot('10-admin');
+  }
 
   await context.close();
 }

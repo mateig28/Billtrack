@@ -23,7 +23,7 @@ The demo gives you your own copy of **Alex**, a fictional student with six month
 
 Vireo used to be **Billtrack**, a family budgeting app where every transaction was typed in by hand and only an admin could create accounts.
 
-**[Try the original Billtrack](https://billtrack-git-baseline-demo-en-mateig28s-projects.vercel.app)**, an English copy of the baseline so you can read it (login available on request: accounts there are created by an admin, which was rather the point). The untouched Romanian original lives on the `baseline-demo` branch. Details in [docs/BASELINE.md](docs/BASELINE.md).
+**[Try the original Billtrack](https://billtrack-git-baseline-demo-en-mateig28s-projects.vercel.app)**, an English copy of the baseline so you can read it. Log in with `judge` / `checkpoint2026` (a view-only account with sample data: accounts there are created by an admin, which was rather the point). The untouched Romanian original lives on the `baseline-demo` branch. Details in [docs/BASELINE.md](docs/BASELINE.md).
 
 <table>
   <tr>
@@ -31,8 +31,16 @@ Vireo used to be **Billtrack**, a family budgeting app where every transaction w
     <th width="50%">Vireo (after)</th>
   </tr>
   <tr>
-    <td align="center"><img src="docs/before/en/01-login-mobile.png" width="260" alt="Old Billtrack login: no sign-up"></td>
+    <td align="center"><img src="docs/before/en/01-login-mobile.png" width="240" alt="Old login: no way to sign up"></td>
     <td align="center"><img src="docs/submission/screenshots/01-landing.png" width="260" alt="Vireo landing page with Try the demo"></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/before/en/02-dashboard-mobile.png" width="240" alt="Old dashboard"></td>
+    <td align="center"><img src="docs/submission/screenshots/after-home.png" width="260" alt="Vireo home with safe to spend"></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/before/en/04-add-expense-form-mobile.png" width="240" alt="Old add expense form"></td>
+    <td align="center"><img src="docs/submission/screenshots/after-add.png" width="260" alt="Vireo add transaction sheet"></td>
   </tr>
 </table>
 

@@ -58,7 +58,7 @@ https://github.com/mateig28/Billtrack/commit/452f367ea4cf763536ce58960b3f777d4ce
 **The "before" version** (if there is a field for it, otherwise it is already in the description)
 ```
 https://billtrack-git-baseline-demo-en-mateig28s-projects.vercel.app
-Login: judge / checkpoint2026   (CHECK: paste this line only after the account exists)
+Login: judge / checkpoint2026
 ```
 
 **Patch notes**

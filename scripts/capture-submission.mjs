@@ -62,6 +62,14 @@ const desktopShot = async (page, name) => {
 }
 {
   const page = await session(PHONE, 'dark');
+  // README Before → After pairs (not part of the gallery).
+  await go(page, '/');
+  await framed(page, 'after-home.png');
+  await page.getByRole('button', { name: /^add/i }).first().click();
+  await page.getByRole('button', { name: /add manually/i }).click();
+  await page.waitForTimeout(800);
+  await framed(page, 'after-add.png');
+
   await go(page, '/snap');
   await page.getByTestId('snap-sample').click();
   await page.getByTestId('snap-receipt-review').waitFor({ timeout: 60_000 });
