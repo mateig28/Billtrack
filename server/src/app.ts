@@ -16,6 +16,8 @@ import demoRoutes from './routes/demo';
 import aiRoutes from './routes/ai';
 import importRoutes from './routes/import';
 import snapRoutes from './routes/snap';
+import futureRoutes from './routes/future';
+import chatRoutes from './routes/chat';
 import recurringRoutes, { cronRouter, lazyRecurring } from './routes/recurring';
 
 dotenv.config({ path: path.resolve(process.cwd(), '../.env') });
@@ -43,6 +45,8 @@ app.use('/api/recurring', recurringRoutes);
 app.use('/api/import', importRoutes);
 app.use('/api/snap', snapRoutes);
 app.use('/api/cron', cronRouter);
+app.use('/api/future', futureRoutes);
+app.use('/api/chat', chatRoutes);
 
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true });

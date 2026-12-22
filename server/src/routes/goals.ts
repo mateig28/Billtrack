@@ -1,6 +1,7 @@
 import { Router, Response } from 'express';
 import { prisma } from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
+import { calculateGoalProgress } from '../engine/goals';
 
 const router = Router();
 
@@ -10,51 +11,6 @@ function parseDeadline(value: unknown): Date | null | undefined {
   if (typeof value !== 'string') return undefined;
   const d = new Date(value);
   return Number.isNaN(d.getTime()) ? undefined : d;
-}
-
-// Compute goal progress from the savings pool.
-// Deposits marked for a goal count for that goal first; the rest of the pool fills goals in priority order.
-async function calculateGoalProgress(userId: string) {
-  const deposits = await prisma.savingsDeposit.findMany({ where: { userId }, select: { amount: true, goalId: true } });
-  const totalDeposits = deposits.reduce((sum, d) => sum + d.amount, 0);
-
-  // Active goals ordered by priority
-  const goals = await prisma.savingGoal.findMany({
-    where: { userId, isCompleted: false },
-    orderBy: [{ priority: 'asc' }, { createdAt: 'asc' }],
-  });
-
-  // Completed goals (their amount has left savings)
-  const completedGoals = await prisma.savingGoal.findMany({
-    where: { userId, isCompleted: true },
-  });
-  const completedAmount = completedGoals.reduce((sum, g) => sum + g.targetAmount, 0);
-
-  // Pool available for goals = deposits - what was spent on completed goals
-  let remainingPool = Math.max(0, totalDeposits - completedAmount);
-
-  // 1) Earmarked deposits
-  const earmarked = new Map<string, number>();
-  for (const g of goals) {
-    const tagged = deposits.filter((d) => d.goalId === g.id).reduce((sum, d) => sum + d.amount, 0);
-    const take = Math.min(tagged, g.targetAmount, remainingPool);
-    earmarked.set(g.id, take);
-    remainingPool -= take;
-  }
-
-  // 2) The rest in priority order
-  const goalsWithProgress = goals.map((goal) => {
-    const base = earmarked.get(goal.id) ?? 0;
-    const extra = Math.min(remainingPool, goal.targetAmount - base);
-    remainingPool -= extra;
-    const allocated = base + extra;
-    const progressPercent = goal.targetAmount > 0
-      ? Math.min(100, Math.round((allocated / goal.targetAmount) * 100))
-      : 0;
-    return { ...goal, currentAmount: allocated, progressPercent };
-  });
-
-  return goalsWithProgress;
 }
 
 // GET /api/finance/goals — list goals with progress computed from savings
