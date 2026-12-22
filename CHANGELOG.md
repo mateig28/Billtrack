@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [2.0.0] — Checkpoint week (21–27 Dec 2026)
 
 ### Added
+- **Forecast** — see your balance for the next 90 days, with paydays, big bills and your lowest point marked. Home now shows what's safe to spend until money next comes in.
+- **Can I afford it?** — type a price and get a straight answer, how much it delays your goals and when it gets comfortable. Then plan it, or park it for later.
 - **Future You** — pick an age and see what today's habits add up to, next to an upgraded you who trims a little and invests the difference.
 - **What-if** — play with monthly amounts, years and returns, try ready-made ideas from your own numbers, and see when you'd reach each goal.
 - **Apply to a goal** — like a pace? Set it on a goal: its target date moves to match, and Goals shows what to put aside each month.

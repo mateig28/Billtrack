@@ -1,4 +1,6 @@
 import { ArrowDownLeft, ArrowUpRight, Banknote, CreditCard, Sprout } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { day, useForecast } from '@/components/future/forecast/useForecast';
 import { Money } from '@/components/ui/money';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatMoney } from '@/lib/format';
@@ -26,7 +28,7 @@ function daysUntilPayday(payday: number, now = new Date()): number {
   return Math.max(1, Math.round((next.getTime() - today.getTime()) / 86_400_000));
 }
 
-/** The top of Home: available balance (count-up), cash/card split, a simple safe-to-spend estimate, this month in/out. */
+/** The top of Home: available balance (count-up), cash/card split, safe to spend, this month in/out. */
 export function HeroBalance({ balance, summary, monthName, payday, onRetry }: HeroBalanceProps) {
   return (
     <section
@@ -47,6 +49,9 @@ export function HeroBalance({ balance, summary, monthName, payday, onRetry }: He
 }
 
 function BalanceBlock({ balance, payday, onRetry }: Pick<HeroBalanceProps, 'balance' | 'payday' | 'onRetry'>) {
+  // Asked again whenever the balance moves.
+  const forecast = useForecast(balance.status === 'ok' ? `${balance.data.available}|${balance.data.pendingExpenses}` : null);
+
   if (balance.status === 'loading') {
     return (
       <div className="flex flex-col gap-3" aria-busy="true">
@@ -66,9 +71,6 @@ function BalanceBlock({ balance, payday, onRetry }: Pick<HeroBalanceProps, 'bala
   }
 
   const b = balance.data;
-  const safe = Math.max(0, b.available - b.pendingExpenses);
-  const days = payday ? daysUntilPayday(payday) : null;
-  const perDay = days ? safe / days : null;
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
@@ -90,22 +92,40 @@ function BalanceBlock({ balance, payday, onRetry }: Pick<HeroBalanceProps, 'bala
           Card <Money amount={b.cardBalance} className="font-medium text-text" />
         </span>
       </div>
-      <div className="mt-1 flex flex-col items-start gap-1.5">
-        <span className="inline-flex min-h-9 items-center gap-2 rounded-full bg-brand-tint px-3.5 text-sm text-brand-soft">
-          <Sprout className="size-4" aria-hidden="true" />
-          <span>
-            Safe to spend <span className="font-semibold tabular">{formatMoney(safe, undefined, { decimals: 0 })}</span>
-            {perDay !== null && (
-              <span className="text-text-2">
-                {' '}· ~{formatMoney(perDay, undefined, { decimals: 0 })}/day
-              </span>
-            )}
-          </span>
+      <SafeToSpend balance={b} payday={payday} forecast={forecast} />
+    </div>
+  );
+}
+
+/** The forecast's figure: bills before the next money in and a cushion are already taken out. */
+function SafeToSpend({ balance, payday, forecast }: { balance: BalanceSummary; payday: number | null | undefined; forecast: ReturnType<typeof useForecast> }) {
+  if (forecast.loading) return <Skeleton className="mt-1 h-9 w-56 rounded-full" />;
+
+  // If the forecast can't load, fall back to the plain sum.
+  const f = forecast.data;
+  // A brand-new account has nothing to estimate from yet.
+  if (f && !f.enoughData) return null;
+  const safe = f ? f.safeToSpend : Math.max(0, balance.available - balance.pendingExpenses);
+  const days = f ? f.daysToIncome : payday ? daysUntilPayday(payday) : null;
+  const perDay = f ? f.perDay : days ? safe / days : null;
+
+  return (
+    <div className="mt-1 flex flex-col items-start gap-1.5">
+      <Link
+        to="/future?tab=forecast"
+        className="inline-flex min-h-9 items-center gap-2 rounded-full bg-brand-tint px-3.5 text-sm text-brand-soft outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <Sprout className="size-4 shrink-0" aria-hidden="true" />
+        <span>
+          Safe to spend <span className="font-semibold tabular">{formatMoney(safe, undefined, { decimals: 0 })}</span>
+          {perDay !== null && <span className="text-text-2"> · ~{formatMoney(perDay, undefined, { decimals: 0 })}/day</span>}
         </span>
-        <span className="pl-1 text-xs text-text-3">
-          {days !== null ? `${days} ${days === 1 ? 'day' : 'days'} to payday. ` : ''}Simple estimate: balance minus planned spending. Smarter forecast lands soon.
-        </span>
-      </div>
+      </Link>
+      <span className="pl-1 text-xs text-text-3">
+        {f
+          ? `Until money comes in on ${day(f.nextIncomeDate)}, with bills and a cushion set aside.`
+          : `${days !== null ? `${days} ${days === 1 ? 'day' : 'days'} to payday. ` : ''}Simple estimate: balance minus planned spending.`}
+      </span>
     </div>
   );
 }
