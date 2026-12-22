@@ -12,9 +12,9 @@
     "prisma:migrate": "prisma migrate dev"
   },
   "dependencies": {
-    "@ai-sdk/google": "^4.0.147",
+    "@ai-sdk/google": "^3.0.156",
     "@prisma/client": "^5.22.0",
-    "ai": "^7.1.16",
+    "ai": "^6.0.352",
     "bcrypt": "^5.1.1",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
