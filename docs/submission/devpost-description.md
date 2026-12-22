@@ -2,13 +2,13 @@
 
 ## What it is
 
-Vireo is a money app for people handling their first real money: allowance, a weekend job, a side hustle. It tackles three things that make money apps easy to quit:
+Vireo is the money app for students and first-jobbers (18–25): barista shifts, family support, a scholarship, rent to split. It tackles three things that make money apps easy to quit:
 
 1. **“I never log anything.”** So Vireo does the typing.
 2. **“Where did it all go?”** So Vireo shows where it went, and where it is heading.
 3. **“Saving feels pointless.”** So Vireo introduces you to the person your habits are building.
 
-Open the live app and tap **Try the demo — no sign-up**. You get your own copy of Alex, a fictional student with six months of money life: https://billtrack-ten.vercel.app
+Open the live app and tap **Try the demo — no sign-up**. You get your own copy of Alex, a fictional 20-year-old second-year student in a shared flat, with six months of money life: https://billtrack-ten.vercel.app
 
 ## Where it started
 
@@ -46,7 +46,7 @@ https://billtrack-git-baseline-demo-en-mateig28s-projects.vercel.app
 
 ### Ready for anyone
 
-A new name and design (dark and light), a phone-first layout you can install, a landing page, a no-sign-up demo, self-serve accounts with a 60-second setup, any currency, account deletion, and English everywhere.
+A new name and design (dark and light), a phone-first layout you can install, a landing page, a no-sign-up demo, self-serve accounts with a 60-second setup, any currency, account deletion, and English everywhere. Vireo is for adults 18+.
 
 ## How we built it
 

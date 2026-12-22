@@ -1,6 +1,6 @@
 # Vireo — Checkpoint Week Plan
 
-> **Billtrack → Vireo.** A budgeting app for a family becomes a smart, beautiful money app for young people (16–22), built in one week for the **Checkpoint × Lineage** hackathon.
+> **Billtrack → Vireo.** A budgeting app for a family becomes a smart, beautiful money app for students and first-jobbers (18–25), built in one week for the **Checkpoint × Lineage** hackathon.
 >
 > This file is the single source of truth for Claude Code. Rules of engagement live in `/CLAUDE.md`. Claude Code keeps the **Status Log** at the bottom up to date.
 
@@ -74,18 +74,20 @@ Cut from the end of Run 5 first, in this order: **Roast → Insights → Subscri
 
 ## 2. Product: Vireo
 
-**One-liner:** *Vireo is a money app for young people that does the boring part for you — and shows you who your money is turning you into.*
+**One-liner:** *Vireo is the money app for students and first-jobbers that does the boring part for you — and shows you who your money is turning you into.*
 
 **Tagline:** "Money that grows with you."
 
-**Who it's for:** 16–22 year olds with their first real money: allowance, a part-time job, side hustles, a Revolut card. Global, any currency.
+**Who it's for:** adults 18–25, university students and first-jobbers: part-time or first full-time pay, family support, scholarships, side hustles, rent to split, a Revolut card. Global, any currency. **18+ only** (sign-up confirmation + birth-year check), because the Gemini API terms require users to be 18+ and forbid apps likely to be used by minors. Content stays appropriate for 13+ (hackathon rule).
+
+*Changed 22 Dec from the original 16–22 audience. Run specs in §6 were written for the old audience and persona; where they differ, this section wins.*
 
 **The three problems we solve (use this structure everywhere — README, video, Devpost):**
 1. **"I never log anything."** → Zero-effort input: **CSV Import with AI categorization**, **Snap & Track** (photo → transactions), **Recurring** money that logs itself.
 2. **"I don't know where my money goes or where it's heading."** → **Insights**, **Subscriptions detector**, **Forecast + Can I afford it?**
-3. **"Saving feels pointless."** → **Future You** (see your money at 25 + talk to future you), **What-if simulator**, **Impulse Guard** (48-hour cooldown wishlist), **Roast my spending**.
+3. **"Saving feels pointless."** → **Future You** (see your money at 30 + talk to future you), **What-if simulator**, **Impulse Guard** (48-hour cooldown wishlist), **Roast my spending**.
 
-**Demo persona (fictional):** **Alex Rivera, 17**, high-school senior. Gets €200/month allowance + ~€250/month from weekend shifts at a café. Spends too much on food delivery and sneakers. Saving for a **€900 laptop** and a **€400 summer trip**. Currency: EUR.
+**Demo persona (fictional):** **Alex Rivera, 20**, second-year university student in a shared flat. Money in: €300/month family support, a part-time barista job (~€450/month, weekly shifts) and a €100/month scholarship. Money out includes €350 rent share, utilities and phone, and too much food delivery and sneakers. Saving for a **€900 laptop** and a **€600 Erasmus trip**. Currency: EUR.
 
 ---
 

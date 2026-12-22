@@ -1,6 +1,6 @@
 # Vireo 2.0 — Patch notes
 
-**Billtrack grew up.** It was a Romanian-only budgeting app where you typed everything in and an admin made your account. Now it's Vireo: it does the typing, looks ahead, and shows you who you're becoming. Here's everything that changed during Checkpoint week (21–27 December 2026).
+**Billtrack grew up.** Vireo is now the money app for students and first-jobbers (18–25). It was a Romanian-only budgeting app where you typed everything in and an admin made your account. Now it's Vireo: it does the typing, looks ahead, and shows you who you're becoming. Here's everything that changed during Checkpoint week (21–27 December 2026).
 
 ## 📸 Never type it twice
 
@@ -8,7 +8,7 @@
 - **Import your bank statement** — drop in a CSV from Revolut or almost any bank. Vireo works out the columns, skips duplicates and top-ups, and sorts it all for you to check.
 - **Categories that learn** — fix a shop once and every future import remembers.
 - **Undo an import** — changed your mind? You have 24 hours.
-- **Repeating payments** — allowance, paycheck, rent, subscriptions: set once, added on the day.
+- **Repeating payments** — paycheck, scholarship, rent, subscriptions: set once, added on the day.
 - **Make it recurring** — turn any transaction into a repeating one with a tap.
 - **What's coming up** — the next 30 days of money, plus what your subscriptions cost per month and per year.
 - **Source badges** — see what was snapped, imported or added by repeat.
@@ -31,9 +31,9 @@
 
 ## 🚪 Come on in
 
-- **Try the demo** — one tap, no sign-up, your own copy of a fictional student's money. Resets after 24 hours.
+- **Try the demo** — one tap, no sign-up, your own copy of Alex's money: 20, second year, a barista job and a rent share. Resets after 24 hours.
 - **A new landing page** that shows what Vireo does before you commit.
-- **Your own account** — no admin needed. Username, password, done.
+- **Your own account** — no admin needed. Username, password, confirm you're 18+, done.
 - **60-second setup** — name, currency, payday and one goal. Skip what you like.
 - **Your currency** — every amount follows it.
 - **Delete my account** — one place in Settings erases everything.
@@ -58,7 +58,7 @@
 - **Tidy settings** — profile, theme, cooldown, your own subcategories.
 - **Easier numbers, calmer dark mode.**
 - **Quicker to open, easier to tap** — lighter first load, bigger touch targets, clearer text, better keyboard and screen-reader support.
-- **Categories for real life** — Food Delivery, Tech & Gaming, Allowance, Side Hustle and more. Existing transactions moved over automatically.
+- **Categories for real life** — Rent & Bills, Scholarship, Family Support, Food Delivery, Side Hustle and more. Existing transactions moved over automatically.
 - **Smarter budget suggestions** — one tap, based on your income.
 - **English everywhere.**
 - **Calm when the AI is busy** — you're told plainly and can finish by hand.

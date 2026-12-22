@@ -8,8 +8,10 @@
 <p align="center"><b>Money that grows with you.</b></p>
 
 <p align="center">
-  A money app for your first real money: allowance, a weekend job, a side hustle.
+  The money app for students and first-jobbers (18–25): shifts, family support, a scholarship, rent to split.
 </p>
+
+<p align="center">Vireo is for adults 18+.</p>
 
 <p align="center">
   <a href="https://billtrack-ten.vercel.app"><b>Open Vireo</b></a> → tap <b>“Try the demo — no sign-up”</b>
@@ -17,7 +19,7 @@
 
 > **Pre-Checkpoint baseline:** commit [`452f367`](https://github.com/mateig28/Billtrack/commit/452f367ea4cf763536ce58960b3f777d4ce5b961) (30 Apr 2026) — tag [`checkpoint-baseline`](https://github.com/mateig28/Billtrack/tree/checkpoint-baseline). Everything after it was built during Checkpoint week (21–27 Dec 2026).
 
-The demo gives you your own copy of **Alex**, a fictional student with six months of money life. Poke at anything. It resets after 24 hours and nobody else sees your changes.
+The demo gives you your own copy of **Alex**, a fictional 20-year-old second-year student in a shared flat, with six months of money life. Poke at anything. It resets after 24 hours and nobody else sees your changes.
 
 ## Before → After
 
@@ -51,7 +53,7 @@ Vireo used to be **Billtrack**, a family budgeting app where every transaction w
 - **Snap & Track** — photograph a receipt or a banking screenshot and it becomes transactions. Split a receipt by item if you like.
 - **Statement import** — drop in a CSV from Revolut or almost any bank. Columns are worked out, duplicates and top-ups skipped, everything categorised for you to check. Undo within 24 hours.
 - **Categories that learn** — fix a shop once and later imports remember it.
-- **Repeating payments** — allowance, rent, subscriptions: set once, added on the day.
+- **Repeating payments** — rent, bills, your scholarship, subscriptions: set once, added on the day.
 
 ### “Where did it all go?”
 
@@ -70,7 +72,7 @@ Vireo used to be **Billtrack**, a family budgeting app where every transaction w
 
 ### And the foundations
 
-New name and design, dark and light themes, a phone-first layout you can install, self-serve accounts with a 60-second setup, any currency, and everything in English. The full list is in [CHANGELOG.md](CHANGELOG.md).
+New name and design, dark and light themes, a phone-first layout you can install, self-serve accounts for adults (18+) with a 60-second setup, any currency, and everything in English. The full list is in [CHANGELOG.md](CHANGELOG.md).
 
 <p align="center">
   <img src="docs/submission/screenshots/01-landing.png" width="260" alt="Landing page">
@@ -150,6 +152,7 @@ More in [docs/submission/ai-disclosure.md](docs/submission/ai-disclosure.md).
 
 - Photos are read and not stored. What was read from them can be cached for up to seven days.
 - Statement files are read in your browser. Only the transactions you keep are saved.
+- Vireo is for adults 18+. You confirm that when you sign up, and an under-18 birth year is refused.
 - Passwords are stored hashed.
 - **Delete my account** in Settings erases your account and your records.
 - AI answers may be cached on our side to save quota, keyed by a fingerprint of the request.

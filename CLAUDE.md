@@ -47,7 +47,7 @@ The full plan, specs, and the live status log live in **`docs/PLAN.md`**. Read i
 - Dark theme is the default; light theme via toggle. Both must look intentional — check both before marking a UI task done.
 - Mobile-first: everything must work at **375 px width** first, then scale up (tablet 768, desktop ≥1024).
 - Money is always formatted with `formatMoney(amount, currency)` (Intl.NumberFormat, `en` locale, user's currency). Use tabular numerals for amounts.
-- Copy voice: confident, warm, a little witty, never preachy. Short sentences. Talk to a smart 16–22 year old. Content must be appropriate for ages 13+.
+- Copy voice: confident, warm, a little witty, never preachy. Short sentences. Talk to a smart 18–25 year old: a university student or first-jobber. The app is for adults (18+); its content must still be appropriate for ages 13+ (hackathon rule).
 
 ## 5. Verification checklist (run before marking any task ✅)
 
