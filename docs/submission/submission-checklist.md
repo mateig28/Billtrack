@@ -1,0 +1,98 @@
+# Submission checklist
+
+**Deadline: Sunday 27 December, 14:00 Romania time. Aim to submit by 13:00.** Devpost closes by itself; there are no extensions.
+
+Items marked **FILL IN** are the only things you need to add yourself.
+
+## 1. Link to your last commit before kickoff
+
+```
+https://github.com/mateig28/Billtrack/commit/452f367ea4cf763536ce58960b3f777d4ce5b961
+```
+
+Tag with the same commit: `checkpoint-baseline` — https://github.com/mateig28/Billtrack/tree/checkpoint-baseline
+
+## 2. Before you open Devpost
+
+- [ ] **By 11:00** run the Lineage report (PLAN.md, step M7). Its GitHub checks can take up to an hour. Lineage report link: **FILL IN**
+- [ ] Video from the teammate is uploaded and public or unlisted. Video link: **FILL IN**
+- [ ] The video link plays in an incognito window.
+
+## 3. Devpost form
+
+Field names on Devpost may differ slightly; match them by meaning.
+
+**Project name**
+```
+Vireo
+```
+
+**Tagline / elevator pitch**
+```
+Money that grows with you. Vireo logs your spending for you, shows where it's heading, and introduces you to the person your habits are building.
+```
+
+**About the project**
+Paste everything in [devpost-description.md](devpost-description.md) below its first heading.
+
+**Built with**
+```
+typescript, react, vite, tailwindcss, shadcn-ui, recharts, express, node.js, prisma, postgresql, neon, vercel, vercel-ai-sdk, gemini, zod, playwright, vitest
+```
+
+**Try it out — live app**
+```
+https://billtrack-ten.vercel.app
+```
+
+**Try it out — code repository**
+```
+https://github.com/mateig28/Billtrack
+```
+
+**Pre-kickoff commit** (if asked again)
+```
+https://github.com/mateig28/Billtrack/commit/452f367ea4cf763536ce58960b3f777d4ce5b961
+```
+
+**The "before" version** (if there is a field for it, otherwise it is already in the description)
+```
+https://billtrack-git-baseline-demo-en-mateig28s-projects.vercel.app
+Login: judge / checkpoint2026   (CHECK: paste this line only after the account exists)
+```
+
+**Patch notes**
+Paste [patch-notes.md](patch-notes.md). If there is no separate field, add it under the description.
+
+**AI disclosure** (if asked)
+Paste [ai-disclosure.md](ai-disclosure.md).
+
+**Video demo link:** **FILL IN**
+
+**Lineage report link:** **FILL IN**
+
+**Image gallery** — upload from `docs/submission/screenshots/` in this order:
+
+1. `02-home.png` — Home: what's safe to spend and what needs attention
+2. `05-future-you.png` — Meet the you your habits are building
+3. `03-snap.png` — Snap a receipt, skip the typing
+4. `04-import.png` — A month of bank statement, sorted
+5. `06-forecast.png` — 90 days ahead, and "Can I afford it?"
+6. `07-wishlist.png` — Impulse Guard: sleep on it
+7. `08-subscriptions.png` — Subscriptions you forgot about
+8. `09-roast.png` — Roast my month
+9. `10-home-light.png` — Light theme
+10. `01-landing.png` — Try the demo, no sign-up
+
+**Team members:** add the teammate. Their Devpost username: **FILL IN**
+
+**Category:** tick **Best Beginner Update**.
+
+## 4. Submit, then check
+
+- [ ] Press **Submit**.
+- [ ] Open the submission page in an incognito window.
+- [ ] Every link opens: live app, repository, pre-kickoff commit, old version, video, Lineage report.
+- [ ] "Try the demo" works from the live link.
+- [ ] The old version accepts the `judge` login.
+- [ ] Keep the `baseline-demo` deployments online until at least 30 December, and don't clear the Claude Code history on the computer before the 27th.

@@ -1,0 +1,46 @@
+# AI disclosure
+
+## AI used to build Vireo
+
+The code was written by **Claude Code** (Anthropic's coding agent) under the owner's direction. The owner does not write code.
+
+- **The owner** chose the goals and features, gave the instructions and feedback, and did the steps that need a person (accounts, API keys).
+- **Claude Code** designed and wrote the code, tests and documentation, including these submission texts, and deployed it. It ran parallel sub-agents for independent parts.
+- **The teammate** makes the video.
+- Commits made this way carry a `Co-Authored-By: Claude` line. The git history and local coding sessions are verified with Lineage.
+
+The project existed before: see the [baseline commit](https://github.com/mateig28/Billtrack/commit/452f367ea4cf763536ce58960b3f777d4ce5b961).
+
+## AI inside the product
+
+Vireo uses **Google Gemini** (Flash and Flash-Lite models) through the Vercel AI SDK. All calls are made on the server.
+
+| Feature | What the AI does | What is sent |
+|---|---|---|
+| Snap & Track | Reads a receipt or banking screenshot | The photo you chose |
+| Statement import | Suggests categories and clean shop names | Shop names and up to two raw description lines per new shop. A description can contain whatever your bank put there, including a person's name |
+| Import, unfamiliar layout | Works out which column is which | Column headers and up to five rows |
+| Talk to Future You | Writes the answer after looking up your figures | Your question, up to 12 recent messages, display name, age, chosen future age, currency, and lookup results: totals, shop names, purchase notes, goals, wishlist, repeating payments, forecast |
+| Roast my month | Writes the punchlines | Month totals per category, top shops, the biggest purchase, budget overruns, goal progress |
+
+Usernames and passwords are never sent.
+
+**Not AI:** the forecast, “Can I afford it?”, Future You projections, What-if, subscription detection, insight cards and Impulse Guard are ordinary, tested code.
+
+## Guardrails
+
+- Answers the app relies on must be structured data that passes validation. Invalid output is retried once, then a fallback is used.
+- When the model is overloaded or out of quota, the app tries other models, then says so plainly. Import falls back to keyword rules and Roast to hand-written lines.
+- The chat is instructed to use only figures it looked up, to keep things appropriate for ages 13+, and never to recommend financial products.
+- Content is labelled educational, not financial advice.
+
+## Caching
+
+- Successful AI results are cached in our database, keyed by a fingerprint of the request. Lifetimes vary by feature; photo results last up to seven days.
+- For the public demo, the first answer on the suggested paths (the five suggested questions, the first roast for this month and last, the sample statement's categories) is **written ahead and ships with the app**: drafted with AI, then reviewed and edited. Live numbers from your demo account are filled in, and no AI call is made. Questions you type yourself and "Roast me again" go to Gemini.
+- The sample receipt is our own drawing, so what it says is built into the app and reading it makes no AI call.
+- Anything else, including your own questions, is a live call.
+
+## Free tier
+
+Vireo runs on the free Gemini tier. Under Google's [Gemini API terms](https://ai.google.dev/gemini-api/terms), free-tier content may be used to improve Google's products and may be reviewed by people; the rules differ for users in the EEA, Switzerland and the UK. The demo contains only fictional data.
