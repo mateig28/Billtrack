@@ -1,0 +1,125 @@
+// The judge's path on a live build: landing → Try the demo, then a brand-new account from sign-up through
+// onboarding, import, Snap, Future You and the wishlist. The test account is deleted at the end.
+// Usage: BASE_URL=https://billtrack-ten.vercel.app node scripts/smoke-final.mjs [label]
+import { chromium } from 'playwright';
+import { mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const base = (process.env.BASE_URL ?? 'http://localhost:5173').replace(/\/$/, '');
+const out = fileURLToPath(new URL(`../docs/screenshots/${process.argv[2] ?? 'final'}/`, import.meta.url));
+mkdirSync(out, { recursive: true });
+const PASSWORD = 'qa-password-123';
+const problems = [];
+
+const browser = await chromium.launch();
+async function open(label) {
+  const context = await browser.newContext({ viewport: { width: 375, height: 812 } }); // fresh, like a private window
+  const page = await context.newPage();
+  page.on('console', (m) => m.type() === 'error' && problems.push(`[${label}] console: ${m.text()}`));
+  page.on('pageerror', (e) => problems.push(`[${label}] pageerror: ${e.message}`));
+  return { context, page };
+}
+async function step(page, name, fn) {
+  const started = Date.now();
+  try {
+    await fn();
+    if (/NaN|undefined|Infinity/.test(await page.locator('body').innerText())) problems.push(`${name}: broken value on screen`);
+    console.log(`ok   ${name} (${((Date.now() - started) / 1000).toFixed(1)} s)`);
+  } catch (err) {
+    problems.push(`${name}: ${err.message.split('\n')[0]}`);
+    console.log(`FAIL ${name}`);
+    await page.screenshot({ path: `${out}fail-${name.replace(/\W+/g, '-')}.png` });
+  }
+}
+
+{
+  const { context, page } = await open('demo');
+  await step(page, 'landing', async () => {
+    await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: /try the demo/i }).first().waitFor();
+  });
+  await step(page, 'try the demo', async () => {
+    await page.getByRole('button', { name: /try the demo/i }).first().click();
+    await page.getByRole('region', { name: 'Insights' }).waitFor({ timeout: 15_000 });
+  });
+  await step(page, 'not found page', async () => {
+    await page.goto(`${base}/nope`, { waitUntil: 'networkidle' });
+    await page.getByRole('heading').first().waitFor();
+    if (new URL(page.url()).pathname !== '/nope') throw new Error('redirected away');
+  });
+  await context.close();
+}
+
+const { context, page } = await open('new account');
+const username = `qa_${Date.now().toString(36)}`;
+await step(page, 'sign up', async () => {
+  await page.goto(`${base}/signup`, { waitUntil: 'networkidle' });
+  await page.locator('input[name="username"]').fill(username);
+  await page.locator('input[name="password"]').fill(PASSWORD);
+  await page.locator('input[name="confirm"]').fill(PASSWORD);
+  await page.locator('button[type="submit"]').click();
+  await page.waitForURL(/\/onboarding/, { timeout: 20_000 });
+});
+await step(page, 'onboarding', async () => {
+  for (let i = 0; i < 10 && page.url().includes('/onboarding'); i++) {
+    const fill = async (id, value) => (await page.locator(id).isVisible()) && page.locator(id).fill(value);
+    await fill('#onb-name', 'Sam');
+    await fill('#onb-income', '300');
+    await fill('#onb-goal', 'Headphones');
+    await fill('#onb-target', '120');
+    await page.locator('button[type="submit"]').click();
+    await page.waitForTimeout(900);
+  }
+  await page.waitForURL((u) => !u.pathname.startsWith('/onboarding'), { timeout: 20_000 });
+});
+await step(page, 'import the sample statement', async () => {
+  await page.goto(`${base}/import`, { waitUntil: 'networkidle' });
+  // A real account has no sample button: upload a bank CSV like anyone would.
+  const csv = await (await page.request.get(`${base}/api/demo/sample-statement.csv`)).body();
+  await page.locator('input[type="file"]').first().setInputFiles({ name: 'statement.csv', mimeType: 'text/csv', buffer: csv });
+  await page.getByRole('button', { name: /looks right/i }).click({ timeout: 45_000 });
+  await page.getByRole('button', { name: /^Import \d+/ }).click({ timeout: 90_000 });
+  await page.getByRole('button', { name: /undo import/i }).waitFor({ timeout: 45_000 });
+});
+await step(page, 'snap a receipt photo', async () => {
+  await page.goto(`${base}/snap`, { waitUntil: 'networkidle' });
+  const photo = await (await page.request.get(`${base}/demo/sample-receipt.jpg`)).body();
+  await page.locator('input[type="file"]').last().setInputFiles({ name: 'receipt.jpg', mimeType: 'image/jpeg', buffer: photo });
+  await page.getByTestId('snap-receipt-review').waitFor({ timeout: 80_000 });
+  await page.getByTestId('snap-save').click();
+  await page.getByTestId('snap-success').waitFor({ timeout: 30_000 });
+});
+await step(page, 'future you', async () => {
+  await page.goto(`${base}/future`, { waitUntil: 'networkidle' });
+  await page.getByRole('tab', { name: 'Future You' }).waitFor();
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: `${out}new-future.png` });
+});
+await step(page, 'forecast', async () => {
+  await page.goto(`${base}/future?tab=forecast`, { waitUntil: 'networkidle' });
+  await page.getByLabel('Price').fill('25');
+  await page.getByRole('button', { name: 'Check it' }).click();
+  await page.getByText(/^(Yes, comfortably|Yes, but tight|Not yet)$/).waitFor();
+});
+await step(page, 'wishlist', async () => {
+  await page.goto(`${base}/wishlist`, { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: /add your first want/i }).click();
+  await page.locator('#wish-name').fill('Concert hoodie');
+  await page.locator('#wish-price').fill('35');
+  await page.getByRole('dialog').locator('button[type="submit"]').click();
+  await page.getByRole('article', { name: 'Concert hoodie' }).waitFor();
+  await page.screenshot({ path: `${out}new-wishlist.png` });
+});
+await step(page, 'delete the account', async () => {
+  const token = await page.evaluate(() => localStorage.getItem('vireo_token'));
+  const res = await page.request.delete(`${base}/api/auth/me`, { headers: { Authorization: `Bearer ${token}` }, data: { password: PASSWORD } });
+  if (res.status() !== 204) throw new Error(`delete returned ${res.status()}, remove ${username} by hand`);
+});
+await context.close();
+await browser.close();
+
+if (problems.length) {
+  console.log(problems.join('\n'));
+  process.exit(1);
+}
+console.log('OK: the whole judge path works');
