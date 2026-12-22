@@ -613,17 +613,18 @@ For each item check phone (375–430px) **and** laptop, **dark and light**:
 
 ## 9. Status Log (Claude Code updates this — newest at the top)
 
-**Current run:** Run 4 done · **Next:** Run 5 · T5.1
+**Current run:** Run 5 done (22 Dec) · **Next:** 🟡 M6 QA pass, then Run 6 · T6.1
 
 ### Checklist
 - Run 1: [x] T1.0 · [x] T1.1 · [x] T1.2 · [x] T1.3 · [x] T1.4 · [x] T1.5 · [x] M2 key received
 - Run 2: [x] T2.1 · [x] T2.2 · [x] T2.3 · [x] T2.4 · [x] T2.5
 - Run 3: [x] T3.1 · [x] T3.2 · [x] T3.3 · [x] T3.4
 - Run 4: [x] T4.1 · [x] T4.2 · [x] T4.3 · [x] T4.4
-- Run 5: [ ] T5.1 · [ ] T5.2 · [ ] T5.3 · [ ] T5.4 · [ ] T5.5 · [ ] 🧊 Freeze
+- Run 5: [x] T5.1 · [x] T5.2 · [x] T5.3 · [x] T5.4 · [x] T5.5 · [ ] 🧊 Freeze
 - Run 6: [ ] T6.1 · [ ] T6.2 · [ ] T6.3 · [ ] T6.4 · [ ] T6.5 · [ ] T6.6 · [ ] M7 · [ ] M8
 
 ### Log
+- 2026-12-22 · Run 5 done · commits 7e17a3c…acb24bc · Forecast + Can I afford it (/future?tab=forecast, safe-to-spend on Home), Impulse Guard (/wishlist, ready badge), subscription detector, Home insight cards, Roast my month (share card, PNG via html-to-image). Logic is pure and tested in server/src/engine; no schema change. Decisions: irregular income stays in the forecast even when a repeating income exists (the demo's café shifts), and past payments a repeating rule covers are dropped from the everyday baseline so nothing counts twice; the roast has a hand-written fallback when the AI is busy; the coach's balance tool uses the forecast. Demo: two more skipped wishlist items (€174 across 3) and cinema dates vary so the detector finds only CloudNest and FlixBox. Verified locally and on production with scripts/smoke-planning.mjs and scripts/smoke.mjs (both themes, 375/1280), plus a brand-new empty account on dev. Cut: nothing. The freeze box stays open until Sat 26 12:00.
 - 2026-12-22 · Run 4 done · Money engine in server/src/engine (pure math shared with the client via client/src/lib/engine.ts, vitest: `npm --prefix server test`), Future You + What-if at /future, Talk to Future You (tool calling, max 4 steps, last 12 messages as context, 50 kept). Decisions: chat answers are not streamed (typing indicator; simpler model fallback); net savings already includes deposits, so they aren't added twice; What-if "Apply to goal" moves the goal's target date to match the chosen pace, so there is no schema change. Fixed: buying a finished goal deducted the price from available balance as well as savings. Verified with scripts/smoke-future.mjs (ASK=1 sends the 5 suggested questions). Note for Run 6 (T6.2): the Gemini free tier was overloaded on all six models at times, so `demo:chat:<n>` caching is important.
 - 2026-12-22 · Run 3 done · AI core on the Vercel AI SDK (gemini-3.8-flash primary, fallbacks 3.6-flash, 3.5-flash-lite, older; cache, limiter, friendly AI errors), recurring engine + daily cron, statement import (preset + AI mapping, categorization, merchant rules, undo), Snap & Track (receipt, split by items, bank screenshot). Verified with scripts/smoke-smart.mjs (4 theme/width combos: exactly-once backfill, re-import imports 0, undo, sample receipt) plus one-off checks of AI mapping on unknown headers, a bank screenshot and cron auth. Note: the Gemini free tier often returns 503 or times out on the newest Flash; the Lite fallback answers in 1–4 s. The Run 6 demo cache should cover judge paths.
 - 2026-12-22 · Production fix · `ai` v7 is ESM-only and the server compiles to CommonJS, so every API route crashed on Vercel (ERR_REQUIRE_ESM) from the AI core deploy until this fix, while local dev worked. Pinned `ai@6` + `@ai-sdk/google@3` (dual CJS/ESM); use `@ai-sdk/react@3` in Run 4. Before pushing server changes, run `node --no-experimental-require-module -e "require('./dist/app')"` in server/ and check `/api/health` on production after the deploy.
