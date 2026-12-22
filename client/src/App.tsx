@@ -1,6 +1,6 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { Heart, Sparkles } from 'lucide-react';
+import { Heart } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { ProtectedRoute, PublicOnlyRoute } from './components/ProtectedRoute';
@@ -22,6 +22,7 @@ const SignupPage = lazy(() => import('./pages/SignupPage'));
 const OnboardingPage = lazy(() => import('./pages/OnboardingPage'));
 const ImportPage = lazy(() => import('./pages/ImportPage'));
 const SnapPage = lazy(() => import('./pages/SnapPage'));
+const FuturePage = lazy(() => import('./pages/FuturePage'));
 
 function AdminRoute({ children }: { children: ReactNode }) {
   const { isAdmin } = useAuth();
@@ -63,17 +64,7 @@ export default function App() {
               >
                 <Route path="/" element={<DashboardPage />} />
                 <Route path="/activity" element={<TransactionsPage />} />
-                <Route
-                  path="/future"
-                  element={
-                    <ComingSoonPage
-                      eyebrow="Future you"
-                      title="Meet you at 25"
-                      icon={Sparkles}
-                      pitch="See where today's habits take you, play with what-ifs, and chat with the future version of you."
-                    />
-                  }
-                />
+                <Route path="/future" element={<FuturePage />} />
                 <Route
                   path="/wishlist"
                   element={

@@ -6,6 +6,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [2.0.0] — Checkpoint week (21–27 Dec 2026)
 
 ### Added
+- **Future You** — pick an age and see what today's habits add up to, next to an upgraded you who trims a little and invests the difference.
+- **What-if** — play with monthly amounts, years and returns, try ready-made ideas from your own numbers, and see when you'd reach each goal.
+- **Apply to a goal** — like a pace? Set it on a goal: its target date moves to match, and Goals shows what to put aside each month.
+- **Talk to Future You** — ask where your money goes or whether you can afford something, and get a short answer built on your real numbers.
 - **A new look: Vireo** — Billtrack is now Vireo. Deep forest greens, ivory and mint, an elegant serif for headings, and calm hairline cards instead of neon.
 - **Light and dark themes** — dark by default, one tap to switch, remembered on your device with no flash on load.
 - **Install it like an app** — add Vireo to your home screen; it opens full-screen with its own icon and loads fast even on a shaky connection.
@@ -42,6 +46,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Smarter budget suggestions** — one tap fills in sensible budgets from this month's income and leaves room to save.
 
 ### Fixed
+- **Buying a finished goal** — the price now comes out of your savings only, not out of your available balance a second time.
 - **Shop names stick** — the merchant you type when adding a transaction is now saved.
 - **Goal deadlines stick** — the target date you set for a goal is now saved.
 - **Bought goals land in "Other"** — marking a goal as bought no longer files the purchase under a random category.
