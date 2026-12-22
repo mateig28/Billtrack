@@ -23,7 +23,7 @@ const snapSchema = z.object({
 });
 type SnapResult = z.infer<typeof snapSchema>;
 
-/** Known answer for the demo's sample receipt (client/public/demo/sample-receipt.jpg), used if the AI is busy. */
+/** What the demo's sample receipt says (client/public/demo/sample-receipt.jpg). */
 function sampleReceipt(): SnapResult {
   const items: Array<[string, number]> = [
     ['Oat milk 1L', 1.89], ['Bananas 1kg', 1.29], ['Pasta fusilli 500g', 1.98], ['Tomato sauce', 1.49], ['Greek yogurt 4x', 2.39],
@@ -64,36 +64,38 @@ router.post(
 
     let result: SnapResult;
     let model = 'cache';
-    try {
-      const r = await aiObject({
-        feature: 'snap',
-        schema: snapSchema,
-        system:
-          'You read photos for a budgeting app. Decide if the image is a shop receipt, a screenshot of a banking app listing transactions, or something else. ' +
-          'Receipt: merchant (shop name as printed), date (YYYY-MM-DD), currency, total paid, and line items with their amounts. ' +
-          'Bank screenshot: every visible transaction with date, description and signed amount (negative = money out). ' +
-          'Use null for anything you cannot read. Never invent values.',
-        messages: [
-          {
-            role: 'user',
-            content: [
-              { type: 'text', text: 'Read this image.' },
-              { type: 'image', image: bytes, mediaType },
-            ],
-          },
-        ],
-        cacheInput: body.sample ? { v: 1, demo: 'sample-receipt' } : { v: 1, sha },
-        cacheTtlMs: body.sample ? undefined : 7 * 24 * 3_600_000,
-        timeoutMs: 20_000,
-        maxTotalMs: body.sample ? 15_000 : 45_000,
-      });
-      result = r.object;
-      model = r.model;
-    } catch (err) {
-      if (body.sample) {
-        result = sampleReceipt();
-        model = 'sample';
-      } else {
+    // The sample receipt is our own drawing, so its contents are already known: no AI call, and nobody
+    // can plant another picture's reading under the shared "sample" button.
+    if (body.sample) {
+      result = sampleReceipt();
+      model = 'sample';
+    } else {
+      try {
+        const r = await aiObject({
+          feature: 'snap',
+          schema: snapSchema,
+          system:
+            'You read photos for a budgeting app. Decide if the image is a shop receipt, a screenshot of a banking app listing transactions, or something else. ' +
+            'Receipt: merchant (shop name as printed), date (YYYY-MM-DD), currency, total paid, and line items with their amounts. ' +
+            'Bank screenshot: every visible transaction with date, description and signed amount (negative = money out). ' +
+            'Use null for anything you cannot read. Never invent values.',
+          messages: [
+            {
+              role: 'user',
+              content: [
+                { type: 'text', text: 'Read this image.' },
+                { type: 'image', image: bytes, mediaType },
+              ],
+            },
+          ],
+          cacheInput: { v: 1, sha },
+          cacheTtlMs: 7 * 24 * 3_600_000,
+          timeoutMs: 20_000,
+          maxTotalMs: 45_000,
+        });
+        result = r.object;
+        model = r.model;
+      } catch (err) {
         sendAiError(res, err);
         return;
       }

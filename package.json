@@ -11,6 +11,7 @@
     "start": "npm --prefix server run start",
     "seed": "npm --prefix server run seed",
     "icons": "node scripts/generate-icons.mjs",
+    "demo:warm": "node scripts/demo-warm.mjs",
     "prisma:generate": "prisma generate --schema ./prisma/schema.prisma",
     "prisma:push": "prisma db push --schema ./prisma/schema.prisma",
     "prisma:migrate": "prisma migrate dev --schema ./prisma/schema.prisma"

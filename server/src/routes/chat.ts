@@ -5,6 +5,7 @@ import { handle, parseOr400, rateLimit, z } from '../lib/http';
 import { aiReply } from '../ai/chat';
 import { coachTools } from '../ai/coach-tools';
 import { sendAiError } from '../ai/errors';
+import { demoCoachAnswer } from '../demo/coach';
 
 const router = Router();
 
@@ -56,20 +57,23 @@ router.post(
     if (!body) return;
     const userId = req.user!.userId;
     const [user, history] = await Promise.all([
-      prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { birthYear: true, currency: true, displayName: true } }),
+      prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { birthYear: true, currency: true, displayName: true, isDemo: true } }),
       prisma.chatMessage.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, take: CONTEXT, select }),
     ]);
     const askedAt = new Date();
 
     try {
-      const { text } = await aiReply({
+      // Demo visitors' suggested questions come from saved answers (no live AI call, no quota).
+      const ready = user.isDemo ? await demoCoachAnswer(userId, body.message, body.age).catch(() => null) : null;
+      if (ready) res.setHeader('X-Demo-Source', ready.source);
+      const { text } = ready ?? (await aiReply({
         system: persona(body.age, user.birthYear ? askedAt.getUTCFullYear() - user.birthYear : null, user.currency, user.displayName),
         messages: [
           ...history.reverse().map((m) => ({ role: m.role === 'user' ? ('user' as const) : ('assistant' as const), content: m.content })),
           { role: 'user' as const, content: body.message },
         ],
         tools: coachTools(userId),
-      });
+      }));
       // Saved only once there is an answer, so a failed try leaves no orphan question.
       const question = await prisma.chatMessage.create({ data: { userId, role: 'user', content: body.message, createdAt: askedAt }, select });
       const answer = await prisma.chatMessage.create({ data: { userId, role: 'model', content: text }, select });

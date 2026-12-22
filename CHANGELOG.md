@@ -38,6 +38,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **One "+" for everything** — add a transaction by hand, snap a receipt or import a statement all from the same menu.
 
 ### Changed
+- **Instant demo answers** — in the demo, the suggested questions, roasts and sample files answer straight away, even when the AI is having a busy day.
 - **Easier-to-read numbers** — every amount now uses a clean, even-width typeface, so balances and prices read at a glance.
 - **A calmer dark mode** — near-black charcoal backgrounds, with green saved for what matters.
 - **Home, rebuilt** — a greeting, your balance front and centre, a "safe to spend" estimate, where this month's money went, your goals and your latest moves on one screen.

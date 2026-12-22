@@ -7,6 +7,7 @@ import { aiObject } from '../ai/generate';
 import { calculateGoalProgress } from '../engine/goals';
 import { round2 } from '../engine/math';
 import { templateRoast, type RoastFacts } from '../engine/roast';
+import { demoRoast } from '../demo/roast';
 
 const router = Router();
 
@@ -25,11 +26,11 @@ const roastSchema = z.object({
 });
 
 /** Totals only: what the model (and the fallback) get to see. */
-async function loadFacts(userId: string, month: string): Promise<RoastFacts> {
+async function loadFacts(userId: string, month: string): Promise<RoastFacts & { isDemo: boolean }> {
   const [y, m] = month.split('-').map(Number);
   const at = (offset: number) => new Date(Date.UTC(y, m - 1 + offset, 1));
   const [user, rows, budgets, goals] = await Promise.all([
-    prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { currency: true } }),
+    prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { currency: true, isDemo: true } }),
     prisma.transaction.findMany({
       where: { userId, isPending: false, date: { gte: at(-1), lt: at(1) } },
       select: { type: true, amount: true, date: true, merchant: true, note: true, recurringRuleId: true, category: { select: { name: true } } },
@@ -52,6 +53,7 @@ async function loadFacts(userId: string, month: string): Promise<RoastFacts> {
   const big = expenses.filter((r) => !r.recurringRuleId).sort((a, b) => b.amount - a.amount)[0];
 
   return {
+    isDemo: user.isDemo,
     month,
     currency: user.currency,
     total: sum(expenses),
@@ -74,10 +76,19 @@ router.post(
   handle<AuthRequest>(async (req, res) => {
     const body = parseOr400(bodySchema, req.body, res);
     if (!body) return;
-    const facts = await loadFacts(req.user!.userId, body.month);
+    const { isDemo, ...facts } = await loadFacts(req.user!.userId, body.month);
     const meta = { month: body.month, mode: body.mode };
     if (facts.total === 0) {
       res.json({ ...meta, empty: true });
+      return;
+    }
+    // Demo visitors: this month and last come from saved roasts.
+    const now = new Date();
+    const monthKey = (offset: number) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, 1)).toISOString().slice(0, 7);
+    if (isDemo && (body.month === monthKey(0) || body.month === monthKey(-1))) {
+      const ready = await demoRoast(facts, body.mode, body.month === monthKey(0) ? 'this month' : 'last month', body.take).catch(() => null);
+      res.setHeader('X-Demo-Source', ready?.source ?? 'fallback');
+      res.json(ready ? { ...meta, ...ready.roast, source: 'ai' } : { ...meta, ...templateRoast(facts, body.mode), source: 'template' });
       return;
     }
     try {
