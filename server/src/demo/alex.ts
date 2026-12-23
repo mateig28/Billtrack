@@ -8,7 +8,7 @@ import { prisma } from '../db';
 import { categoryIds, requireCategory } from '../lib/category-lookup';
 import { addDays, nextMonthlyDate, todayUtcNoon, utcNoon } from '../lib/dates';
 
-export const DEMO_TTL_HOURS = 24;
+const DEMO_TTL_HOURS = 24;
 
 /** Small deterministic PRNG so every demo looks the same (stable screenshots, predictable budgets). */
 function mulberry32(seed: number) {
@@ -196,6 +196,7 @@ export async function createAlexDemo(now = new Date()) {
         categoryId: cat(r.type, r.category),
         frequency: 'monthly',
         nextDate: nextMonthlyDate(r.day, addDays(today, 1)),
+        anchorDay: r.day,
         isSubscription: r.isSubscription,
         origin: 'demo',
       })),

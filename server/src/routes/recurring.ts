@@ -3,8 +3,11 @@ import jwt from 'jsonwebtoken';
 import { prisma } from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { handle, parseOr400, z } from '../lib/http';
-import { addDays, todayUtcNoon, utcNoon } from '../lib/dates';
-import { materializeDue, materializeDueThrottled, materializeAllDue, monthlyAmount, nextOccurrence, occurrencesUntil } from '../recurring/engine';
+import { addDays, atNoon, todayUtcNoon } from '../lib/dates';
+import { amountField, categoryOfType, dateField, ownsSubcategory, WRONG_CATEGORY, WRONG_SUBCATEGORY } from '../lib/fields';
+import { deleteExpiredDemoUsers } from '../demo/alex';
+import { deleteExpiredCache } from '../ai/cache';
+import { anchorOf, materializeDue, materializeDueThrottled, materializeAllDue, monthlyAmount, nextOccurrence, occurrencesUntil } from '../recurring/engine';
 
 const router = Router();
 
@@ -12,27 +15,20 @@ const ruleSchema = z.object({
   type: z.enum(['income', 'expense'], { error: 'Pick money in or money out' }),
   name: z.string().trim().min(1, 'Give it a name').max(60, 'Keep the name under 60 characters'),
   merchant: z.string().trim().max(80).nullable().optional(),
-  amount: z.number({ error: 'Enter an amount' }).positive('The amount should be more than zero').max(1_000_000),
+  amount: amountField('The amount should be more than zero'),
   categoryId: z.string().min(1, 'Pick a category'),
   subcategoryId: z.string().nullable().optional(),
   frequency: z.enum(['weekly', 'monthly', 'yearly']),
-  interval: z.number().int().min(1).max(12).default(1),
+  interval: z.number().int().min(1).max(12).optional(),
   /** First (or next) date it happens: YYYY-MM-DD or ISO. A past date backfills transactions up to today. */
-  nextDate: z.coerce.date({ error: 'Pick a start date' }),
-  endDate: z.coerce.date().nullable().optional(),
+  nextDate: dateField('Pick a start date'),
+  endDate: dateField().nullable().optional(),
   isSubscription: z.boolean().optional(),
   active: z.boolean().optional(),
 });
 
-const noon = (d: Date) => utcNoon(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
-
 function present<T extends { amount: number; frequency: string; interval: number }>(rule: T) {
   return { ...rule, monthlyAmount: monthlyAmount(rule) };
-}
-
-async function ownedCategory(categoryId: string, type: string) {
-  const c = await prisma.category.findUnique({ where: { id: categoryId } });
-  return c && c.type === type ? c : null;
 }
 
 // GET /api/recurring — the user's rules with monthly totals
@@ -66,7 +62,9 @@ router.get(
     const rules = await prisma.recurringRule.findMany({ where: { userId, active: true }, include: { category: true } });
     const items = rules
       .flatMap((r) =>
-        occurrencesUntil({ ...r, nextDate: r.nextDate < from ? from : r.nextDate }, until).map((date) => ({
+        occurrencesUntil(r, until)
+          .filter((date) => date >= from)
+          .map((date) => ({
           ruleId: r.id,
           date,
           name: r.name,
@@ -90,13 +88,18 @@ router.post(
   handle<AuthRequest>(async (req, res) => {
     const body = parseOr400(ruleSchema, req.body, res);
     if (!body) return;
-    if (!(await ownedCategory(body.categoryId, body.type))) {
-      res.status(400).json({ error: 'Pick a category that matches money in or out', field: 'categoryId' });
+    const userId = req.user!.userId;
+    if (!(await categoryOfType(body.categoryId, body.type))) {
+      res.status(400).json(WRONG_CATEGORY);
       return;
     }
-    const userId = req.user!.userId;
+    if (body.subcategoryId && !(await ownsSubcategory(userId, body.subcategoryId, body.categoryId))) {
+      res.status(400).json(WRONG_SUBCATEGORY);
+      return;
+    }
+    const nextDate = atNoon(body.nextDate);
     const rule = await prisma.recurringRule.create({
-      data: { ...body, userId, nextDate: noon(body.nextDate), endDate: body.endDate ? noon(body.endDate) : null, origin: 'manual' },
+      data: { ...body, userId, nextDate, anchorDay: nextDate.getUTCDate(), endDate: body.endDate ? atNoon(body.endDate) : null, origin: 'manual' },
     });
     const created = await materializeDue(userId);
     const fresh = await prisma.recurringRule.findUnique({ where: { id: rule.id }, include: { category: true } });
@@ -121,18 +124,19 @@ router.post(
       res.status(409).json({ error: 'This one already repeats' });
       return;
     }
-    const first = noon(tx.date);
+    const first = atNoon(tx.date);
     const rule = await prisma.recurringRule.create({
       data: {
         userId,
         type: tx.type,
-        name: tx.merchant || tx.note || 'Repeating payment',
+        name: (tx.merchant || tx.note || 'Repeating payment').slice(0, 60),
         merchant: tx.merchant,
         amount: tx.amount,
         categoryId: tx.categoryId,
         subcategoryId: tx.subcategoryId,
         frequency: body.frequency,
         nextDate: nextOccurrence(first, body.frequency),
+        anchorDay: first.getUTCDate(),
         isSubscription: body.isSubscription ?? false,
         origin: 'manual',
       },
@@ -158,15 +162,23 @@ router.put(
       return;
     }
     const type = body.type ?? existing.type;
-    if (body.categoryId && !(await ownedCategory(body.categoryId, type))) {
-      res.status(400).json({ error: 'Pick a category that matches money in or out', field: 'categoryId' });
+    const categoryId = body.categoryId ?? existing.categoryId;
+    if ((body.categoryId || body.type) && !(await categoryOfType(categoryId, type))) {
+      res.status(400).json(WRONG_CATEGORY);
+      return;
+    }
+    if (body.subcategoryId && !(await ownsSubcategory(userId, body.subcategoryId, categoryId))) {
+      res.status(400).json(WRONG_SUBCATEGORY);
       return;
     }
     // Resuming a long-paused rule shouldn't backfill the paused months: restart from today at the earliest.
-    let nextDate = body.nextDate ? noon(body.nextDate) : undefined;
+    let nextDate = body.nextDate ? atNoon(body.nextDate) : undefined;
+    // The form sends the date back untouched; only a new date moves a rule to another day of the month.
+    const moved = nextDate !== undefined && nextDate.getTime() !== existing.nextDate.getTime();
+    const anchorDay = moved ? nextDate!.getUTCDate() : anchorOf(existing);
     if (body.active === true && !existing.active && !nextDate && existing.nextDate < todayUtcNoon()) {
       let d = existing.nextDate;
-      while (d < todayUtcNoon()) d = nextOccurrence(d, existing.frequency, existing.interval, existing.nextDate.getUTCDate());
+      while (d < todayUtcNoon()) d = nextOccurrence(d, existing.frequency, existing.interval, anchorDay);
       nextDate = d;
     }
     await prisma.recurringRule.update({
@@ -174,7 +186,8 @@ router.put(
       data: {
         ...body,
         ...(nextDate && { nextDate }),
-        ...(body.endDate !== undefined && { endDate: body.endDate ? noon(body.endDate) : null }),
+        anchorDay,
+        ...(body.endDate !== undefined && { endDate: body.endDate ? atNoon(body.endDate) : null }),
       },
     });
     await materializeDue(userId);
@@ -210,7 +223,7 @@ export function lazyRecurring(req: Request, _res: Response, next: NextFunction) 
   }
 }
 
-/** GET /api/cron/recurring — Vercel Cron (Authorization: Bearer CRON_SECRET). */
+/** GET /api/cron/recurring — Vercel Cron, once a day (Authorization: Bearer CRON_SECRET). Also clears out what has expired. */
 export const cronRouter = Router();
 cronRouter.get(
   '/recurring',
@@ -220,7 +233,12 @@ cronRouter.get(
       res.status(401).json({ error: 'Not allowed' });
       return;
     }
-    res.json(await materializeAllDue());
+    const result = await materializeAllDue();
+    await Promise.all([
+      deleteExpiredDemoUsers().catch((err) => console.error('Demo cleanup failed:', err)),
+      deleteExpiredCache().catch((err) => console.error('AI cache cleanup failed:', err)),
+    ]);
+    res.json(result);
   }),
 );
 

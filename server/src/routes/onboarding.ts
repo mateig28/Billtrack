@@ -3,6 +3,7 @@ import { prisma } from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { handle, parseOr400, z } from '../lib/http';
 import { toPublicUser } from '../lib/users';
+import { amountField, dateField } from '../lib/fields';
 import { categoryIds, requireCategory } from '../lib/category-lookup';
 import { nextMonthlyDate } from '../lib/dates';
 import { BIRTH_YEAR_NEEDED, hasAdultBirthYear, profileSchema } from './auth';
@@ -15,8 +16,8 @@ const onboardingSchema = profileSchema
     goal: z
       .object({
         name: z.string().trim().min(1, 'Give your goal a name').max(60, 'Keep the goal name under 60 characters'),
-        targetAmount: z.number().positive('The target should be more than zero').max(10_000_000),
-        deadline: z.coerce.date().nullable().optional(),
+        targetAmount: amountField('The target should be more than zero'),
+        deadline: dateField('Check that deadline').nullable().optional(),
       })
       .nullable()
       .optional(),
@@ -52,6 +53,7 @@ router.post(
           categoryId: requireCategory(cats, 'income', 'Other Income'),
           frequency: 'monthly',
           nextDate: nextMonthlyDate(profile.payday ?? 1),
+          anchorDay: profile.payday ?? 1,
           origin: 'onboarding',
         };
         const existing = await tx.recurringRule.findFirst({ where: { userId, origin: 'onboarding' } });

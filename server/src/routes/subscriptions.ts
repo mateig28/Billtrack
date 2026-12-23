@@ -2,19 +2,17 @@ import { Router } from 'express';
 import { prisma } from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { handle, parseOr400, z } from '../lib/http';
-import { todayUtcNoon, utcNoon } from '../lib/dates';
+import { atNoon, todayUtcNoon } from '../lib/dates';
 import { nextOccurrence } from '../recurring/engine';
 import { loadSubscriptions } from '../engine/context';
 import type { Detected } from '../engine/subscriptions';
 
 const router = Router();
 
-const noon = (d: Date) => utcNoon(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
-
 /** The next charge after today, so tracking never back-fills transactions that are already there. */
 function nextCharge(s: Detected): Date {
   const anchor = s.lastDate.getUTCDate();
-  let d = nextOccurrence(noon(s.lastDate), s.frequency, 1, anchor);
+  let d = nextOccurrence(atNoon(s.lastDate), s.frequency, 1, anchor);
   while (d <= todayUtcNoon()) d = nextOccurrence(d, s.frequency, 1, anchor);
   return d;
 }
@@ -57,6 +55,7 @@ router.post(
         categoryId: s.categoryId,
         frequency: s.frequency,
         nextDate: nextCharge(s),
+        anchorDay: s.lastDate.getUTCDate(),
         isSubscription: true,
         origin: 'detected',
       },

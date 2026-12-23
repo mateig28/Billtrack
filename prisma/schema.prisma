@@ -77,6 +77,8 @@ model Subcategory {
   user         User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
   transactions Transaction[]
   goals        SavingGoal[]
+
+  @@index([userId])
 }
 
 model Transaction {
@@ -114,6 +116,8 @@ model Transaction {
   @@unique([userId, importHash])
   @@unique([recurringRuleId, occurrenceDate])
   @@index([userId, date])
+  @@index([importBatchId])
+  @@index([subcategoryId])
 }
 
 model SavingsDeposit {
@@ -128,6 +132,8 @@ model SavingsDeposit {
   userId        String
   user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt     DateTime @default(now())
+
+  @@index([userId, date])
 }
 
 model MonthlyBudget {
@@ -157,6 +163,8 @@ model SavingGoal {
   userId              String
   user                User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt           DateTime     @default(now())
+
+  @@index([userId])
 }
 
 model RecurringRule {
@@ -175,6 +183,8 @@ model RecurringRule {
   frequency      String
   interval       Int           @default(1)
   nextDate       DateTime
+  // Day of the month it belongs on, so the 31st comes back after a short month; null = the day of nextDate
+  anchorDay      Int?
   endDate        DateTime?
   active         Boolean       @default(true)
   isSubscription Boolean       @default(false)
@@ -184,6 +194,7 @@ model RecurringRule {
   transactions   Transaction[]
 
   @@index([userId, active])
+  @@index([active, nextDate])
 }
 
 // Learned categorization: "uber eats" -> Eating Out
@@ -213,6 +224,8 @@ model ImportBatch {
   duplicateCount Int
   createdAt      DateTime      @default(now())
   transactions   Transaction[]
+
+  @@index([userId, createdAt])
 }
 
 model WishlistItem {
@@ -230,6 +243,8 @@ model WishlistItem {
   decidedAt      DateTime?
   transactionId  String?
   createdAt      DateTime  @default(now())
+
+  @@index([userId])
 }
 
 model ChatMessage {
@@ -261,4 +276,6 @@ model AiCache {
   response  Json
   createdAt DateTime  @default(now())
   expiresAt DateTime?
+
+  @@index([expiresAt])
 }

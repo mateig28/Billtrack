@@ -25,6 +25,10 @@ export async function getCached<T>(key: string): Promise<T | null> {
   return row.response as T;
 }
 
+export async function deleteExpiredCache(): Promise<void> {
+  await prisma.aiCache.deleteMany({ where: { expiresAt: { lt: new Date() } } });
+}
+
 export async function setCached(key: string, feature: string, response: unknown, ttlMs?: number): Promise<void> {
   const expiresAt = ttlMs ? new Date(Date.now() + ttlMs) : null;
   const data = { feature, response: response as Prisma.InputJsonValue, expiresAt, createdAt: new Date() };

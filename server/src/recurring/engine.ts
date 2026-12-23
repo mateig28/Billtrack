@@ -13,10 +13,15 @@ export function nextOccurrence(date: Date, frequency: string, interval = 1, anch
   return utcNoon(y, m + interval, anchorDay);
 }
 
+type Schedule = Pick<RecurringRule, 'nextDate' | 'frequency' | 'interval' | 'endDate'> & { anchorDay?: number | null };
+
+/** The day of the month a rule belongs on. Kept apart from nextDate, which moves to the 28th in February. */
+export const anchorOf = (rule: Pick<Schedule, 'nextDate' | 'anchorDay'>): number => rule.anchorDay ?? rule.nextDate.getUTCDate();
+
 /** All occurrences of a rule from its nextDate up to and including `until` (capped). */
-export function occurrencesUntil(rule: Pick<RecurringRule, 'nextDate' | 'frequency' | 'interval' | 'endDate'>, until: Date, cap = 400): Date[] {
+export function occurrencesUntil(rule: Schedule, until: Date, cap = 400): Date[] {
   const out: Date[] = [];
-  const anchor = rule.nextDate.getUTCDate();
+  const anchor = anchorOf(rule);
   let d = rule.nextDate;
   while (d <= until && out.length < cap) {
     if (rule.endDate && d > rule.endDate) break;
@@ -63,33 +68,48 @@ export async function materializeDue(userId: string, now = new Date()): Promise<
       created += res.count;
     }
     const last = dates[dates.length - 1] ?? rule.nextDate;
-    const next = nextOccurrence(last, rule.frequency, rule.interval, rule.nextDate.getUTCDate());
+    const next = nextOccurrence(last, rule.frequency, rule.interval, anchorOf(rule));
     const ended = rule.endDate && next > rule.endDate;
     await prisma.recurringRule.update({ where: { id: rule.id }, data: { nextDate: next, ...(ended && { active: false }) } });
   }
   return created;
 }
 
-// Cheap lazy trigger: at most once per user per 5 minutes per server instance.
-const lastRun = new Map<string, number>();
-export async function materializeDueThrottled(userId: string): Promise<void> {
-  const t = lastRun.get(userId) ?? 0;
-  if (Date.now() - t < 5 * 60_000) return;
-  lastRun.set(userId, Date.now());
-  await materializeDue(userId).catch((err) => {
-    lastRun.delete(userId);
-    console.error('Recurring materialization failed:', err);
-  });
+// Cheap lazy trigger: at most once per user per 5 minutes per server instance. Requests that arrive while it
+// runs wait for the same run, so none of them answers with yesterday's numbers.
+const WINDOW_MS = 5 * 60_000;
+const recent = new Map<string, { at: number; run: Promise<void> }>();
+export function materializeDueThrottled(userId: string): Promise<void> {
+  const last = recent.get(userId);
+  if (last && Date.now() - last.at < WINDOW_MS) return last.run;
+  if (recent.size > 5000) for (const [id, r] of recent) if (Date.now() - r.at >= WINDOW_MS) recent.delete(id);
+  const run = materializeDue(userId).then(
+    () => undefined,
+    (err) => {
+      recent.delete(userId);
+      console.error('Recurring materialization failed:', err);
+    },
+  );
+  recent.set(userId, { at: Date.now(), run });
+  return run;
 }
 
-/** Cron: every user with something due. */
-export async function materializeAllDue(): Promise<{ users: number; created: number }> {
+/** Cron: every user with something due. One user's failure doesn't stop the rest. */
+export async function materializeAllDue(): Promise<{ users: number; created: number; failed: number }> {
   const due = await prisma.recurringRule.findMany({
     where: { active: true, nextDate: { lte: todayUtcNoon() } },
     select: { userId: true },
     distinct: ['userId'],
   });
   let created = 0;
-  for (const { userId } of due) created += await materializeDue(userId);
-  return { users: due.length, created };
+  let failed = 0;
+  for (const { userId } of due) {
+    try {
+      created += await materializeDue(userId);
+    } catch (err) {
+      failed += 1;
+      console.error('Recurring materialization failed:', err);
+    }
+  }
+  return { users: due.length, created, failed };
 }
