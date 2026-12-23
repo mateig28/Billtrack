@@ -1,4 +1,5 @@
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
+import { AiError } from './errors';
 
 // Newest Flash first; a fast Lite model comes early so short time budgets still reach it. Fallbacks apply when Google reports overload (503) or quota (429).
 const DEFAULT_CHAIN = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-flash-latest', 'gemini-flash-lite-latest'];
@@ -38,11 +39,16 @@ export function orderedModels(): string[] {
 
 let provider: ReturnType<typeof createGoogleGenerativeAI> | null = null;
 
+/** Kill switch: AI_LIVE=off stops every live model call. Features show their fallbacks; the demo's ready answers don't need it. */
+const aiLive = (): boolean => process.env.AI_LIVE?.trim().toLowerCase() !== 'off';
+
 export function aiConfigured(): boolean {
-  return Boolean(process.env.GEMINI_API_KEY);
+  return aiLive() && Boolean(process.env.GEMINI_API_KEY);
 }
 
 export function getModel(name: string) {
+  // The only way to reach Gemini, so the switch holds even if a caller forgets to ask aiConfigured().
+  if (!aiLive()) throw new AiError('AI_UNAVAILABLE');
   if (!provider) provider = createGoogleGenerativeAI({ apiKey: process.env.GEMINI_API_KEY });
   return provider(name);
 }

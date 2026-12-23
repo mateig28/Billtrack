@@ -12,8 +12,16 @@ https://github.com/mateig28/Billtrack/commit/452f367ea4cf763536ce58960b3f777d4ce
 
 Tag with the same commit: `checkpoint-baseline` — https://github.com/mateig28/Billtrack/tree/checkpoint-baseline
 
+**Final release:** `v2.1.0` — https://github.com/mateig28/Billtrack/tree/v2.1.0
+
+Everything between the two: https://github.com/mateig28/Billtrack/compare/checkpoint-baseline...v2.1.0
+
+(`v2.0.0` is an earlier build from the same week. Leave it as it is, and always link `v2.1.0`.)
+
 ## 2. Before you open Devpost
 
+- [x] Final release tagged `v2.1.0` and checked on the live site (23 December).
+- [ ] **Turn live AI back on** (it was switched off on 23 December with `AI_LIVE=off`). Steps: [AI-SWITCH.md](../AI-SWITCH.md). Do this before recording the video and before submitting, or typed questions and Snap won't work for judges.
 - [ ] **By 11:00** run the Lineage report (PLAN.md, step M7). Its GitHub checks can take up to an hour. Lineage report link: **FILL IN**
 - [ ] Video from the teammate is uploaded and public or unlisted. Video link: **FILL IN**
 - [ ] The video link plays in an incognito window.
@@ -61,7 +69,7 @@ https://billtrack-git-baseline-demo-en-mateig28s-projects.vercel.app
 Login: judge / checkpoint2026
 ```
 
-**Patch notes**
+**Patch notes** (release v2.1.0)
 Paste [patch-notes.md](patch-notes.md). If there is no separate field, add it under the description.
 
 **AI disclosure** (if asked)
@@ -96,7 +104,7 @@ Paste [ai-disclosure.md](ai-disclosure.md).
 
 - [ ] Press **Submit**.
 - [ ] Open the submission page in an incognito window.
-- [ ] Every link opens: live app, repository, pre-kickoff commit, old version, video, Lineage report.
+- [ ] Every link opens: live app, repository, pre-kickoff commit, release v2.1.0, old version, video, Lineage report.
 - [ ] "Try the demo" works from the live link.
 - [ ] The old version accepts the `judge` login.
 - [ ] Keep the `baseline-demo` deployments online until at least 30 December, and don't clear the Claude Code history on the computer before the 27th.
