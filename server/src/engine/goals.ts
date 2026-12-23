@@ -1,7 +1,7 @@
 import { prisma } from '../db';
+import { GOAL_PURCHASE } from './goal-note';
 
-/** Buying a finished goal records an expense whose note starts like this. */
-export const GOAL_PURCHASE = 'Goal completed: ';
+export { GOAL_PURCHASE };
 export const goalPurchases = { type: 'expense', isPending: false, note: { startsWith: GOAL_PURCHASE } };
 
 /**

@@ -31,6 +31,8 @@ model User {
   onboardingCompleted Boolean   @default(false)
   // When the person confirmed they are 18 or older; null until they do
   ageConfirmedAt      DateTime?
+  // What onboarding learned: situation, struggles, tone, Home layout (see server/src/lib/preferences.ts)
+  preferences         Json?
   isDemo              Boolean   @default(false)
   demoExpiresAt       DateTime?
 

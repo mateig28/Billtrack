@@ -44,8 +44,8 @@ async function open(theme, width) {
   return { context, page, shot };
 }
 
-for (const [theme, width] of [['dark', 375], ['light', 1280], ['light', 375], ['dark', 1280]]) {
-  console.log(`\n== ${theme} ${width}`);
+// Every theme and width has its own demo, so they run side by side.
+await Promise.all([['dark', 375], ['light', 1280], ['light', 375], ['dark', 1280]].map(async ([theme, width]) => {
   const { context, page, shot } = await open(theme, width);
   try {
     await demoLogin(page, base);
@@ -53,7 +53,7 @@ for (const [theme, width] of [['dark', 375], ['light', 1280], ['light', 375], ['
     await page.getByRole('heading', { name: /meet you at 30/i }).waitFor();
     await shot('you');
     await page.getByRole('slider').first().press('ArrowRight');
-    check(await page.getByRole('heading', { name: /meet you at 31/i }).isVisible(), 'the age slider moves the headline');
+    check(await page.getByRole('heading', { name: /meet you at 31/i }).isVisible(), `${theme} ${width}: the age slider moves the headline`);
 
     await page.goto(`${base}/future?tab=what-if`, { waitUntil: 'networkidle' });
     await page.getByRole('button', { name: /skip one delivery/i }).click();
@@ -63,14 +63,14 @@ for (const [theme, width] of [['dark', 375], ['light', 1280], ['light', 375], ['
     await page.getByRole('button', { name: /^apply to goal/i }).first().click();
     await page.waitForTimeout(1500);
     await page.goto(`${base}/goals`, { waitUntil: 'networkidle' });
-    check(await page.getByText(`By ${month.slice(0, 3)} 1, ${year}`).first().isVisible(), `the goal target moved to ${month} ${year}`);
+    check(await page.getByText(`By ${month.slice(0, 3)} 1, ${year}`).first().isVisible(), `${theme} ${width}: the goal target moved to ${month} ${year}`);
     await shot('goals-planned');
   } catch (err) {
     check(false, `[${theme} ${width}] ${err.message.split('\n')[0]}`);
     await page.screenshot({ path: `${outDir}failed-${theme}-${width}.png`, fullPage: true });
   }
   await context.close();
-}
+}));
 
 // Local only: signing up creates a real account, and tests don't write accounts to production.
 if (/\/\/localhost[:/]/.test(`${base}/`)) {

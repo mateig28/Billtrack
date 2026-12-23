@@ -36,6 +36,7 @@ const income: Array<[string, string]> = [
   ['Gifts', 'Gift'],
   ['Refunds', 'Undo2'],
   ['Other Income', 'Coins'],
+  ['Full-time Job', 'Briefcase'],
 ];
 
 const chart = (i: number) => `chart-${(i % 6) + 1}`;

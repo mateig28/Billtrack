@@ -35,9 +35,20 @@ export interface Detected {
   categoryId: string;
   category: string;
   chargeIds: string[];
+  /** Set when the price went up along the way. */
+  was: number | null;
 }
 
-/** At least 3 charges, a steady rhythm, a steady amount (±10%) and still recent. */
+/** The charges since the last price change, when the price moved exactly once and was fixed before and after. */
+function sincePriceChange(list: Charge[]): Charge[] {
+  const at = list.findIndex((c, i) => i > 0 && c.amount !== list[i - 1].amount);
+  if (at < 1) return list;
+  const [before, after] = [list.slice(0, at), list.slice(at)];
+  const ratio = after[0].amount / before[0].amount;
+  return after.every((c) => c.amount === after[0].amount) && ratio > 0.65 && ratio < 1.5 ? after : list;
+}
+
+/** At least 3 charges, a steady rhythm, a steady amount (±10%, or one price change) and still recent. */
 export function detectSubscriptions(charges: Charge[], exclude: Set<string>, now = new Date()): Detected[] {
   const groups = new Map<string, Charge[]>();
   for (const c of charges) {
@@ -51,8 +62,9 @@ export function detectSubscriptions(charges: Charge[], exclude: Set<string>, now
     const gaps = list.slice(1).map((c, i) => (c.date.getTime() - list[i].date.getTime()) / 86_400_000);
     const cadence = CADENCES.find((c) => gaps.every((g) => Math.abs(g - c.days) <= c.slack));
     if (!cadence) continue;
-    const typical = median(list.map((c) => c.amount));
-    if (list.some((c) => Math.abs(c.amount - typical) > typical * 0.1)) continue;
+    const steady = sincePriceChange(list);
+    const typical = median(steady.map((c) => c.amount));
+    if (steady.some((c) => Math.abs(c.amount - typical) > typical * 0.1)) continue;
     const last = list[list.length - 1];
     if ((now.getTime() - last.date.getTime()) / 86_400_000 > cadence.days * 1.5) continue; // stopped
     found.push({
@@ -66,6 +78,7 @@ export function detectSubscriptions(charges: Charge[], exclude: Set<string>, now
       categoryId: last.categoryId,
       category: last.category,
       chargeIds: list.map((c) => c.id),
+      was: last.amount > list[0].amount * 1.05 ? list[0].amount : null,
     });
   }
   return found.sort((a, b) => b.yearly - a.yearly);

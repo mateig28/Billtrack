@@ -8,7 +8,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 - **Worth knowing** — short cards on Home tell you what changed: a budget running out, money that just arrived, a goal falling behind. Act in a tap or dismiss.
 - **Roast my month** — a gentle or brutal recap of your spending, on a card you can save and share.
-- **Forgotten subscriptions** — Vireo spots charges that keep coming back, shows what they cost a year and lets you track them or wave them off. Price rises get flagged.
+- **Forgotten subscriptions** — Vireo spots charges that keep coming back, shows what they cost a year and lets you track them or wave them off. Price rises get flagged, and a service that changed its price once is still recognised.
 - **Impulse Guard** — park something you want, sleep on it, then decide. See what it costs in hours of work, and watch the money you didn't spend add up.
 - **Forecast** — see your balance for the next 90 days, with paydays, big bills and your lowest point marked. Home now shows what's safe to spend until money next comes in.
 - **Can I afford it?** — type a price and get a straight answer, how much it delays your goals and when it gets comfortable. Then plan it, or park it for later.
@@ -20,7 +20,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Light and dark themes** — dark by default, one tap to switch, remembered on your device with no flash on load.
 - **Install it like an app** — add Vireo to your home screen; it opens full-screen with its own icon and loads fast even on a shaky connection.
 - **New navigation** — a bottom tab bar with a big "+" in the middle on your phone, a clean sidebar on desktop. Everything else lives one tap away behind your avatar.
-- **Try the demo — no sign-up** — one tap gives you your own copy of Alex, a 20-year-old student with six months of real-looking money life. Poke at anything; it resets by itself after 24 hours and nobody else sees your changes.
+- **Try the demo — no sign-up** — one tap gives you your own copy of Alex, a 20-year-old student with a year and a half of real-looking money life. Poke at anything; it resets by itself after 24 hours and nobody else sees your changes.
 - **A front door** — a new landing page that shows what Vireo does before you commit to anything.
 - **Make your own account** — adults can sign up now, no admin needed. A username, a password, a tick that you're 18 or older, done.
 - **A 60-second setup** — tell Vireo your name, currency, when money comes in and one thing you're saving for. Skip anything you like.
@@ -42,7 +42,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **18+ only** — sign-up asks you to confirm you're an adult, and setup asks for your birth year. Under 18 is refused, on screen and on the server.
 - **One quick age check** — if your account is older than this rule, you confirm your age and birth year once, at your next visit. Your confirmation is saved on your account.
 - **Meet you at 30** — Future You now looks to 30 by default, anywhere from 25 to 40.
-- **A new demo life** — Alex is 20, in a shared flat, with a barista job, family support, a small scholarship, rent and bills, a laptop goal and an Erasmus trip.
+- **A demo with a real story** — follow Alex through 18 months: a summer job, moving out, a chaotic first year with a €32 November, an internship, one big rail trip and a calmer second year. Finished goals, past imports, a cancelled gym and everything Impulse Guard talked Alex out of are all in there.
 - **Faster to open** — the landing page loads lighter pictures, and the rest of the app downloads only once you're in.
 - **Easier to tap and read** — bigger touch areas on phones, stronger green and amber text in light mode, and better keyboard and screen-reader support.
 - **Instant demo answers** — in the demo, the suggested questions, roasts and sample files answer straight away, even when the AI is having a busy day.

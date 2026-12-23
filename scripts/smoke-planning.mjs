@@ -13,8 +13,9 @@ mkdirSync(outDir, { recursive: true });
 const browser = await chromium.launch();
 const problems = [];
 
-for (const theme of ['dark', 'light']) {
-  for (const width of [375, 1280]) {
+// Every theme and width has its own demo, so they run side by side.
+await Promise.all(
+  [['dark', 375], ['dark', 1280], ['light', 375], ['light', 1280]].map(async ([theme, width]) => {
     const tag = `${theme}-${width}`;
     const context = await browser.newContext({ viewport: { width, height: width < 600 ? 812 : 900 }, acceptDownloads: true });
     await context.addInitScript((t) => localStorage.setItem('vireo-theme', t), theme);
@@ -67,7 +68,7 @@ for (const theme of ['dark', 'light']) {
       await go('/wishlist');
       await page.getByRole('article', { name: 'Mechanical keyboard' }).getByRole('button', { name: 'Let it go' }).click();
       await page.getByText(/Future you just smiled/).first().waitFor();
-      await page.getByText('€253.00').first().waitFor();
+      await page.getByText('€721.00').first().waitFor();
       await shot('wishlist');
     });
 
@@ -92,8 +93,8 @@ for (const theme of ['dark', 'light']) {
     });
 
     await context.close();
-  }
-}
+  }),
+);
 
 await browser.close();
 if (problems.length) {

@@ -49,7 +49,7 @@ async function importSample(page) {
   await page.getByRole('button', { name: /^(Import \d+|Pick something)/ }).waitFor({ timeout: 70_000 });
 }
 
-for (const [theme, width] of [['dark', 375], ['light', 1280], ['light', 375], ['dark', 1280]]) {
+await Promise.all([['dark', 375], ['light', 1280], ['light', 375], ['dark', 1280]].map(async ([theme, width]) => {
   console.log(`\n== ${theme} ${width}`);
   const { context, page, api, shot } = await open(theme, width);
   try {
@@ -124,7 +124,7 @@ for (const [theme, width] of [['dark', 375], ['light', 1280], ['light', 375], ['
     await page.screenshot({ path: `${outDir}failed-${theme}-${width}.png`, fullPage: true });
   }
   await context.close();
-}
+}));
 
 await browser.close();
 if (problems.length) {

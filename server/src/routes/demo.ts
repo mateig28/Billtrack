@@ -11,8 +11,7 @@ router.post(
   '/start',
   rateLimit({ limit: 20, windowMs: 60_000, message: 'Lots of demos started from here. Try again in a minute.' }),
   handle(async (_req, res) => {
-    await deleteExpiredDemoUsers().catch((err) => console.error('Demo cleanup failed:', err));
-    const { user } = await createAlexDemo();
+    const [{ user }] = await Promise.all([createAlexDemo(), deleteExpiredDemoUsers().catch((err) => console.error('Demo cleanup failed:', err))]);
     res.status(201).json({ token: signToken(user, '1d'), user: toPublicUser(user) });
   }),
 );

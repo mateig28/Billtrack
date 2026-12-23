@@ -1,8 +1,10 @@
 // A fictional Revolut-style CSV statement for Alex's previous month, generated relative to today.
 // It contains purchases Alex never logged, 3 exact duplicates of demo transactions (to show duplicate
 // detection) and 2 internal top-ups (to show that transfers are left out).
-import { buildAlexTransactions } from './alex';
+import { buildAlexTransactions } from './history';
 import { todayUtcNoon, utcNoon } from '../lib/dates';
+import { merchantKey } from '../import/normalize';
+import { SAMPLE_CATEGORIES } from './categories';
 
 const HEADER = 'Type,Product,Started Date,Completed Date,Description,Amount,Fee,Currency,State,Balance';
 
@@ -41,7 +43,8 @@ export function buildAlexStatementCsv(now = new Date()): string {
   // 3 exact duplicates of transactions that already exist in the demo account
   const lastMonth = buildAlexTransactions(now).filter((t) => {
     const d = new Date(t.date as Date);
-    return t.type === 'expense' && t.paymentMethod === 'card' && t.source === 'manual' && d.getUTCFullYear() === utcNoon(Y, M, 1).getUTCFullYear() && d.getUTCMonth() === utcNoon(Y, M, 1).getUTCMonth();
+    // Only shops the sample already knows, so the import never has to wait for the AI.
+    return `expense:${merchantKey(String(t.merchant))}` in SAMPLE_CATEGORIES && t.type === 'expense' && t.paymentMethod === 'card' && t.source === 'manual' && d.getUTCFullYear() === utcNoon(Y, M, 1).getUTCFullYear() && d.getUTCMonth() === utcNoon(Y, M, 1).getUTCMonth();
   });
   for (const t of [lastMonth[2], lastMonth[Math.floor(lastMonth.length / 2)], lastMonth[lastMonth.length - 3]].filter(Boolean)) {
     rows.push({ type: 'CARD_PAYMENT', date: new Date(t.date as Date), hour: 13, minute: 5, description: String(t.merchant), amount: -Number(t.amount) });

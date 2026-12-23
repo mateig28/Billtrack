@@ -22,8 +22,10 @@ mkdirSync(outDir, { recursive: true });
 const browser = await chromium.launch();
 const problems = [];
 
-for (const theme of ['dark', 'light']) {
-  for (const vp of widths.map((w) => ({ name: String(w), width: w, height: w < 600 ? 812 : 900 }))) {
+const views = widths.flatMap((w) => ['dark', 'light'].map((theme) => ({ theme, vp: { name: String(w), width: w, height: w < 600 ? 812 : 900 } })));
+// Every theme and width runs in its own browser context, side by side.
+await Promise.all(
+  views.map(async ({ theme, vp }) => {
     const context = await browser.newContext({ viewport: vp });
     await context.addInitScript((t) => localStorage.setItem('vireo-theme', t), theme);
     const page = await context.newPage();
@@ -50,8 +52,8 @@ for (const theme of ['dark', 'light']) {
       await page.screenshot({ path: outDir + name, fullPage: true });
     }
     await context.close();
-  }
-}
+  }),
+);
 
 await browser.close();
 if (problems.length) {

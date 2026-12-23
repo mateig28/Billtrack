@@ -2,6 +2,7 @@
 import { prisma } from '../db';
 import { money } from '../lib/money';
 import { addDays, todayUtcNoon } from '../lib/dates';
+import { academicYears, alexBalances } from './history';
 import { loadForecast, loadSubscriptions } from '../engine/context';
 import { assessPurchase } from '../engine/forecast';
 import { calculateGoalProgress } from '../engine/goals';
@@ -59,11 +60,19 @@ async function story(index: number, who: Who): Promise<Story | null> {
       .map((c) => ({ c, avg: stats.reduce((s, x) => s + (x.byCategory[c] ?? 0), 0) / Math.max(1, stats.length) }))
       .sort((a, b) => b.avg - a.avg)[0];
     if (!top || top.avg <= 0) return null;
+    // First year, October to June, against the last three full months.
+    const { first } = academicYears(new Date());
+    const past = await prisma.transaction.aggregate({
+      where: { userId, type: 'expense', isPending: false, category: { name: top.c }, date: { gte: new Date(Date.UTC(first, 9, 1)), lt: new Date(Date.UTC(first + 1, 6, 1)) } },
+      _sum: { amount: true },
+    });
+    const firstYear = (past._sum.amount ?? 0) / 9;
+    const down = firstYear > 0 ? Math.round((1 - top.avg / firstYear) * 100) : 0;
     return {
-      placeholders: { category: top.c, monthly: m(top.avg), yearly: m(top.avg * 12), so_far: m(thisMonth.byCategory[top.c] ?? 0), goal: laptop?.name ?? 'next' },
+      placeholders: { category: top.c, monthly: m(top.avg), yearly: m(top.avg * 12), so_far: m(thisMonth.byCategory[top.c] ?? 0), down: `${down}%`, goal: laptop?.name ?? 'next' },
       answer:
         top.c === 'Food Delivery'
-          ? 'Food delivery, no contest. Usually about {monthly} a month, which is {yearly} a year, and {so_far} so far this month. Cook once on a night you would normally order, and move what you save to your {goal} goal.'
+          ? `Still food delivery${down >= 15 ? ', even though you cut it by {down} since first year. Proud of that one' : ''}. It runs about {monthly} a month, or {yearly} a year, with {so_far} so far this month. Cook once on a night you would normally order, and move what you save to your {goal} goal.`
           : '{category} is your biggest leak: about {monthly} a month, which is {yearly} a year, and {so_far} so far this month. Pick a couple of days a week where it is off the table and move what you save to your {goal} goal.',
     };
   }
@@ -89,10 +98,11 @@ async function story(index: number, who: Who): Promise<Story | null> {
     const [{ found }, rules] = await Promise.all([loadSubscriptions(userId), prisma.recurringRule.findMany({ where: { userId, active: true, isSubscription: true, type: 'expense' } })]);
     const yearly = found.reduce((s, x) => s + x.yearly, 0) + rules.reduce((s, r) => s + r.amount * (r.frequency === 'weekly' ? 52 : r.frequency === 'yearly' ? 1 : 12), 0);
     const years = Math.max(1, who.age - who.ageNow);
+    const scare = alexBalances().slice(20).reduce((min, x) => (x.balance < min.balance ? x : min));
     const path = projectSavings({ monthly: 20, years, annualReturn: 0.05, startBalance: 0 });
     return {
-      placeholders: { age: String(who.age), age_now: String(who.ageNow), save: m(20), grows: m(path[path.length - 1].total), subs: m(yearly) },
-      answer: 'That small beats big. {save} a month from {age_now} grows to about {grows} by {age}, if returns behave, which nobody can promise. And your subscriptions add up to {subs} a year. Keep the ones you actually open.',
+      placeholders: { age: String(who.age), age_now: String(who.ageNow), save: m(20), grows: m(path[path.length - 1].total), subs: m(yearly), low: m(scare.balance) },
+      answer: 'That the scary months pass. You were down to {low} that first November, and you figured it out. Also, small beats big: {save} a month from {age_now} grows to about {grows} by {age}, if returns behave, which nobody can promise. Your subscriptions cost {subs} a year, so keep the ones you actually open.',
     };
   }
 
