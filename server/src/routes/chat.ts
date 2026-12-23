@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { prisma } from '../db';
-import { authenticate, AuthRequest } from '../middleware/auth';
+import { authenticate, requireAdult, AuthRequest } from '../middleware/auth';
 import { handle, parseOr400, rateLimit, z } from '../lib/http';
 import { aiReply } from '../ai/chat';
 import { coachTools } from '../ai/coach-tools';
@@ -15,7 +15,7 @@ const CONTEXT = 12;
 const messageSchema = z.object({
   message: z.string().trim().min(1, 'Ask something first').max(500, 'Keep it under 500 characters'),
   /** The age the user picked for their future self. */
-  age: z.number().int().min(18).max(60).default(30),
+  age: z.number().int().min(18).max(120).default(30),
 });
 
 const select = { id: true, role: true, content: true, createdAt: true } as const;
@@ -52,6 +52,7 @@ router.post(
   '/',
   rateLimit({ limit: 8, windowMs: 60_000, message: 'Future you needs a breather. Try again in a minute.' }),
   authenticate,
+  requireAdult,
   handle<AuthRequest>(async (req, res) => {
     const body = parseOr400(messageSchema, req.body, res);
     if (!body) return;

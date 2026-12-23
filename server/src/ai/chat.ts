@@ -1,6 +1,6 @@
 import { generateText, stepCountIs, type ModelMessage, type ToolSet } from 'ai';
 import { FAST_PROVIDER_OPTIONS, aiConfigured, getModel, markModelFailed, markModelOk, orderedModels } from './model';
-import { AiError, isTransient, toAiError } from './errors';
+import { AiError, shouldTryNextModel, toAiError } from './errors';
 import { acquire, release } from './limiter';
 
 const MAX_STEPS = 4;
@@ -38,7 +38,7 @@ export async function aiReply(req: { system: string; messages: ModelMessage[]; t
       const status = (err as { statusCode?: number })?.statusCode;
       console.warn(`[ai] chat failed via ${model} (${status ?? ''}) after ${Date.now() - started} ms: ${String((err as Error)?.message ?? err).slice(0, 120)}`);
       if (status === 503) release();
-      if (isTransient(err)) markModelFailed(model);
+      if (shouldTryNextModel(err)) markModelFailed(model);
       else if (!(err instanceof AiError)) throw toAiError(err);
     }
   }

@@ -1,12 +1,14 @@
 import { Router } from 'express';
 import { prisma } from '../db';
-import { authenticate, AuthRequest } from '../middleware/auth';
+import { authenticate, requireAdult, AuthRequest } from '../middleware/auth';
+import { dateField, MAX_AMOUNT } from '../lib/fields';
 import { handle, parseOr400, rateLimit, z } from '../lib/http';
 import { aiObject } from '../ai/generate';
 import { toAiError } from '../ai/errors';
 import { detectPreset } from '../import/presets';
 import { merchantKey, normalizeRows, toDate, type ColumnMapping } from '../import/normalize';
-import { categorize, rememberMerchant } from '../import/categorize';
+import { addDays } from '../lib/dates';
+import { categorize, rememberMerchants } from '../import/categorize';
 
 const router = Router();
 router.use(authenticate);
@@ -31,6 +33,7 @@ const dateFormat = z.enum(['YMD', 'DMY', 'MDY']);
 // POST /api/import/detect — which layout is this file? Known presets by header; otherwise AI maps the columns.
 router.post(
   '/detect',
+  requireAdult,
   handle<AuthRequest>(async (req, res) => {
     const body = parseOr400(z.object({ headers: z.array(cell).min(2, 'That file needs a header row and at least two columns').max(60), rows: z.array(z.array(cell)).max(5) }), req.body, res);
     if (!body) return;
@@ -112,7 +115,7 @@ router.post(
 
     const dates = rows.map((r) => r.date).sort();
     const existing = await prisma.transaction.findMany({
-      where: { userId, date: { gte: toDate(dates[0]), lte: toDate(dates[dates.length - 1]) } },
+      where: { userId, date: { gte: addDays(toDate(dates[0]), -1), lt: addDays(toDate(dates[dates.length - 1]), 1) } },
       select: { date: true, amount: true, type: true, merchant: true, note: true, importHash: true },
     });
     const hashes = new Set(existing.map((t) => t.importHash).filter(Boolean));
@@ -149,6 +152,7 @@ const aiLimiter = rateLimit({ limit: 12, windowMs: 60_000, message: 'Lots of imp
 router.post(
   '/categorize',
   aiLimiter,
+  requireAdult,
   handle<AuthRequest>(async (req, res) => {
     const body = parseOr400(
       z.object({
@@ -174,11 +178,11 @@ const commitSchema = z.object({
   rows: z
     .array(
       z.object({
-        date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        date: dateField(),
         description: z.string().max(200),
         merchant: z.string().trim().max(80).nullable().optional(),
         merchantKey: z.string().max(80).optional(),
-        amount: z.number().positive().max(1_000_000),
+        amount: z.number().positive().max(MAX_AMOUNT),
         type: z.enum(['income', 'expense']),
         categoryId: z.string().min(1),
         importHash: z.string().min(8).max(64),
@@ -198,37 +202,46 @@ router.post(
     const body = parseOr400(commitSchema, req.body, res);
     if (!body) return;
     const userId = req.user!.userId;
-    const cats = await prisma.category.findMany({ select: { id: true, name: true, type: true } });
+    const [cats, user] = await Promise.all([
+      prisma.category.findMany({ select: { id: true, name: true, type: true } }),
+      prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { currency: true } }),
+    ]);
     const catById = new Map(cats.map((c) => [c.id, c]));
     if (body.rows.some((r) => catById.get(r.categoryId)?.type !== r.type)) {
       res.status(400).json({ error: 'Some rows have a category that doesn’t match money in or out.' });
       return;
     }
-    const batch = await prisma.importBatch.create({
-      data: { userId, source: body.source, label: body.label, rowCount: body.rowCount, importedCount: 0, duplicateCount: body.duplicateCount },
-    });
-    const { count } = await prisma.transaction.createMany({
-      data: body.rows.map((r) => ({
-        userId,
-        type: r.type,
-        amount: r.amount,
-        categoryId: r.categoryId,
-        merchant: r.merchant || null,
-        note: r.description,
-        date: toDate(r.date),
-        paymentMethod: r.paymentMethod,
-        source: body.source,
-        importHash: r.importHash,
-        importBatchId: batch.id,
-        aiCategorized: r.aiCategorized,
-      })),
-      skipDuplicates: true,
-    });
-    const skipped = body.rows.length - count;
-    await prisma.importBatch.update({ where: { id: batch.id }, data: { importedCount: count, duplicateCount: body.duplicateCount + skipped } });
-    for (const r of body.remember) {
-      if (catById.has(r.categoryId)) await rememberMerchant(userId, r.merchantKey, r.categoryId);
-    }
+    const { batch, count, skipped } = await prisma.$transaction(
+      async (tx) => {
+        const created = await tx.importBatch.create({
+          data: { userId, source: body.source, label: body.label, rowCount: body.rowCount, importedCount: 0, duplicateCount: body.duplicateCount },
+        });
+        const { count } = await tx.transaction.createMany({
+          data: body.rows.map((r) => ({
+            userId,
+            type: r.type,
+            amount: r.amount,
+            currency: user.currency,
+            categoryId: r.categoryId,
+            merchant: r.merchant || null,
+            note: r.description,
+            date: r.date,
+            paymentMethod: r.paymentMethod,
+            source: body.source,
+            importHash: r.importHash,
+            importBatchId: created.id,
+            aiCategorized: r.aiCategorized,
+          })),
+          skipDuplicates: true,
+        });
+        const skipped = body.rows.length - count;
+        const batch = await tx.importBatch.update({ where: { id: created.id }, data: { importedCount: count, duplicateCount: body.duplicateCount + skipped } });
+        return { batch, count, skipped };
+      },
+      { timeout: 30_000 },
+    );
+    // Nice to have: the import itself already worked.
+    await rememberMerchants(userId, body.remember.filter((r) => catById.has(r.categoryId))).catch((err) => console.error('Remembering categories failed:', err));
 
     const imported = await prisma.transaction.findMany({ where: { importBatchId: batch.id }, select: { amount: true, type: true, categoryId: true } });
     const totals = new Map<string, number>();

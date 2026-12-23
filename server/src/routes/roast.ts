@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { prisma } from '../db';
-import { authenticate, AuthRequest } from '../middleware/auth';
+import { authenticate, requireAdult, AuthRequest } from '../middleware/auth';
 import { handle, parseOr400, rateLimit, z } from '../lib/http';
 import { money } from '../lib/money';
 import { aiObject } from '../ai/generate';
@@ -75,6 +75,7 @@ router.post(
   '/',
   rateLimit({ limit: 10, windowMs: 60_000, message: 'The roaster is cooling off. Try again in a minute.' }),
   authenticate,
+  requireAdult,
   handle<AuthRequest>(async (req, res) => {
     const body = parseOr400(bodySchema, req.body, res);
     if (!body) return;

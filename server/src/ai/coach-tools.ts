@@ -14,7 +14,7 @@ const periodSchema = z
   .string()
   .describe('"this_month", "last_month", "last_3_months", "last_6_months" or one month as "YYYY-MM"');
 
-export function periodRange(period: string, now = new Date()): { from: Date; to: Date; label: string } {
+function periodRange(period: string, now = new Date()): { from: Date; to: Date; label: string } {
   const y = now.getUTCFullYear();
   const m = now.getUTCMonth();
   const at = (year: number, month: number) => new Date(Date.UTC(year, month, 1));

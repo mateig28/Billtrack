@@ -93,9 +93,10 @@ const aiSchema = z.object({
 
 /**
  * Suggest a category for each unique merchant: the user's remembered rules first, then AI (batches of ≤150),
- * falling back to keyword rules when the AI is busy or unavailable.
+ * falling back to keyword rules when the AI is busy, unavailable or slower than `budgetMs` for everything together.
  */
-export async function categorize(userId: string, items: CategorizeItem[]): Promise<{ suggestions: Suggestion[]; aiUsed: boolean; aiError: AiError | null }> {
+export async function categorize(userId: string, items: CategorizeItem[], budgetMs = 45_000): Promise<{ suggestions: Suggestion[]; aiUsed: boolean; aiError: AiError | null }> {
+  const deadline = Date.now() + budgetMs;
   const cats = await prisma.category.findMany({ select: { id: true, name: true, type: true }, orderBy: { sortOrder: 'asc' } });
   const rules = await prisma.merchantRule.findMany({ where: { userId, pattern: { in: items.map((i) => i.merchantKey) } }, include: { category: true } });
   const ruleMap = new Map(rules.map((r) => [r.pattern, r]));
@@ -141,6 +142,11 @@ export async function categorize(userId: string, items: CategorizeItem[]): Promi
 
   for (let i = 0; i < unknown.length && !aiError; i += 150) {
     const batch = unknown.slice(i, i + 150);
+    const left = deadline - Date.now();
+    if (left < 4_000) {
+      aiError = new AiError('AI_BUSY');
+      break;
+    }
     try {
       const { object } = await aiObject({
         feature: 'import-categorize',
@@ -154,7 +160,7 @@ export async function categorize(userId: string, items: CategorizeItem[]): Promi
         cacheInput: { v: 1, categories: categoryList, items: batch.map((b) => [b.type, b.merchantKey, b.samples.slice(0, 2)]) },
         cacheTtlMs: 30 * 24 * 3_600_000,
         timeoutMs: 15_000,
-        maxTotalMs: 22_000,
+        maxTotalMs: Math.min(22_000, left),
       });
       aiUsed = true;
       const byKey = new Map(object.results.map((r) => [r.merchantKey, r]));
@@ -184,11 +190,12 @@ export async function categorize(userId: string, items: CategorizeItem[]): Promi
   return { suggestions: items.map((i) => out.get(`${i.type}:${i.merchantKey}`)!), aiUsed, aiError };
 }
 
-/** Remember the user's choice: next time this merchant goes straight to that category. */
-export async function rememberMerchant(userId: string, merchantKey: string, categoryId: string): Promise<void> {
-  await prisma.merchantRule.upsert({
-    where: { userId_pattern: { userId, pattern: merchantKey } },
-    create: { userId, pattern: merchantKey, categoryId },
-    update: { categoryId },
-  });
+/** Remember the user's choices: next time these merchants go straight to their category. */
+export async function rememberMerchants(userId: string, choices: { merchantKey: string; categoryId: string }[]): Promise<void> {
+  const byKey = new Map(choices.map((c) => [c.merchantKey, c.categoryId]));
+  if (!byKey.size) return;
+  await prisma.$transaction([
+    prisma.merchantRule.deleteMany({ where: { userId, pattern: { in: [...byKey.keys()] } } }),
+    prisma.merchantRule.createMany({ data: [...byKey].map(([pattern, categoryId]) => ({ userId, pattern, categoryId })), skipDuplicates: true }),
+  ]);
 }

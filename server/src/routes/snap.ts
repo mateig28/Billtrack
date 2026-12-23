@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { Router } from 'express';
 import { prisma } from '../db';
-import { authenticate, AuthRequest } from '../middleware/auth';
+import { authenticate, requireAdult, AuthRequest } from '../middleware/auth';
 import { handle, parseOr400, rateLimit, z } from '../lib/http';
 import { aiObject } from '../ai/generate';
 import { sendAiError } from '../ai/errors';
@@ -40,12 +40,26 @@ function sampleReceipt(): SnapResult {
   };
 }
 
+/** Readable lines, with a discount ("-0.50") taken off the item above it, the way receipts print them. */
+export function receiptLines(raw: { name: string; amount: number }[]): { name: string; amount: number }[] {
+  const lines: { name: string; amount: number }[] = [];
+  for (const { name, amount } of raw) {
+    if (!Number.isFinite(amount) || amount === 0) continue;
+    const last = lines[lines.length - 1];
+    if (amount < 0) {
+      if (last && last.amount + amount > 0) last.amount = Math.round((last.amount + amount) * 100) / 100;
+    } else if (name.trim()) lines.push({ name: name.trim().slice(0, 60), amount: Math.round(amount * 100) / 100 });
+  }
+  return lines.filter((l) => l.amount > 0).slice(0, 60);
+}
+
 const limiter = rateLimit({ limit: 8, windowMs: 60_000, message: 'That’s a lot of photos in a minute. Give it a moment.' });
 
 // POST /api/snap — read a receipt or a banking screenshot. The image is processed in memory and never stored.
 router.post(
   '/',
   authenticate,
+  requireAdult,
   limiter,
   handle<AuthRequest>(async (req, res) => {
     const body = parseOr400(
@@ -57,6 +71,9 @@ router.post(
       res,
     );
     if (!body) return;
+    const started = Date.now();
+    // The function stops at 60 s: what reading the photo doesn't use is left for picking categories.
+    const timeLeft = () => 54_000 - (Date.now() - started);
     const userId = req.user!.userId;
     const [, mediaType, b64] = body.image.match(/^data:(image\/\w+);base64,(.*)$/)!;
     const bytes = Buffer.from(b64, 'base64');
@@ -91,7 +108,7 @@ router.post(
           cacheInput: { v: 1, sha },
           cacheTtlMs: 7 * 24 * 3_600_000,
           timeoutMs: 20_000,
-          maxTotalMs: 45_000,
+          maxTotalMs: 42_000,
         });
         result = r.object;
         model = r.model;
@@ -113,7 +130,7 @@ router.post(
     };
 
     if (result.kind === 'receipt') {
-      const merchant = result.merchant?.trim() || 'Receipt';
+      const merchant = result.merchant?.trim().slice(0, 80) || 'Receipt';
       const total = Math.abs(result.total ?? (result.items ?? []).reduce((s, i) => s + i.amount, 0));
       if (!total) {
         res.json({ kind: 'other', message: 'We couldn’t find a total on that receipt. Try a sharper photo.' });
@@ -121,10 +138,16 @@ router.post(
       }
       const date = safeDate(result.date);
       const key = merchantKey(merchant);
-      const { suggestions, aiError } = await categorize(userId, [{ merchantKey: key, type: 'expense', samples: [merchant, ...(result.items ?? []).slice(0, 3).map((i) => i.name)] }]);
-      const items = (result.items ?? []).filter((i) => i.name && Number.isFinite(i.amount) && i.amount !== 0).slice(0, 60);
-      const itemKeys = items.map((i) => ({ merchantKey: merchantKey(i.name), type: 'expense' as const, samples: [i.name] }));
-      const itemCats = itemKeys.length ? (await categorize(userId, itemKeys)).suggestions : [];
+      const items = receiptLines(result.items ?? []);
+      const { suggestions, aiError } = await categorize(
+        userId,
+        [
+          { merchantKey: key, type: 'expense', samples: [merchant, ...items.slice(0, 3).map((i) => i.name)] },
+          ...items.map((i) => ({ merchantKey: merchantKey(i.name), type: 'expense' as const, samples: [i.name] })),
+        ],
+        timeLeft(),
+      );
+      const [shop, ...itemCats] = suggestions;
       res.json({
         kind: 'receipt',
         model,
@@ -135,8 +158,8 @@ router.post(
           date,
           total: Math.round(total * 100) / 100,
           importHash: importHash(date, -total, key),
-          suggestion: suggestions[0],
-          items: items.map((i, n) => ({ name: i.name, amount: Math.round(Math.abs(i.amount) * 100) / 100, suggestion: itemCats[n] })),
+          suggestion: shop,
+          items: items.map((i, n) => ({ name: i.name, amount: i.amount, suggestion: itemCats[n] })),
         },
         aiError: aiError ? { code: aiError.code, message: aiError.message } : null,
       });
@@ -154,7 +177,7 @@ router.post(
       const key = merchantKey(t.description);
       return {
         date,
-        description: t.description.trim(),
+        description: t.description.trim().slice(0, 200),
         merchantKey: key,
         cleanName: fallbackCleanName(t.description, key),
         amount: Math.round(Math.abs(t.amount) * 100) / 100,
@@ -165,7 +188,7 @@ router.post(
     const existing = await prisma.transaction.findMany({ where: { userId, importHash: { in: rows.map((r) => r.importHash) } }, select: { importHash: true } });
     const dup = new Set(existing.map((e) => e.importHash));
     const uniq = [...new Map(rows.map((r) => [`${r.type}:${r.merchantKey}`, { merchantKey: r.merchantKey, type: r.type, samples: [r.description] }])).values()];
-    const { suggestions, aiError } = await categorize(userId, uniq);
+    const { suggestions, aiError } = await categorize(userId, uniq, timeLeft());
     const sug = new Map(suggestions.map((s, i) => [`${uniq[i].type}:${uniq[i].merchantKey}`, s]));
     res.json({
       kind: 'bank_screenshot',

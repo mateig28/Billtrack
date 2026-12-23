@@ -16,8 +16,11 @@ export class AiError extends Error {
   }
 }
 
+/** Worth trying the next model: an overload, or this model has been retired or renamed. */
+export const shouldTryNextModel = (err: unknown): boolean => isTransient(err) || (APICallError.isInstance(err) && err.statusCode === 404);
+
 /** Is this a "try another model / try later" failure (overload, quota, timeout, network)? */
-export function isTransient(err: unknown): boolean {
+function isTransient(err: unknown): boolean {
   if (APICallError.isInstance(err)) return err.isRetryable || [408, 429, 500, 502, 503, 504].includes(err.statusCode ?? 0);
   const e = err as { name?: string; code?: string } | undefined;
   return e?.name === 'AbortError' || e?.name === 'TimeoutError' || e?.code === 'ECONNRESET' || e?.code === 'ETIMEDOUT';

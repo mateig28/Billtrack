@@ -44,13 +44,15 @@ export function parseAmount(raw: unknown): number | null {
     negative = true;
     s = s.slice(1, -1);
   }
-  s = s.replace(/[^\d,.\-+]/g, '');
-  if (s.startsWith('-')) negative = !negative;
+  // Banks also write a real minus sign (−) and some put it at the end: "12.40-".
+  s = s.replace(/[\u2212\u2013]/g, '-').replace(/[^\d,.\-+]/g, '');
+  if (s.startsWith('-') || s.endsWith('-')) negative = !negative;
   s = s.replace(/[-+]/g, '');
-  const lastComma = s.lastIndexOf(',');
-  const lastDot = s.lastIndexOf('.');
-  if (lastComma > lastDot) s = s.replace(/\./g, '').replace(',', '.');
-  else s = s.replace(/,/g, '');
+  const commas = s.split(',').length - 1;
+  const dots = s.split('.').length - 1;
+  if (commas && dots) s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+  else if (commas > 1 || dots > 1 || /^[1-9]\d{0,2}[.,]\d{3}$/.test(s)) s = s.replace(/[.,]/g, ''); // only thousands separators: 1.234.567 or 1,234
+  else s = s.replace(',', '.');
   const n = Number(s);
   if (!Number.isFinite(n) || s === '') return null;
   return negative ? -n : n;
@@ -59,7 +61,7 @@ export function parseAmount(raw: unknown): number | null {
 /** Parse a date string in the given order; accepts '-', '/', '.' separators and an optional time. */
 export function parseDate(raw: unknown, format: DateFormat): string | null {
   const s = String(raw ?? '').trim();
-  const iso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  const iso = s.match(/^(\d{4})[./-](\d{1,2})[./-](\d{1,2})/);
   let y: number, m: number, d: number;
   if (iso) [y, m, d] = [Number(iso[1]), Number(iso[2]), Number(iso[3])];
   else {
@@ -71,7 +73,7 @@ export function parseDate(raw: unknown, format: DateFormat): string | null {
     else [y, m, d] = [c, b, a];
     if (y < 100) y += 2000;
   }
-  if (m < 1 || m > 12 || d < 1 || d > 31 || y < 1990 || y > 2100) return null;
+  if (m < 1 || m > 12 || d < 1 || d > new Date(Date.UTC(y, m, 0)).getUTCDate() || y < 1990 || y > 2100) return null;
   return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }
 
@@ -80,7 +82,7 @@ export function guessDateFormat(samples: string[]): DateFormat {
   let dmy = 0;
   let mdy = 0;
   for (const s of samples) {
-    if (/^\d{4}-/.test(s.trim())) return 'YMD';
+    if (/^\d{4}[./-]/.test(s.trim())) return 'YMD';
     const p = s.trim().match(/^(\d{1,2})[./-](\d{1,2})[./-]\d{2,4}/);
     if (!p) continue;
     if (Number(p[1]) > 12) dmy++;
@@ -107,13 +109,13 @@ export function merchantKey(description: string): string {
     .filter((w) => w.length > 1 || w === '&')
     .slice(0, 3)
     .join(' ');
-  return key || description.toLowerCase().trim().slice(0, 30);
+  return key.slice(0, 80).trim() || description.toLowerCase().trim().slice(0, 30);
 }
 
 const TRANSFER_KINDS = new Set(['TOPUP', 'TOP-UP', 'EXCHANGE', 'TRANSFER_OWN', 'SAVINGS', 'VAULT']);
 const TRANSFER_TEXT = /\b(top[- ]?up|exchanged? to|to (my )?(savings|pocket|vault)|from (my )?(savings|pocket|vault)|own account|internal transfer|between accounts)\b/i;
 
-export function looksLikeTransfer(description: string, kind?: string): boolean {
+function looksLikeTransfer(description: string, kind?: string): boolean {
   if (kind && TRANSFER_KINDS.has(kind.trim().toUpperCase())) return true;
   return TRANSFER_TEXT.test(description);
 }
@@ -135,7 +137,7 @@ export function normalizeRows(rows: string[][], mapping: ColumnMapping, dateForm
       }
     }
     const date = parseDate(r[mapping.date], dateFormat);
-    const description = (r[mapping.description] ?? '').trim();
+    const description = (r[mapping.description] ?? '').trim().slice(0, 200);
     let signed: number | null = null;
     if (mapping.amount !== undefined) signed = parseAmount(r[mapping.amount]);
     else {
@@ -144,11 +146,13 @@ export function normalizeRows(rows: string[][], mapping: ColumnMapping, dateForm
       if (debit) signed = -Math.abs(debit);
       else if (credit) signed = Math.abs(credit);
     }
+    const kind = mapping.kind !== undefined ? r[mapping.kind] : undefined;
+    // Amounts without a sign, next to a column that says which way the money went
+    if (signed !== null && signed > 0 && /^(debit|dr|d|withdrawal|money out|out|expense)$/i.test(kind?.trim() ?? '')) signed = -signed;
     if (!date || signed === null || signed === 0 || !description) {
       skipped++;
       return;
     }
-    const kind = mapping.kind !== undefined ? r[mapping.kind] : undefined;
     const key = merchantKey(description);
     const currency = mapping.currency !== undefined ? (r[mapping.currency] || '').trim().toUpperCase() || null : null;
     out.push({
@@ -167,7 +171,7 @@ export function normalizeRows(rows: string[][], mapping: ColumnMapping, dateForm
       out.push({
         index,
         date,
-        description: `Fee: ${description}`,
+        description: `Fee: ${description}`.slice(0, 200),
         merchantKey: 'bank fee',
         amount: Math.round(Math.abs(fee) * 100) / 100,
         type: 'expense',

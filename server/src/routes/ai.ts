@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { authenticate, AuthRequest } from '../middleware/auth';
-import { handle, z } from '../lib/http';
+import { handle, rateLimit, z } from '../lib/http';
 import { aiObject } from '../ai/generate';
 import { sendAiError } from '../ai/errors';
 import { modelChain } from '../ai/model';
@@ -10,6 +10,7 @@ const router = Router();
 // GET /api/ai/health — is the AI reachable, and which model answered?
 router.get(
   '/health',
+  rateLimit({ limit: 10, windowMs: 60_000, message: 'Easy. Try again in a minute.' }),
   authenticate,
   handle<AuthRequest>(async (_req, res) => {
     try {
