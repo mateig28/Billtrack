@@ -1,7 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import '@fontsource-variable/inter';
-import '@fontsource-variable/fraunces/opsz.css';
+import './styles/fonts.css';
 import './styles/base.css';
 import { ThemeProvider } from './lib/theme';
 import App from './App.tsx';

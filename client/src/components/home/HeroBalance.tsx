@@ -55,10 +55,10 @@ function BalanceBlock({ balance, payday, onRetry }: Pick<HeroBalanceProps, 'bala
   if (balance.status === 'loading') {
     return (
       <div className="flex flex-col gap-3" aria-busy="true">
-        <Skeleton className="h-4 w-32" />
-        <Skeleton className="h-12 w-56" />
-        <Skeleton className="h-4 w-44" />
-        <Skeleton className="h-8 w-48 rounded-full" />
+        <Skeleton className="h-4.5 w-32" />
+        <Skeleton className="h-9.5 w-56" />
+        <Skeleton className="h-5 w-44" />
+        <SafeSkeleton />
       </div>
     );
   }
@@ -97,9 +97,19 @@ function BalanceBlock({ balance, payday, onRetry }: Pick<HeroBalanceProps, 'bala
   );
 }
 
+/** Same height as the finished line, so nothing below it jumps. */
+function SafeSkeleton() {
+  return (
+    <div className="mt-1 flex flex-col gap-1.5">
+      <Skeleton className="h-9 w-56 rounded-full" />
+      <Skeleton className="h-8 w-full max-w-72 sm:h-4" />
+    </div>
+  );
+}
+
 /** The forecast's figure: bills before the next money in and a cushion are already taken out. */
 function SafeToSpend({ balance, payday, forecast }: { balance: BalanceSummary; payday: number | null | undefined; forecast: ReturnType<typeof useForecast> }) {
-  if (forecast.loading) return <Skeleton className="mt-1 h-9 w-56 rounded-full" />;
+  if (forecast.loading) return <SafeSkeleton />;
 
   // If the forecast can't load, fall back to the plain sum.
   const f = forecast.data;

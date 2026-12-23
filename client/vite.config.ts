@@ -6,7 +6,7 @@ import path from 'node:path';
 
 /** Every screen uses these two fonts: start them with the page, not after the stylesheet and the first render. */
 function preloadFonts(): Plugin {
-  const wanted = [/inter-latin-wght-normal/, /fraunces-latin-opsz-normal/];
+  const wanted = [/inter-latin-[^e]/, /fraunces-latin-[^e]/];
   return {
     name: 'vireo-preload-fonts',
     transformIndexHtml: {

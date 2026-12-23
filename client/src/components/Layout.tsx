@@ -9,12 +9,15 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { MORE_NAV, PRIMARY_NAV, titleForPath, type NavItem } from './shell/nav';
-import { AddSheet, DATA_CHANGED_EVENT } from './shell/AddSheet';
-import { ProfileSheet } from './shell/ProfileSheet';
+import { DATA_CHANGED_EVENT } from '@/lib/events';
+import { lazySheet } from '@/lib/lazy-sheet';
 import { DemoBanner } from './shell/DemoBanner';
 import { RouteError } from './RouteError';
 import { ChatProvider } from './future/chat/ChatProvider';
 import { useWishlistBadge } from './wishlist/useWishlistBadge';
+
+const AddSheet = lazySheet(() => import('./shell/AddSheet').then((m) => m.AddSheet));
+const ProfileSheet = lazySheet(() => import('./shell/ProfileSheet').then((m) => m.ProfileSheet));
 
 function PageFallback() {
   return (

@@ -141,6 +141,7 @@ async function full(width, theme) {
     same(`[${width}] no setup offer after finishing`, await page.getByRole('region', { name: 'Personalize Vireo' }).count(), 0);
 
     await page.getByRole('button', { name: /^add/i }).locator('visible=true').first().click();
+    await page.getByRole('dialog').getByRole('button', { name: /manually/ }).waitFor();
     const options = await page.getByRole('dialog').getByRole('button').allInnerTexts();
     same(`[${width}] Add sheet starts with Snap`, options.find((t) => /receipt|manually|statement/.test(t))?.includes('Snap a receipt'), true);
 

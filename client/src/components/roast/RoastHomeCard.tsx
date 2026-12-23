@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { Flame } from 'lucide-react';
 import { HomeCard } from '@/components/home/HomeCard';
 import { Button } from '@/components/ui/button';
-import { RoastSheet } from './RoastSheet';
+import { lazySheet } from '@/lib/lazy-sheet';
+
+const RoastSheet = lazySheet(() => import('./RoastSheet').then((m) => m.RoastSheet));
 
 export function RoastHomeCard() {
   const [open, setOpen] = useState(false);

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   ArrowLeft, ArrowRight, Banknote, BriefcaseBusiness, Building2, Bus, Camera, Car, Check, Cloud, Coins, CreditCard, Dumbbell, FileUp, Flame, GraduationCap, HandHeart,
@@ -125,15 +125,19 @@ export default function OnboardingPage() {
   const [loadError, setLoadError] = useState(false);
   const [pickCurrency, setPickCurrency] = useState(false);
 
+  /** Only the newest answer may fill the form: a slow one must never undo what was typed since. */
+  const latestLoad = useRef(0);
   const load = () => {
+    const id = ++latestLoad.current;
     setLoadError(false);
     api
       .get<Existing>('/onboarding')
       .then(({ data }) => {
+        if (id !== latestLoad.current) return;
         setExisting(data);
         setAnswers((a) => ({ ...a, income: itemsFrom(data, 'income', INCOME_PRESETS), costs: itemsFrom(data, 'expense', COST_PRESETS) }));
       })
-      .catch(() => setLoadError(true));
+      .catch(() => id === latestLoad.current && setLoadError(true));
   };
   // Running it again must start from what is there, or it would set things up twice.
   useEffect(() => {

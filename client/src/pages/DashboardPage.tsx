@@ -4,7 +4,8 @@ import { Plus, Sparkles } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { AddSheet } from '@/components/shell/AddSheet';
+import { WhenVisible } from '@/components/ui/when-visible';
+import { lazySheet } from '@/lib/lazy-sheet';
 import { formatDate } from '@/lib/format';
 import { HeroBalance } from '@/components/home/HeroBalance';
 import { GoalsCard } from '@/components/home/GoalsCard';
@@ -20,7 +21,8 @@ import { cn } from '@/lib/utils';
 import type { User } from '@/types';
 import { useHomeData, type HomeData } from '@/components/home/useHomeData';
 
-// The chart library is big and sits below the balance, so it must not hold the balance up.
+const AddSheet = lazySheet(() => import('@/components/shell/AddSheet').then((m) => m.AddSheet));
+// The chart library is big and sits below the balance, so it only loads when you get near it.
 const SpendingDonut = lazy(() => import('@/components/home/SpendingDonut').then((m) => ({ default: m.SpendingDonut })));
 
 /** Pointless without a transaction to show. */
@@ -72,9 +74,11 @@ export function DashboardPage() {
     budgets: <BudgetsCard month={month} year={year} struggles={preferences?.struggles ?? []} />,
     insights: <InsightsCarousel onMoneyMoved={refresh} />,
     spending: (
-      <Suspense fallback={<Skeleton className="h-96 w-full rounded-lg" />}>
-        <SpendingDonut summary={data.summary} monthName={monthName} onRetry={reload} />
-      </Suspense>
+      <WhenVisible fallback={<Skeleton className="h-96 w-full rounded-lg" />}>
+        <Suspense fallback={<Skeleton className="h-96 w-full rounded-lg" />}>
+          <SpendingDonut summary={data.summary} monthName={monthName} onRetry={reload} />
+        </Suspense>
+      </WhenVisible>
     ),
     recent: <RecentCard recent={data.recent} onRetry={reload} />,
     goals: <GoalsCard goals={data.goals} onRetry={reload} />,

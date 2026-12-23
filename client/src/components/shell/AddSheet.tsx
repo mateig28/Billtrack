@@ -3,11 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { ChevronRight, type LucideIcon } from 'lucide-react';
 import { Sheet } from '@/components/ui/sheet';
 import { useAuth } from '@/context/AuthContext';
+import { DATA_CHANGED_EVENT } from '@/lib/events';
 import { LOG_WAYS } from '@/lib/logging';
 import { loggingOrder } from '@/lib/personalize';
 import { TransactionForm } from '@/components/TransactionForm';
-
-export const DATA_CHANGED_EVENT = 'vireo:data-changed';
 
 interface AddSheetProps {
   open: boolean;

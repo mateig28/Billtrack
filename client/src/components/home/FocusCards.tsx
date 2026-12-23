@@ -14,7 +14,7 @@ import { formatDate, formatMoney } from '@/lib/format';
 import { LOG_WAYS } from '@/lib/logging';
 import { loggingOrder, suggestBudgets, type Logging, type Struggle } from '@/lib/personalize';
 import type { BudgetEntry } from '@/types';
-import { DATA_CHANGED_EVENT } from '@/components/shell/AddSheet';
+import { DATA_CHANGED_EVENT } from '@/lib/events';
 import { HomeCard, SectionError } from './HomeCard';
 import type { Section } from './useHomeData';
 
