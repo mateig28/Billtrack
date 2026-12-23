@@ -73,16 +73,20 @@ Paste [ai-disclosure.md](ai-disclosure.md).
 
 **Image gallery** — upload from `docs/submission/screenshots/` in this order:
 
-1. `02-home.png` — Home: what's safe to spend and what needs attention
+1. `11-chat.png` — Ask Future You, right from Home
 2. `05-future-you.png` — Meet the you your habits are building
 3. `03-snap.png` — Snap a receipt, skip the typing
 4. `04-import.png` — A month of bank statement, sorted
-5. `06-forecast.png` — 90 days ahead, and "Can I afford it?"
-6. `07-wishlist.png` — Impulse Guard: sleep on it
-7. `08-subscriptions.png` — Subscriptions you forgot about
-8. `09-roast.png` — Roast my month
-9. `10-home-light.png` — Light theme
-10. `01-landing.png` — Try the demo, no sign-up
+5. `12-setup.png` — A setup where every answer does something
+6. `13-setup-ready.png` — Payments, goals and budgets, ready in two minutes
+7. `14-reports.png` — A year and a half, side by side
+8. `06-forecast.png` — 90 days ahead, and "Can I afford it?"
+9. `07-wishlist.png` — Impulse Guard: sleep on it
+10. `08-subscriptions.png` — Subscriptions you forgot about
+11. `09-roast.png` — Roast my month
+12. `02-home.png` — Home on desktop
+13. `10-home-light.png` — Light theme
+14. `01-landing.png` — Try the demo, no sign-up
 
 **Team members:** add the teammate. Their Devpost username: **FILL IN**
 

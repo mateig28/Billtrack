@@ -11,68 +11,74 @@
 
 ## Shot list
 
-### 1 · 0:00–0:10 · Before
+### 1 · 0:00–0:08 · Before
 - **Screen:** old Billtrack dashboard, then its add-expense form.
 - **On screen:** “Before: Billtrack”
-- **Voice:** “This was Billtrack. Romanian only, every expense typed by hand, and you needed an admin to get in.”
+- **Voice:** “This was Billtrack. Romanian only, everything typed by hand, and an admin had to let you in.”
 - **Then:** hard cut to black, half a second.
 
-### 2 · 0:10–0:18 · The front door
+### 2 · 0:08–0:16 · The front door
 - **Screen:** Vireo landing page. Tap **Try the demo — no sign-up**.
 - **On screen:** “Now: Vireo”
-- **Voice:** “This is Vireo. One tap, no sign-up, and you're Alex: twenty, second year, a barista job, rent to split and big plans.”
+- **Voice:** “This is Vireo. One tap and you're Alex: twenty, second year, a barista job, rent to split.”
 
-### 3 · 0:18–0:32 · Home
-- **Screen:** Home. Pause on the balance and **Safe to spend**, then swipe the **Worth knowing** cards.
-- **On screen:** “What's safe to spend”
-- **Voice:** “Home says what Alex can safely spend before money comes in again, and what needs attention, like a food delivery budget that's already blown.”
+### 3 · 0:16–0:36 · Home, and Future You right there
+- **Clicks:** Home. Pause on the balance and **Safe to spend** → in the **Ask Future You** card tap **What's my biggest money leak?** → the chat opens with the answer → close it.
+- **On screen:** “Ask Future You”
+- **Voice:** “Home says what's safe to spend. And right under it: ask Future You. That's Alex at thirty, answering from Alex's real numbers. Still food delivery, but way down since first year.”
 
-### 4 · 0:32–0:46 · Snap a receipt
+### 4 · 0:36–0:47 · Snap a receipt
 - **Clicks:** **+** → **Snap a receipt** → **Try with a sample receipt** → show the result → **Save expense**.
 - **On screen:** “Snap. Done.”
 - **Voice:** “Never logs anything? Snap the receipt. Shop, total and category, filled in.”
 
-### 5 · 0:46–1:02 · Import a statement
+### 5 · 0:47–1:00 · Import a statement
 - **Clicks:** **+** → **Import a statement** → **Use Alex's sample statement** → **Looks right — continue** → show the counts → **Import … transactions**.
 - **On screen:** “A month in one file”
-- **Voice:** “Or drop in a bank statement. Duplicates skipped, top-ups left out, everything sorted. Undo if you change your mind.”
+- **Voice:** “Or drop in a bank statement. Duplicates skipped, everything sorted. Undo if you change your mind.”
 
-### 6 · 1:02–1:13 · Subscriptions
-- **Clicks:** on the success screen tap **Review** (or **Activity** → **Subscriptions**) → **Track it** on FlixBox. Flash the **Recurring** tab.
+### 6 · 1:00–1:08 · Subscriptions
+- **Clicks:** on the success screen tap **Review** (or **Activity** → **Subscriptions**) → **Track it** on FlixBox.
 - **On screen:** “Forgotten subscriptions”
-- **Voice:** “Vireo also caught subscriptions Alex forgot about, with what they cost a year. Track them, and they add themselves from now on.”
+- **Voice:** “Vireo catches the subscriptions you forgot, and notices when one gets pricier.”
 
-### 7 · 1:13–1:28 · Forecast
+### 7 · 1:08–1:22 · A year and a half of Alex
+- **Clicks:** avatar → **Reports** → **All** on the trend → scroll to **Biggest moves by category** → **Last year** → avatar → **Goals**, scroll to **Completed**.
+- **On screen:** “18 months, one story”
+- **Voice:** “A summer job. A messy first year, nearly broke one November. An internship. Three goals reached. Vireo shows how far you've come, not just this month.”
+
+### 8 · 1:22–1:35 · Forecast
 - **Clicks:** **Future** → **Forecast** tab → show the chart → in **Can I afford it?** type `120` → **Check it**.
 - **On screen:** “Can I afford it?”
-- **Voice:** “Ninety days ahead: paydays, rent, the lowest point. A hundred and twenty euro concert ticket? Vireo answers straight, and shows what it does to the laptop fund.”
+- **Voice:** “Then ninety days ahead. A hundred and twenty euro concert ticket? A straight answer, and what it does to the laptop fund.”
 
-### 8 · 1:28–1:39 · Impulse Guard
+### 9 · 1:35–1:44 · Impulse Guard
 - **Clicks:** **Wishlist** → on **Mechanical keyboard** tap **Let it go**. Hold on the celebration and the saved total.
 - **On screen:** “Sleep on it”
-- **Voice:** “Wants wait here. The price shows in hours of work. Let it go, and that money counts as saved.”
+- **Voice:** “Wants wait here. Let one go, and that money counts as saved.”
 
-### 9 · 1:39–1:58 · Future You
-- **Clicks:** **Future** → **Future You** tab → drag the **Age** slider → show current vs upgraded → tap **Was the sneaker splurge worth it?** → show the answer.
-- **On screen:** “Meet you at 30”
-- **Voice:** “Then the big one. Alex meets Alex at thirty: same habits, or slightly better ones. And you can ask future you anything. It answers from your real numbers.”
-
-### 10 · 1:58–2:08 · What-if
-- **Clicks:** close the chat → **What-if** tab → tap **Skip one delivery a week** → scroll to the goals → **Apply to goal** on Laptop.
+### 10 · 1:44–1:57 · Future You and What-if
+- **Clicks:** **Future** → **Future You** tab → drag the **Age** slider → show current vs upgraded → **What-if** tab → tap **Skip one delivery a week**.
 - **On screen:** “Small changes, real dates”
-- **Voice:** “Skip one delivery a week and watch the laptop, and the Erasmus trip, get closer.”
+- **Voice:** “Same habits, or slightly better ones? Skip one delivery a week and watch the goals get closer.”
 
-### 11 · 2:08–2:18 · Roast
-- **Clicks:** **Home** → **Roast me** → **Brutal 🔥** → **Roast me** → **Save image**.
+### 11 · 1:57–2:03 · Roast
+- **Clicks:** **Home** → **Roast me** → **Brutal 🔥** → **Roast me**.
 - **On screen:** “Roast my month”
-- **Voice:** “And if you can take it: get roasted, and share the card.”
+- **Voice:** “And if you can take it, get roasted.”
 
-### 12 · 2:18–2:25 · Quick tour
-- **Screen:** fast cuts, about 1 second each: **Budgets**, **Goals**, **Reports** (tap your avatar, top right, to reach them), **Settings**, switch to the **light theme** from the avatar menu, the **Create account** page, the app icon on a phone home screen.
-- **On screen:** “Budgets · Goals · Reports · Light mode · Your own account · Installable”
-- **Voice:** “Budgets, goals, reports, your own account if you're eighteen or over, your own currency, on your home screen.”
+### 12 · 2:03–2:22 · Your own account
+Record this one separately, in a new incognito window: **Create account** with a made-up username, then the setup. Suggested answers: name **Sam**, student + part-time job, shared flat, part-time job 150 weekly, rent 300, **Emergency fund** 500, **Impulse buys** + **Eating out**, **Set these budgets**, **Snap receipts**, **Brutally honest**. Delete the account afterwards in Settings.
+- **Screen:** fast cuts through the questions, slower on **What trips you up the most?** and on **Your Vireo is ready**, then **Go to Home**.
+- **On screen:** “Every answer changes the app”
+- **Voice:** “Making it yours takes two minutes, mostly taps. Impulse buys your weak spot? Impulse Guard goes to the top. Pay, rent, budgets and goals: set up before you even land.”
 
-### 13 · 2:25–2:30 · End card
+### 13 · 2:22–2:26 · Quick tour
+- **Screen:** very fast cuts: **Budgets**, switch to the **light theme**, the app icon on a phone home screen.
+- **On screen:** “Light mode · Any currency · Installable”
+- **Voice:** “Your currency, your theme, on your home screen.”
+
+### 14 · 2:26–2:30 · End card
 - **Screen:** Vireo logo.
 - **On screen:** “Money that grows with you.” and `billtrack-ten.vercel.app`
 - **Voice:** “Vireo. Money that grows with you.”
@@ -83,5 +89,5 @@
 - **0:05–0:09** — hard cut, tap **Try the demo**. Voice: “Now it's Vireo.”
 - **0:09–0:15** — sample receipt, then **Save expense**. Voice: “Snap receipts, import statements.”
 - **0:15–0:20** — Forecast and **Check it**. Voice: “See what's coming, and whether you can afford it.”
-- **0:20–0:26** — Future You with the slider. Voice: “Meet the you your habits are building.”
+- **0:20–0:26** — Home, tap a question in **Ask Future You**. Voice: “And ask the you your habits are building.”
 - **0:26–0:30** — end card. Voice: “Vireo. Money that grows with you.”

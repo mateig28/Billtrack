@@ -20,21 +20,28 @@
 - **Forgotten subscriptions** — Vireo spots charges that keep coming back. Track them or wave them off. Price rises get flagged.
 - **Worth knowing** — short cards on Home when a budget is running out, money lands or a goal slips.
 - **Roast my month** — gentle or brutal, your call. Save the card, share the shame.
+- **Your whole history** — search a shop, a note or a category and get every match since day one, with totals. Or just keep scrolling.
+- **This year vs last year** — Reports puts you next to last month and the same days a year ago, and shows what moved most. 3, 6, 12 months or everything.
+- **A year ago today** — Home tells you when you're keeping more than last year.
 
 ## 🌱 Make saving feel real
 
 - **Future You** — pick an age. Meet the current you, and the upgraded one.
-- **Talk to Future You** — ask where your money goes and get an answer built on your own numbers.
+- **Ask Future You** — the chat now sits right under your balance on Home. Wishlist, goals, price checks and insight cards open it too, with the question ready. One conversation, built on your own numbers, and it remembers last year.
 - **What-if** — play with amounts, years and returns, and see when each goal lands.
 - **Apply to a goal** — like a pace? Your goal's date moves to match.
 - **Impulse Guard** — park a want, sleep on it, then decide. See it in hours of work, and watch the money you kept add up.
+- **Goals you finished** — each one with its date and how long it took.
 
 ## 🚪 Come on in
 
-- **Try the demo** — one tap, no sign-up, your own copy of Alex's money: 20, second year, a barista job and a rent share. Resets after 24 hours.
+- **Try the demo** — one tap, no sign-up, your own copy of Alex's money: 20, second year, a barista job, a rent share, and a year and a half of history with ups, downs and a comeback. Resets after 24 hours.
 - **A new landing page** that shows what Vireo does before you commit.
 - **Your own account** — no admin needed. Username, password, confirm you're 18+, done.
-- **60-second setup** — name, currency, payday and one goal. Skip what you like.
+- **A setup that listens** — two minutes of tapping, and every answer does something: repeating payments, goals and budgets are ready when you land. Skip what you like.
+- **Home in your order** — tell Vireo what trips you up, and the card that helps moves to the top.
+- **Your tone** — Future You can be gentle, balanced or brutally honest.
+- **Personalize Vireo** — change any answer later in Settings.
 - **Your currency** — every amount follows it.
 - **Delete my account** — one place in Settings erases everything.
 - **Instant demo** — the suggested questions, roasts and sample files answer straight away.
@@ -54,10 +61,10 @@
 - **Faster adding** — amount first, categories in a tap-able grid, shop name saved.
 - **Budgets that talk back** — on track, getting close or over.
 - **Goals with a plan** — how much a month gets you there.
-- **Readable reports** — in vs out, compared with last month.
+- **Readable reports** — in vs out, compared fairly: a month that's still running is only held against the same days.
 - **Tidy settings** — profile, theme, cooldown, your own subcategories.
 - **Easier numbers, calmer dark mode.**
-- **Quicker to open, easier to tap** — lighter first load, bigger touch targets, clearer text, better keyboard and screen-reader support.
+- **Quicker to open, easier to tap** — Home downloads far less before it shows up, bigger touch targets, clearer text, better keyboard and screen-reader support.
 - **Categories for real life** — Rent & Bills, Scholarship, Family Support, Food Delivery, Side Hustle and more. Existing transactions moved over automatically.
 - **Smarter budget suggestions** — one tap, based on your income.
 - **English everywhere.**
@@ -86,4 +93,4 @@
 
 ## 🔩 Under the hood
 
-- Stricter browser security rules, updated libraries, 66 automated tests, a script that tries to reach other people's data (and fails), and a rehearsal of every AI feature with the AI down.
+- Stricter browser security rules, updated libraries, 84 automated tests, a script that tries to reach other people's data (and fails), and a rehearsal of every AI feature with the AI down.

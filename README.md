@@ -19,7 +19,7 @@
 
 > **Pre-Checkpoint baseline:** commit [`452f367`](https://github.com/mateig28/Billtrack/commit/452f367ea4cf763536ce58960b3f777d4ce5b961) (30 Apr 2026) — tag [`checkpoint-baseline`](https://github.com/mateig28/Billtrack/tree/checkpoint-baseline). Everything after it was built during Checkpoint week (21–27 Dec 2026).
 
-The demo gives you your own copy of **Alex**, a fictional 20-year-old second-year student in a shared flat, with six months of money life. Poke at anything. It resets after 24 hours and nobody else sees your changes.
+The demo gives you your own copy of **Alex**, a fictional 20-year-old second-year student in a shared flat, with a year and a half of money life: a summer job, a chaotic first year, a balance of almost nothing one November, an internship, and a second year that is going a lot better. Poke at anything. It resets after 24 hours and nobody else sees your changes.
 
 ## Before → After
 
@@ -62,20 +62,36 @@ Vireo used to be **Billtrack**, a family budgeting app where every transaction w
 - **Forgotten subscriptions** — charges that keep coming back, what they cost a year, and price rises.
 - **Worth knowing** — short cards on Home: a budget running out, money that just arrived, a goal falling behind.
 - **Roast my month** — a gentle or brutal recap on a card you can save and share.
+- **Your whole history** — search and scroll every transaction, and compare any stretch with the one before or the same days last year.
 
 ### “Saving feels pointless.”
 
 - **Future You** — pick an age and see what today's habits add up to, next to an upgraded you.
-- **Talk to Future You** — ask about your money and get a short answer built on your own numbers.
+- **Ask Future You** — a chat right under your balance, and one tap away from any wishlist item, goal, price check or insight. Short answers built on your own numbers.
 - **What-if** — play with monthly amounts and years, and see when each goal lands.
 - **Impulse Guard** — park a want, sleep on it, then decide. See the price in hours of work.
 
+### Yours from the first minute
+
+- **A setup where every answer does something** — ten quick questions create your repeating payments, goals and budgets, and set how Future You talks to you.
+- **Home in your order** — say what trips you up, and the card that helps moves to the top. Change it any time in Settings.
+
 ### And the foundations
 
-New name and design, dark and light themes, a phone-first layout you can install, self-serve accounts for adults (18+) with a 60-second setup, any currency, and everything in English. The full list is in [CHANGELOG.md](CHANGELOG.md).
+New name and design, dark and light themes, a phone-first layout you can install, self-serve accounts for adults (18+), any currency, and everything in English. The full list is in [CHANGELOG.md](CHANGELOG.md).
 
 <p align="center">
+  <img src="docs/submission/screenshots/11-chat.png" width="800" alt="Asking Future You from Home">
+</p>
+<p align="center">
+  <img src="docs/submission/screenshots/12-setup.png" width="260" alt="Setup: what trips you up the most?">
+  <img src="docs/submission/screenshots/13-setup-ready.png" width="260" alt="Setup summary: what Vireo prepared">
   <img src="docs/submission/screenshots/10-home-light.png" width="260" alt="Home in the light theme">
+</p>
+<p align="center">
+  <img src="docs/submission/screenshots/14-reports.png" width="800" alt="Reports: 18 months of money in and out">
+</p>
+<p align="center">
   <img src="docs/submission/screenshots/06-forecast.png" width="260" alt="90-day forecast">
   <img src="docs/submission/screenshots/07-wishlist.png" width="260" alt="Impulse Guard wishlist">
 </p>

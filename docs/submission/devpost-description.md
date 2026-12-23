@@ -8,7 +8,7 @@ Vireo is the money app for students and first-jobbers (18–25): barista shifts,
 2. **“Where did it all go?”** So Vireo shows where it went, and where it is heading.
 3. **“Saving feels pointless.”** So Vireo introduces you to the person your habits are building.
 
-Open the live app and tap **Try the demo — no sign-up**. You get your own copy of Alex, a fictional 20-year-old second-year student in a shared flat, with six months of money life: https://billtrack-ten.vercel.app
+Open the live app and tap **Try the demo — no sign-up**. You get your own copy of Alex, a fictional 20-year-old second-year student in a shared flat, with a year and a half of money life: a summer job, a chaotic first year, a balance of almost nothing one November, an internship, and a second year that is going a lot better: https://billtrack-ten.vercel.app
 
 ## Where it started
 
@@ -36,17 +36,24 @@ https://billtrack-git-baseline-demo-en-mateig28s-projects.vercel.app
 - **Forgotten subscriptions** detected from your history, with yearly cost and price rises.
 - **Insight cards** on Home with one-tap actions.
 - **Roast my month:** a gentle or brutal recap on a shareable card.
+- **Your whole history:** search every transaction since day one, and compare any stretch with the one before it or with the same days last year.
 
 ### Make saving feel real
 
 - **Future You:** your habits projected to an age you pick, next to an upgraded you.
-- **Talk to Future You:** a chat that looks up your own numbers before answering.
+- **Ask Future You, from anywhere:** a chat right under your balance on Home that looks up your own numbers before answering. Wishlist items, goals, price checks and insight cards open the same conversation with the question already typed. It remembers far enough to tell you if you're doing better than in first year.
 - **What-if:** monthly amounts, years and returns, linked to your goals.
 - **Impulse Guard:** a cooldown for wants, with the price shown in hours of work.
 
+### Yours from the first minute
+
+- **A setup where every answer does something:** ten quick questions, mostly taps. Your pay and bills become repeating payments, your goals and budgets are ready, and Future You talks the way you like: gentle, balanced or brutally honest.
+- **Home in your order:** say what trips you up (impulse buys, food delivery, running out before payday…) and the right card moves to the top.
+- **Change it any time** in Settings. Nothing gets doubled.
+
 ### Ready for anyone
 
-A new name and design (dark and light), a phone-first layout you can install, a landing page, a no-sign-up demo, self-serve accounts with a 60-second setup, any currency, account deletion, and English everywhere. Vireo is for adults 18+.
+A new name and design (dark and light), a phone-first layout you can install, a landing page, a no-sign-up demo, self-serve accounts, any currency, account deletion, and English everywhere. Vireo is for adults 18+.
 
 ## How we built it
 
@@ -61,6 +68,8 @@ A new name and design (dark and light), a phone-first layout you can install, a 
 - **A green deploy with a dead API.** A new AI library version worked locally and passed the build, then crashed every route in production. Now we check the live health endpoint after every push.
 - **Free-tier AI is often busy.** Models return overload and quota errors, so every AI feature has a fallback chain and a way to carry on without it, and the demo's answers are prepared ahead.
 - **An honest forecast.** A payment that repeats must not also count as everyday spending, and one big purchase should not make every future month look expensive.
+- **Personal, without a black box.** Your answers pick the Home order, budgets and insights through plain rules we can test, so the same answers always give the same app.
+- **Fair comparisons.** Half a December always looks cheap next to a full November, so a running month is only compared with the same days.
 - **Subscription or habit?** The detector needs at least three charges with a steady rhythm and a steady amount, and ignores things like groceries and eating out.
 - **Old bugs came along.** We found that buying a finished goal took the money twice, and fixed it.
 

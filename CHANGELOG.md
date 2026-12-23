@@ -48,7 +48,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **One "+" for everything** — add a transaction by hand, snap a receipt or import a statement all from the same menu.
 
 ### Changed
-- **Faster start** — pages and fonts load side by side now, and the demo opens quicker on the first tap.
+- **Faster start** — Home downloads far less before it shows up, nothing jumps around while it loads, and the demo opens quicker on the first tap.
 - **Fair comparisons** — a month that's still running is compared with the same days of other months, not with a full one.
 - **Made for students and first-jobbers** — Vireo is now for adults 18 and over, mostly 18–25: the words, the examples, the categories and the advice speak to rent, shifts and scholarships.
 - **18+ only** — sign-up asks you to confirm you're an adult, and setup asks for your birth year. Under 18 is refused, on screen and on the server.
