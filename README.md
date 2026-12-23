@@ -75,7 +75,7 @@ Vireo used to be **Billtrack**, a family budgeting app where every transaction w
 New name and design, dark and light themes, a phone-first layout you can install, self-serve accounts for adults (18+) with a 60-second setup, any currency, and everything in English. The full list is in [CHANGELOG.md](CHANGELOG.md).
 
 <p align="center">
-  <img src="docs/submission/screenshots/01-landing.png" width="260" alt="Landing page">
+  <img src="docs/submission/screenshots/10-home-light.png" width="260" alt="Home in the light theme">
   <img src="docs/submission/screenshots/06-forecast.png" width="260" alt="90-day forecast">
   <img src="docs/submission/screenshots/07-wishlist.png" width="260" alt="Impulse Guard wishlist">
 </p>
@@ -83,9 +83,6 @@ New name and design, dark and light themes, a phone-first layout you can install
   <img src="docs/submission/screenshots/04-import.png" width="260" alt="Statement import review">
   <img src="docs/submission/screenshots/08-subscriptions.png" width="260" alt="Detected subscriptions">
   <img src="docs/submission/screenshots/09-roast.png" width="260" alt="Roast my month card">
-</p>
-<p align="center">
-  <img src="docs/submission/screenshots/10-home-light.png" width="260" alt="Home in the light theme">
 </p>
 
 ## Architecture
@@ -177,11 +174,14 @@ npm run dev                 # http://localhost:5173
 In `.env`, set `DATABASE_URL`, `JWT_SECRET`, `SEED_ADMIN_PASSWORD`, `SEED_GUEST_PASSWORD` (12+ characters each) and, for AI, `GEMINI_API_KEY`.
 
 ```bash
-npm --prefix server test    # money engine tests
+npm test                    # money engine tests
+npm run lint
 npm run build               # type-check and production build
 npx playwright install chromium
-node scripts/smoke-planning.mjs   # browser check against the running app
+npm run smoke:planning      # browser check against the running app
 ```
+
+Every check and helper script is listed in [scripts/README.md](scripts/README.md).
 
 ## What's next
 

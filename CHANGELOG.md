@@ -88,7 +88,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The read-only guest account** — every account is now a full account that manages its own money.
 
 ### Under the hood
-- **Tested money maths** — 65 automated tests cover the forecast, goals, repeating payments, imports and currencies.
+- **Tested money maths** — 66 automated tests cover the forecast, goals, repeating payments, imports and currencies.
 - **Locked doors** — every request is checked on the server, and a script tries 15 ways to touch someone else's data. All fail.
 - **AI failures rehearsed** — every AI feature is tested with the AI switched off, overloaded and talking nonsense.
+- **Stricter browser rules** — your browser now refuses any code that isn't Vireo's own, and nobody can hide the app inside another site.
+- **Fresher parts** — the libraries we build on are updated with their latest security fixes.
 - **Less to carry** — unused code and leftovers from the old app are gone, and the database looks things up faster.

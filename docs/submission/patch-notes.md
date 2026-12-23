@@ -86,4 +86,4 @@
 
 ## 🔩 Under the hood
 
-- 65 automated tests on the money maths, a script that tries to reach other people's data (and fails), and a rehearsal of every AI feature with the AI down.
+- Stricter browser security rules, updated libraries, 66 automated tests, a script that tries to reach other people's data (and fails), and a rehearsal of every AI feature with the AI down.

@@ -6,6 +6,8 @@ In Git Bash on Windows, put `MSYS_NO_PATHCONV=1` in front when passing `PATHS=/â
 
 ## Checks
 
+Each has a shortcut: `npm run smoke:final`, `smoke:api`, `smoke:pages`, `smoke:shell`, `smoke:smart`, `smoke:future`, `smoke:planning`, `smoke:agegate`, `smoke:ai-errors`, and `npm run demo:warm`.
+
 | Script | What it proves | Where |
 |---|---|---|
 | `smoke-final.mjs` | The judge's path: landing, demo, sign-up, import, Snap, Future You, wishlist, delete account | anywhere |
