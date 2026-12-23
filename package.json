@@ -18,6 +18,7 @@
     "smoke:shell": "node scripts/smoke-shell.mjs",
     "smoke:smart": "node scripts/smoke-smart.mjs",
     "smoke:future": "node scripts/smoke-future.mjs",
+    "smoke:onboarding": "node scripts/smoke-onboarding.mjs",
     "smoke:chat": "node scripts/smoke-chat.mjs",
     "smoke:planning": "node scripts/smoke-planning.mjs",
     "smoke:agegate": "node scripts/smoke-agegate.mjs",

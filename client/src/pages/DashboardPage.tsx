@@ -1,4 +1,5 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
+import { toast } from 'sonner';
 import { Plus, Sparkles } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -12,10 +13,20 @@ import { UpcomingCard } from '@/components/home/UpcomingCard';
 import { InsightsCarousel } from '@/components/home/InsightsCarousel';
 import { RoastHomeCard } from '@/components/roast/RoastHomeCard';
 import { AskCard } from '@/components/home/AskCard';
+import { BudgetsCard, GuardCard, LogCard, PersonalizeOffer, SafeCard, SubscriptionsCard } from '@/components/home/FocusCards';
+import api, { apiErrorMessage } from '@/lib/api';
+import { DEFAULT_LAYOUT, type HomeCardId } from '@/lib/personalize';
+import { cn } from '@/lib/utils';
+import type { User } from '@/types';
 import { useHomeData, type HomeData } from '@/components/home/useHomeData';
 
 // The chart library is big and sits below the balance, so it must not hold the balance up.
 const SpendingDonut = lazy(() => import('@/components/home/SpendingDonut').then((m) => ({ default: m.SpendingDonut })));
+
+/** Pointless without a transaction to show. */
+const NEEDS_HISTORY: HomeCardId[] = ['spending', 'recent', 'roast'];
+/** Sections that go in the wide column on desktop. */
+const WIDE: HomeCardId[] = ['spending', 'recent'];
 
 function greetingFor(hour: number): string {
   if (hour < 5) return 'Up late';
@@ -40,7 +51,7 @@ function monthLine(data: HomeData): string {
 }
 
 export function DashboardPage() {
-  const { user, firstName } = useAuth();
+  const { user, firstName, setUserData } = useAuth();
   const now = new Date();
   const month = now.getMonth() + 1;
   const year = now.getFullYear();
@@ -49,6 +60,41 @@ export function DashboardPage() {
   const [addOpen, setAddOpen] = useState(false);
 
   const isBrandNew = data.recent.status === 'ok' && data.recent.data.total === 0;
+
+  const preferences = user?.preferences;
+  const layout = preferences?.homeLayout ?? DEFAULT_LAYOUT;
+  const cards: Record<HomeCardId, ReactNode> = {
+    ask: <AskCard />,
+    log: <LogCard logging={preferences?.logging ?? null} onAdd={() => setAddOpen(true)} />,
+    guard: <GuardCard />,
+    safe: <SafeCard />,
+    subscriptions: <SubscriptionsCard />,
+    budgets: <BudgetsCard month={month} year={year} struggles={preferences?.struggles ?? []} />,
+    insights: <InsightsCarousel onMoneyMoved={refresh} />,
+    spending: (
+      <Suspense fallback={<Skeleton className="h-96 w-full rounded-lg" />}>
+        <SpendingDonut summary={data.summary} monthName={monthName} onRetry={reload} />
+      </Suspense>
+    ),
+    recent: <RecentCard recent={data.recent} onRetry={reload} />,
+    goals: <GoalsCard goals={data.goals} onRetry={reload} />,
+    upcoming: <UpcomingCard planned={data.planned} />,
+    roast: <RoastHomeCard />,
+  };
+  // What someone cares about most leads; the usual sections follow in two columns.
+  const split = layout.indexOf('insights');
+  const lead = layout.slice(0, split);
+  const rest = layout.slice(split + 1).filter((id) => !isBrandNew || !NEEDS_HISTORY.includes(id));
+  const left = rest.filter((id) => (isBrandNew ? id === 'upcoming' : WIDE.includes(id)));
+  const right = rest.filter((id) => !left.includes(id));
+
+  const offer = !!user && !user.isDemo && !preferences?.completedAt && !preferences?.offerDismissedAt;
+  const dismissOffer = () => {
+    api
+      .post<User>('/onboarding/later')
+      .then((res) => setUserData(res.data))
+      .catch((err) => toast.error(apiErrorMessage(err)));
+  };
 
   return (
     <div className="flex flex-col gap-4 lg:gap-6">
@@ -69,11 +115,21 @@ export function DashboardPage() {
         onRetry={reload}
       />
 
-      <AskCard />
+      {offer && <PersonalizeOffer onLater={dismissOffer} />}
 
-      <InsightsCarousel onMoneyMoved={refresh} />
+      <div className="grid gap-4 md:grid-cols-2 lg:gap-6">
+        {lead.map((id, i) => (
+          <div key={id} data-home-card={id} className={cn('min-w-0 [&>section]:h-full', i === lead.length - 1 && lead.length % 2 === 1 && 'md:col-span-2')}>
+            {cards[id]}
+          </div>
+        ))}
+      </div>
 
-      {isBrandNew && (
+      <div data-home-card="insights" className="empty:hidden">
+        {cards.insights}
+      </div>
+
+      {isBrandNew && !lead.includes('log') && (
         <section className="flex flex-col items-start gap-4 rounded-lg border border-dashed border-border-strong bg-surface p-5 sm:flex-row sm:items-center">
           <span className="grid size-12 shrink-0 place-items-center rounded-full bg-brand-tint text-brand-soft">
             <Sparkles className="size-5.5" strokeWidth={1.75} aria-hidden="true" />
@@ -91,20 +147,15 @@ export function DashboardPage() {
       )}
 
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-5 lg:items-start lg:gap-6">
-        <div className="flex flex-col gap-4 lg:col-span-3 lg:gap-6">
-          {!isBrandNew && (
-            <Suspense fallback={<Skeleton className="h-96 w-full rounded-lg" />}>
-              <SpendingDonut summary={data.summary} monthName={monthName} onRetry={reload} />
-            </Suspense>
-          )}
-          {!isBrandNew && <RecentCard recent={data.recent} onRetry={reload} />}
-          {isBrandNew && <UpcomingCard planned={data.planned} />}
-        </div>
-        <div className="flex flex-col gap-4 lg:col-span-2 lg:gap-6">
-          <GoalsCard goals={data.goals} onRetry={reload} />
-          {!isBrandNew && <UpcomingCard planned={data.planned} />}
-          {!isBrandNew && <RoastHomeCard />}
-        </div>
+        {[left, right].map((column, i) => (
+          <div key={i} className={cn('flex flex-col gap-4 empty:hidden lg:gap-6', i === 0 ? 'lg:col-span-3' : 'lg:col-span-2')}>
+            {column.map((id) => (
+              <div key={id} data-home-card={id} className="min-w-0">
+                {cards[id]}
+              </div>
+            ))}
+          </div>
+        ))}
       </div>
 
       <AddSheet open={addOpen} onOpenChange={setAddOpen} />

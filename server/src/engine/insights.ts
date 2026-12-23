@@ -1,6 +1,7 @@
 // The Home feed: plain rules over the user's numbers, no AI. Pure functions.
 import { money } from '../lib/money';
 import { DISCRETIONARY, round2 } from './math';
+import { INSIGHT_PRIORITY, type Struggle } from './personalize';
 
 export interface Insight {
   id: string;
@@ -30,6 +31,8 @@ export interface InsightData {
   wishlist: { ready: { name: string; price: number }[]; savedTotal: number; savedCount: number };
   /** Days since the last discretionary purchase; null if there never was one. */
   quietDays: number | null;
+  /** What the person said they struggle with: those cards come first. */
+  struggles?: Struggle[];
 }
 
 export function buildInsights(d: InsightData, dismissed: Set<string>): Insight[] {
@@ -96,9 +99,11 @@ export function buildInsights(d: InsightData, dismissed: Set<string>): Insight[]
     add(10, { id: `guard:${d.wishlist.savedCount}`, tone: 'positive', title: `${fmt(d.wishlist.savedTotal)} stayed with you`, body: `Impulse Guard helped you skip ${d.wishlist.savedCount} ${d.wishlist.savedCount === 1 ? 'thing' : 'things'}.`, cta: { label: 'Open wishlist', to: '/wishlist' } });
   }
 
+  const priority = new Set((d.struggles ?? []).flatMap((s) => INSIGHT_PRIORITY[s]));
+  const weight = (i: { id: string; rank: number }) => i.rank - (priority.has(i.id.split(':')[0]) ? 20 : 0);
   return out
     .filter((i) => !dismissed.has(i.id))
-    .sort((a, b) => a.rank - b.rank)
+    .sort((a, b) => weight(a) - weight(b))
     .slice(0, 5)
     .map(({ rank: _rank, ...insight }) => insight);
 }

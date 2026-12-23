@@ -2,6 +2,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/context/AuthContext';
 import { ProfileCard } from '@/components/settings/ProfileCard';
+import { PersonalizeCard } from '@/components/settings/PersonalizeCard';
 import { AppearanceCard, ImpulseGuardCard } from '@/components/settings/PreferenceCards';
 import { CategoriesCard } from '@/components/settings/CategoriesCard';
 import { AccountCard } from '@/components/settings/AccountCard';
@@ -20,6 +21,7 @@ export function SettingsPage() {
       ) : (
         <>
           <ProfileCard key={user.id} user={user} />
+          <PersonalizeCard user={user} />
           <div className="grid gap-6 md:grid-cols-2">
             <AppearanceCard />
             <ImpulseGuardCard key={user.id} />

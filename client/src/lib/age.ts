@@ -17,8 +17,10 @@ export const isAdultYear = (value: string) => /^\d{4}$/.test(value.trim()) && Nu
  */
 export const needsAgeCheck = (u: User) => !u.isDemo && (!u.ageConfirmedAt || (u.onboardingCompleted && !u.birthYear));
 
-/** The age Future You speaks from: 30, or a few years ahead for anyone past that. */
-export function futureAge(user: Pick<User, 'birthYear'> | null): number {
+/** The age Future You speaks from: the one picked in the setup, else 30, or a few years ahead for anyone past that. */
+export function futureAge(user: Pick<User, 'birthYear' | 'preferences'> | null): number {
   const today = user?.birthYear ? new Date().getFullYear() - user.birthYear : 20;
+  const picked = user?.preferences?.futureAge;
+  if (picked && picked > today) return picked;
   return today < 30 ? 30 : today + 5;
 }

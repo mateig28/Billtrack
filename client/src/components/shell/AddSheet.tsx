@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Camera, ChevronRight, FileUp, PenLine, type LucideIcon } from 'lucide-react';
+import { ChevronRight, type LucideIcon } from 'lucide-react';
 import { Sheet } from '@/components/ui/sheet';
+import { useAuth } from '@/context/AuthContext';
+import { LOG_WAYS } from '@/lib/logging';
+import { loggingOrder } from '@/lib/personalize';
 import { TransactionForm } from '@/components/TransactionForm';
 
 export const DATA_CHANGED_EVENT = 'vireo:data-changed';
@@ -21,6 +24,7 @@ interface Option {
 /** The "+" menu: add manually, snap a receipt or import a statement. */
 export function AddSheet({ open, onOpenChange }: AddSheetProps) {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [manual, setManual] = useState(false);
 
   const close = () => {
@@ -28,11 +32,10 @@ export function AddSheet({ open, onOpenChange }: AddSheetProps) {
     setManual(false);
   };
 
-  const options: Option[] = [
-    { icon: PenLine, label: 'Add manually', hint: 'Ten seconds, tops', onSelect: () => setManual(true) },
-    { icon: Camera, label: 'Snap a receipt', hint: 'We read it, you check it', onSelect: () => { close(); navigate('/snap'); } },
-    { icon: FileUp, label: 'Import a statement', hint: 'A CSV from your bank app', onSelect: () => { close(); navigate('/import'); } },
-  ];
+  const options: Option[] = loggingOrder(user?.preferences?.logging).map((way) => {
+    const { to, ...rest } = LOG_WAYS[way];
+    return { ...rest, onSelect: () => { if (to) { close(); navigate(to); } else setManual(true); } };
+  });
 
   return (
     <Sheet

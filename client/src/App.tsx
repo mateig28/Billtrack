@@ -78,6 +78,14 @@ export default function App() {
                     </ProtectedRoute>
                   }
                 />
+                <Route
+                  path="/personalize"
+                  element={
+                    <ProtectedRoute>
+                      <OnboardingPage />
+                    </ProtectedRoute>
+                  }
+                />
                 {/* Hidden component gallery for QA and screenshots (not in the nav). */}
                 <Route path="/dev/ui" element={<DevUiPage />} />
 

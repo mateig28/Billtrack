@@ -25,7 +25,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Try the demo — no sign-up** — one tap gives you your own copy of Alex, a 20-year-old student with a year and a half of real-looking money life. Poke at anything; it resets by itself after 24 hours and nobody else sees your changes.
 - **A front door** — a new landing page that shows what Vireo does before you commit to anything.
 - **Make your own account** — adults can sign up now, no admin needed. A username, a password, a tick that you're 18 or older, done.
-- **A 60-second setup** — tell Vireo your name, currency, when money comes in and one thing you're saving for. Skip anything you like.
+- **A setup that listens** — ten quick questions, mostly taps, and every answer does something: your pay and bills go in as repeating payments, your goals are ready, and Future You talks the way you like. Skip anything.
+- **Home in your order** — tell Vireo what trips you up and the right card moves to the top: Impulse Guard, Safe to spend, your subscriptions, your food budgets or Future You.
+- **Budgets that fit your income** — if eating out or impulse buys are the problem, Vireo suggests a limit from what you earn. One tap to accept.
+- **Personalize Vireo, any time** — change your answers in Settings. What you already set up is filled in and nothing gets doubled. Already had an account? Home offers it once.
 - **Your currency, everywhere** — pick from every currency in the world; every amount in the app follows it.
 - **Snap & Track** — photograph a receipt or a banking screenshot and Vireo turns it into transactions in seconds. Split a receipt by items if you like. Photos are read once and never stored.
 - **Import your bank statement** — drop in a CSV from Revolut or almost any bank. Vireo works out the columns, skips duplicates and top-ups, and sorts everything into categories for you to check.

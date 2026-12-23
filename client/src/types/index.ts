@@ -1,3 +1,5 @@
+import type { Preferences } from '@/lib/personalize';
+
 export interface User {
   id: string;
   username: string;
@@ -14,6 +16,8 @@ export interface User {
   /** Impulse Guard cooldown: 24 | 48 | 72 | 168 */
   cooldownHours: number;
   onboardingCompleted: boolean;
+  /** Answers from the setup; null until someone answers (or waves off) the questions. */
+  preferences: Preferences | null;
   isDemo: boolean;
   demoExpiresAt: string | null;
   createdAt: string;

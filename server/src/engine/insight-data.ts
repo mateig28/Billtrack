@@ -1,6 +1,7 @@
 // Gathers what the Home feed needs for one user and turns it into insights.
 import { prisma } from '../db';
 import { addDays, todayUtcNoon } from '../lib/dates';
+import { readPreferences } from '../lib/preferences';
 import { liveStatus } from '../lib/wish-status';
 import { loadSubscriptions } from './context';
 import { calculateGoalProgress } from './goals';
@@ -14,7 +15,7 @@ export async function loadInsights(userId: string): Promise<Insight[]> {
   const threeDaysAgo = addDays(todayUtcNoon(now), -3);
 
   const [user, typical, stats, spent, budgets, goals, subs, income, wishlist, lastImpulse, dismissals] = await Promise.all([
-    prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { currency: true, monthlyIncome: true } }),
+    prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { currency: true, monthlyIncome: true, preferences: true } }),
     getTypicalMonth(userId),
     getMonthlyStats(userId, 1),
     prisma.transaction.findMany({ where: { userId, type: 'expense', isPending: false, date: { gte: monthStart } }, select: { amount: true, date: true, category: { select: { name: true } } } }),
@@ -50,6 +51,7 @@ export async function loadInsights(userId: string): Promise<Insight[]> {
         savedTotal: skipped.reduce((s, w) => s + w.price, 0),
         savedCount: skipped.length,
       },
+      struggles: readPreferences(user.preferences)?.struggles,
       quietDays: lastImpulse ? Math.floor((now.getTime() - lastImpulse.date.getTime()) / 86_400_000) : null,
     },
     new Set(dismissals.map((d) => d.key)),

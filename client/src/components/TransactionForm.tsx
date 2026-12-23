@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { AlertCircle, CalendarClock, Repeat } from 'lucide-react';
 import api, { apiErrorMessage } from '@/lib/api';
+import { useAuth } from '@/context/AuthContext';
+import { categoryEnabled, sortCategories } from '@/lib/personalize';
 import { useToast } from '@/context/ToastContext';
 import type { Category, Transaction } from '@/types';
 import { MAX_AMOUNT, parseAmount } from '@/lib/amount';
@@ -77,7 +79,14 @@ export function TransactionForm({
 
   useEffect(loadCategories, []);
 
-  const visibleCategories = useMemo(() => categories.filter((c) => c.type === type), [categories, type]);
+  const { user } = useAuth();
+  const [showAll, setShowAll] = useState(false);
+  // Categories that don't fit someone's life stay behind "Show all"; the one in use is always there.
+  const { visibleCategories, hidden } = useMemo(() => {
+    const all = sortCategories(categories.filter((c) => c.type === type), user?.preferences ?? null);
+    const fitting = all.filter((c) => c.id === categoryId || categoryEnabled(c.name, user?.preferences ?? null));
+    return showAll ? { visibleCategories: all, hidden: 0 } : { visibleCategories: fitting, hidden: all.length - fitting.length };
+  }, [categories, type, categoryId, showAll, user?.preferences]);
   const selectedCategory = categories.find((c) => c.id === categoryId);
   const subcategories = selectedCategory?.subcategories ?? [];
   const symbol = currencySymbol();
@@ -257,6 +266,11 @@ export function TransactionForm({
                 );
               })}
             </div>
+          )}
+          {hidden > 0 && (
+            <Button type="button" variant="ghost" size="sm" className="h-11 self-start" onClick={() => setShowAll(true)}>
+              Show {hidden} more
+            </Button>
           )}
           {errors.category && (
             <p role="alert" className="text-caption text-negative">

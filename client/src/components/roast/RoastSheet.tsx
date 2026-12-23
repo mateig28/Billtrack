@@ -9,6 +9,7 @@ import { Sheet } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import api, { apiErrorMessage } from '@/lib/api';
 import { formatMonth } from '@/lib/format';
+import { useAuth } from '@/context/AuthContext';
 import { RoastCard } from './RoastCard';
 import { MODE_LABELS, type Roast, type RoastMode } from './types';
 
@@ -32,8 +33,9 @@ interface RoastSheetProps {
 }
 
 export function RoastSheet({ open, onOpenChange, initialMonth }: RoastSheetProps) {
+  const { user } = useAuth();
   const months = useMemo(() => monthOptions(), []);
-  const [mode, setMode] = useState<RoastMode>('gentle');
+  const [mode, setMode] = useState<RoastMode>(user?.preferences?.tone === 'brutal' ? 'brutal' : 'gentle');
   const [month, setMonth] = useState(months[0].value);
   const [state, setState] = useState<State>({ status: 'idle' });
   const [saving, setSaving] = useState(false);

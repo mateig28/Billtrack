@@ -75,16 +75,14 @@ await step(page, 'birth year is required', async () => {
     const res = await page.request[method](`${base}${path}`, { headers, data });
     if (res.status() !== 400) throw new Error(`${path} ${JSON.stringify(data)} returned ${res.status()}`);
   }
-  await page.getByRole('button', { name: 'Skip all' }).click(); // jumps to the birth year
+  await page.getByRole('button', { name: 'Skip all' }).click();
   await page.getByText('Add your birth year first').waitFor();
   if (await page.getByRole('button', { name: 'Skip', exact: true }).count()) throw new Error('the birth year step can be skipped');
   await page.getByRole('button', { name: /continue/i }).click();
   await page.getByText('Add your birth year to carry on').waitFor();
-  await page.getByRole('button', { name: 'Back' }).click();
 });
 await step(page, 'under 18 is blocked', async () => {
   const minor = String(new Date().getFullYear() - 16);
-  await page.locator('button[type="submit"]').click(); // name step, left empty
   await page.locator('#onb-birth').fill(minor);
   await page.getByRole('button', { name: 'Delete this account' }).waitFor();
   for (const name of ['Skip all', /continue/i]) {
@@ -98,21 +96,37 @@ await step(page, 'under 18 is blocked', async () => {
     if (res.status() !== 400) throw new Error(`${path} accepted an under-18 birth year (${res.status()})`);
   }
   await page.locator('#onb-birth').fill(String(new Date().getFullYear() - 21));
-  await page.getByRole('button', { name: 'Back' }).click();
 });
 await step(page, 'onboarding', async () => {
-  for (let i = 0; i < 10 && page.url().includes('/onboarding'); i++) {
-    const fill = async (id, value) => (await page.locator(id).isVisible()) && page.locator(id).fill(value);
-    await fill('#onb-name', 'Sam');
-    await fill('#onb-birth', String(new Date().getFullYear() - 21));
-    await fill('#onb-income', '300');
-    await fill('#onb-goal', 'Headphones');
-    await fill('#onb-target', '120');
-    // The last step may still be saving when the loop comes round again.
-    await page.locator('button[type="submit"]').click({ timeout: 4_000 }).catch(() => undefined);
-    await page.waitForTimeout(900);
-  }
-  await page.waitForURL((u) => !u.pathname.startsWith('/onboarding'), { timeout: 20_000 });
+  // A quick run: a few answers, the rest skipped. smoke-onboarding.mjs checks every answer.
+  const at = (name) => page.locator(`[data-step="${name}"]`).waitFor();
+  const next = () => page.locator('button[type="submit"]').click();
+  const skip = () => page.getByRole('button', { name: 'Skip', exact: true }).click();
+  await page.locator('#onb-name').fill('Sam');
+  await next();
+  await at('situation');
+  await page.getByRole('checkbox', { name: 'Student' }).click();
+  await next();
+  await at('living');
+  await skip();
+  await at('income');
+  await page.getByRole('button', { name: 'Family support' }).click();
+  await page.locator('#income-family-amount').fill('300');
+  await next();
+  await at('costs');
+  await skip();
+  await at('goals');
+  await page.getByRole('button', { name: 'My own' }).click();
+  await page.locator('#goal-custom-name').fill('Headphones');
+  await page.locator('#goal-custom-target').fill('120');
+  await next();
+  await at('struggles');
+  await page.getByRole('checkbox', { name: /Running out/ }).click();
+  await next();
+  for (const name of ['logging', 'tone', 'look']) { await at(name); await skip(); }
+  await page.getByTestId('setup-summary').waitFor({ timeout: 20_000 });
+  await page.getByRole('link', { name: 'Go to Home' }).click();
+  await page.locator('[data-home-card="safe"]').waitFor();
 });
 await step(page, 'import the sample statement', async () => {
   await page.goto(`${base}/import`, { waitUntil: 'networkidle' });

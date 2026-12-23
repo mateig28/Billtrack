@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import api, { clearOfflineData, SESSION_EXPIRED_EVENT, TOKEN_KEY } from '../lib/api';
 import { setCurrentCurrency } from '../lib/format';
+import { hasSavedTheme, useTheme } from '../lib/theme';
 import type { ProfilePatch, User } from '../types';
 
 interface AuthContextValue {
@@ -41,6 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [isUnreachable, setIsUnreachable] = useState(false);
   const navigate = useNavigate();
+  const { setTheme } = useTheme();
 
   const setUser = useCallback((u: User | null) => {
     setCurrentCurrency(u?.currency);
@@ -89,9 +91,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setIsUnreachable(false);
       setToken(newToken);
       setUser(newUser);
+      // A new device starts in the theme picked during setup.
+      if (newUser.preferences?.theme && !hasSavedTheme()) setTheme(newUser.preferences.theme);
       navigate(newUser.onboardingCompleted ? '/' : '/onboarding', { replace: true });
     },
-    [navigate, setUser],
+    [navigate, setUser, setTheme],
   );
 
   const login = useCallback(

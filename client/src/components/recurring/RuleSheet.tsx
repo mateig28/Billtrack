@@ -8,6 +8,9 @@ import { cn } from '@/lib/utils';
 import { Sheet } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/input';
+import { Chip } from '@/components/ui/chip';
+import { useAuth } from '@/context/AuthContext';
+import { ruleTemplates } from '@/lib/personalize';
 import { Segmented } from '@/components/ui/segmented';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Money } from '@/components/ui/money';
@@ -133,6 +136,8 @@ function RuleForm({
   const [categories, setCategories] = useState<Category[]>([]);
   const [catState, setCatState] = useState<'loading' | 'ready' | 'error'>('loading');
   const nameRef = useRef<HTMLInputElement>(null);
+  const { user } = useAuth();
+  const templates = useMemo(() => (rule ? [] : ruleTemplates(type, user?.preferences ?? null, !!presetSubscription)), [rule, type, user?.preferences, presetSubscription]);
 
   const loadCategories = () => {
     setCatState('loading');
@@ -264,6 +269,25 @@ function RuleForm({
           { value: 'income', label: 'Money in' },
         ]}
       />
+
+      {templates.length > 0 && (
+        <div role="group" aria-label="Quick picks" className="flex flex-wrap gap-2">
+          {templates.map((t) => (
+            <Chip
+              key={t.name}
+              selected={name === t.name}
+              onClick={() => {
+                setName(t.name);
+                setCategoryId(categories.find((c) => c.type === type && c.name === t.category)?.id ?? '');
+                setIsSubscription(t.subscription);
+                setErrors({});
+              }}
+            >
+              {t.name}
+            </Chip>
+          ))}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2">
         <Field label="Name" htmlFor="rule-name" error={errors.name}>

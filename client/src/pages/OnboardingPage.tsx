@@ -1,266 +1,255 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, House, Laptop, PartyPopper, Plane, ShieldCheck } from 'lucide-react';
-import { ADULTS_ONLY, isAdultYear, isUnderageYear, latestAdultBirthYear } from '@/lib/age';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import {
+  ArrowLeft, ArrowRight, Banknote, BriefcaseBusiness, Building2, Bus, Camera, Car, Check, Cloud, Coins, CreditCard, Dumbbell, FileUp, Flame, GraduationCap, HandHeart,
+  Hourglass, House, Laptop, Lightbulb, Music, PartyPopper, PenLine, PiggyBank, Plane, Repeat, Rocket, Scale, ShieldCheck, Shuffle, Smartphone, Sofa, Sparkles, Sprout, Truck, Tv, Users, Utensils, X, Zap,
+  type LucideIcon,
+} from 'lucide-react';
+import { ADULTS_ONLY, futureAge, isAdultYear, isUnderageYear } from '@/lib/age';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { Field, Input } from '@/components/ui/input';
 import { Logo } from '@/components/ui/logo';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/context/AuthContext';
-import { useToast } from '@/context/ToastContext';
 import api, { apiErrorField, apiErrorMessage } from '@/lib/api';
 import { formatMoney } from '@/lib/format';
+import { COST_PRESETS, costKeysFor, INCOME_PRESETS, incomeKeysFor, suggestBudgets, type CostKey, type IncomeKey, type Living, type Logging, type Situation, type Struggle, type Tone } from '@/lib/personalize';
+import { listNames, TONE_NAMES } from '@/lib/personalize-copy';
+import { useTheme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import type { User } from '@/types';
-import { ProgressDots } from '@/components/onboarding/ProgressDots';
-import { CurrencyPicker, currencyName } from '@/components/onboarding/CurrencyPicker';
 import { AmountInput } from '@/components/onboarding/AmountInput';
-import { MAX_AMOUNT, parseAmount } from '@/lib/amount';
-import { PaydayPicker, paydayLabel } from '@/components/onboarding/PaydayPicker';
+import { buildPayload, guessCurrency, itemsFrom, monthlyIncome, STEPS, todayIso, validateStep, type Answers, type Errors, type Existing, type SetupResult, type StepId } from '@/components/onboarding/answers';
+import { CurrencyPicker, currencyName } from '@/components/onboarding/CurrencyPicker';
+import { ItemPicker } from '@/components/onboarding/ItemPicker';
+import { OptionCard } from '@/components/onboarding/OptionCard';
+import { SetupSummary } from '@/components/onboarding/SetupSummary';
 import { ThemeChoice } from '@/components/onboarding/ThemeChoice';
+import { RangeField } from '@/components/future/RangeField';
 
-const TOTAL_STEPS = 4;
-const CURRENT_YEAR = new Date().getFullYear();
-const MIN_BIRTH_YEAR = 1900;
-const MAX_BIRTH_YEAR = latestAdultBirthYear();
+type Option<T> = { value: T; icon: LucideIcon; label: string; hint?: string };
 
-const GOAL_SUGGESTIONS = [
-  { name: 'New laptop', Icon: Laptop },
-  { name: 'Erasmus trip', Icon: Plane },
-  { name: 'Rent deposit', Icon: House },
-  { name: 'Emergency fund', Icon: ShieldCheck },
+const SITUATIONS: Option<Situation>[] = [
+  { value: 'student', icon: GraduationCap, label: 'Student' },
+  { value: 'part_time', icon: Hourglass, label: 'Part-time job' },
+  { value: 'full_time', icon: BriefcaseBusiness, label: 'Full-time job' },
+  { value: 'freelance', icon: Rocket, label: 'Freelancing or a side hustle' },
+  { value: 'between', icon: Shuffle, label: 'Between things' },
 ];
+const HOMES: Option<Living>[] = [
+  { value: 'family', icon: Users, label: 'With family' },
+  { value: 'dorm', icon: Building2, label: 'In a dorm' },
+  { value: 'shared', icon: Sofa, label: 'In a shared flat' },
+  { value: 'own', icon: House, label: 'In my own place' },
+];
+const STRUGGLES: Option<Struggle>[] = [
+  { value: 'tracking', icon: PenLine, label: 'I never track anything', hint: 'One-tap logging moves to the top of Home' },
+  { value: 'food', icon: Utensils, label: 'Eating out and food delivery', hint: 'Your food budgets move to the top' },
+  { value: 'impulse', icon: Zap, label: 'Impulse buys', hint: 'Impulse Guard gets pinned to Home' },
+  { value: 'subscriptions', icon: Repeat, label: 'Subscriptions pile up', hint: 'See what they cost you, right on Home' },
+  { value: 'payday', icon: Banknote, label: 'Running out before payday', hint: 'Safe to spend leads the way' },
+  { value: 'pointless', icon: Sprout, label: 'Saving feels pointless', hint: 'Future You and your goals come first' },
+];
+const LOGGING: Option<Logging>[] = [
+  { value: 'import', icon: FileUp, label: 'Import bank statements', hint: 'A month in one go' },
+  { value: 'snap', icon: Camera, label: 'Snap receipts', hint: 'Photo in, transaction out' },
+  { value: 'manual', icon: PenLine, label: 'Type it in', hint: 'Ten seconds each' },
+  { value: 'mix', icon: Shuffle, label: 'A bit of everything' },
+];
+const TONES: (Option<Tone> & { sample: string })[] = [
+  { value: 'gentle', icon: HandHeart, label: TONE_NAMES.gentle, sample: '“You did well this week. Want to try one small thing?”' },
+  { value: 'balanced', icon: Scale, label: TONE_NAMES.balanced, sample: '“Food delivery won again. Cook once, thank me later.”' },
+  { value: 'brutal', icon: Flame, label: TONE_NAMES.brutal, sample: '“€53 on delivery. You own a kitchen. I checked.”' },
+];
+const INCOME_ICONS: Record<IncomeKey, LucideIcon> = { family: HandHeart, part_time: Hourglass, full_time: BriefcaseBusiness, scholarship: GraduationCap, freelance: Rocket, other: Coins };
+const COST_ICONS: Record<CostKey, LucideIcon> = { rent: House, utilities: Lightbulb, phone: Smartphone, transport: Bus, music: Music, video: Tv, gym: Dumbbell, cloud: Cloud, other: CreditCard };
+const GOALS: { key: string; name: string; icon: LucideIcon; label: string }[] = [
+  { key: 'emergency', name: 'Emergency fund', icon: ShieldCheck, label: 'Emergency fund' },
+  { key: 'tech', name: 'New laptop', icon: Laptop, label: 'Laptop or tech' },
+  { key: 'trip', name: 'Erasmus trip', icon: Plane, label: 'Trip or Erasmus' },
+  { key: 'car', name: 'Driving licence', icon: Car, label: 'Licence or car' },
+  { key: 'moving', name: 'Moving out', icon: Truck, label: 'Moving out' },
+  { key: 'custom', name: '', icon: Sparkles, label: 'My own' },
+];
+const MAX_GOALS = 3;
 
-interface Answers {
-  displayName: string;
-  currency: string;
-  birthYear: string;
-  monthlyIncome: string;
-  payday: number | null;
-  goalName: string;
-  goalTarget: string;
-  goalDeadline: string;
+function initialAnswers(user: User | null): Answers {
+  const p = user?.preferences;
+  return {
+    displayName: user?.displayName ?? '',
+    birthYear: user?.birthYear ? String(user.birthYear) : '',
+    situation: p?.situation ?? [],
+    living: p?.living ?? null,
+    income: {},
+    costs: {},
+    goals: [],
+    struggles: p?.struggles ?? [],
+    budgets: false,
+    logging: p?.logging ?? null,
+    tone: p?.tone ?? 'balanced',
+    futureAge: futureAge(user),
+    currency: user?.onboardingCompleted ? user.currency : guessCurrency(),
+  };
 }
 
-interface OnboardingPayload {
-  displayName?: string | null;
-  currency?: string;
-  birthYear?: number;
-  monthlyIncome?: number;
-  payday?: number;
-  goal?: { name: string; targetAmount: number; deadline?: string | null };
-}
-
-type Errors = Partial<Record<'displayName' | 'birthYear' | 'monthlyIncome' | 'goalName' | 'goalTarget' | 'goalDeadline', string>>;
-
-function todayIso(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-/** Empty is fine (null); anything else has to be an amount. */
-const optionalAmount = (raw: string) => (raw.trim() ? parseAmount(raw) : null);
-
-/** Client-side checks for one step; mirrors the server rules with friendlier wording. */
-function validateStep(step: number, a: Answers): Errors {
-  const e: Errors = {};
-  if (step === 0 && a.displayName.trim().length > 40) e.displayName = 'Keep it under 40 characters.';
-  if (step === 1) {
-    const y = Number(a.birthYear);
-    if (!a.birthYear.trim()) e.birthYear = 'Add your birth year to carry on.';
-    else if (!Number.isInteger(y) || y < MIN_BIRTH_YEAR) e.birthYear = 'That year looks off. Try four digits, like 2004.';
-    else if (y > MAX_BIRTH_YEAR) e.birthYear = `${ADULTS_ONLY} Double-check that year?`;
-  }
-  if (step === 2) {
-    const income = optionalAmount(a.monthlyIncome);
-    if (income !== null && (Number.isNaN(income) || income < 0)) e.monthlyIncome = 'That amount looks off. Numbers only, please.';
-    else if (income !== null && income > MAX_AMOUNT) e.monthlyIncome = 'That’s a lot of zeros. Try a smaller amount.';
-  }
-  if (step === 3) {
-    const name = a.goalName.trim();
-    const target = optionalAmount(a.goalTarget);
-    if (name && target === null) e.goalTarget = 'How much do you need? Add a target.';
-    if (!name && target !== null) e.goalName = 'Give your goal a name.';
-    if (name.length > 60) e.goalName = 'Keep the goal name under 60 characters.';
-    if (target !== null && (Number.isNaN(target) || target <= 0)) e.goalTarget = 'The target should be more than zero.';
-    else if (target !== null && target > MAX_AMOUNT) e.goalTarget = 'That’s a lot of zeros. Try a smaller amount.';
-    if (a.goalDeadline && a.goalDeadline < todayIso()) e.goalDeadline = 'Pick a date in the future.';
-  }
-  return e;
-}
-
-/** Only the steps the user confirmed with Continue end up in the request. */
-function buildPayload(a: Answers, confirmed: boolean[]): OnboardingPayload {
-  const p: OnboardingPayload = {};
-  if (confirmed[0] && a.displayName.trim()) p.displayName = a.displayName.trim();
-  if (confirmed[1]) p.currency = a.currency;
-  // Required, so it goes along even when other steps are skipped.
-  if (isAdultYear(a.birthYear)) p.birthYear = Number(a.birthYear);
-  if (confirmed[2]) {
-    const income = optionalAmount(a.monthlyIncome);
-    if (income !== null && !Number.isNaN(income)) p.monthlyIncome = income;
-    if (a.payday) p.payday = a.payday;
-  }
-  if (confirmed[3]) {
-    const target = optionalAmount(a.goalTarget);
-    if (a.goalName.trim() && target !== null && !Number.isNaN(target)) {
-      p.goal = { name: a.goalName.trim(), targetAmount: target, deadline: a.goalDeadline || null };
-    }
-  }
-  return p;
-}
-
-/** Which step owns a field the API rejected. */
-function stepForField(field: string | undefined): number | null {
+/** Which step owns a field the API turned down. */
+function stepForField(field: string | undefined): StepId | null {
   if (!field) return null;
-  if (field === 'displayName') return 0;
-  if (field === 'currency' || field === 'birthYear') return 1;
-  if (field === 'monthlyIncome' || field === 'payday') return 2;
-  if (field.startsWith('goal')) return 3;
+  if (field === 'displayName' || field === 'birthYear') return 'name';
+  if (field.startsWith('income')) return 'income';
+  if (field.startsWith('costs')) return 'costs';
+  if (field.startsWith('goals')) return 'goals';
+  if (field === 'currency') return 'look';
   return null;
 }
 
+/**
+ * The two-minute setup: one question per screen, everything skippable but the birth year (Vireo is 18+).
+ * /onboarding is the first run; /personalize runs it again and starts from what is already there.
+ */
 export default function OnboardingPage() {
   const { user, setUserData, deleteAccount } = useAuth();
-  const { showToast } = useToast();
-  const navigate = useNavigate();
+  const { theme } = useTheme();
+  const again = useLocation().pathname === '/personalize';
 
-  const [step, setStep] = useState(0);
+  const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState<'forward' | 'back'>('forward');
-  const [confirmed, setConfirmed] = useState<boolean[]>(() => Array(TOTAL_STEPS).fill(false));
+  const [done, setDone] = useState<Set<StepId>>(() => new Set());
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [answers, setAnswers] = useState<Answers>(() => ({
-    displayName: user?.displayName ?? '',
-    currency: user?.currency ?? 'EUR',
-    birthYear: user?.birthYear ? String(user.birthYear) : '',
-    monthlyIncome: user?.monthlyIncome ? String(user.monthlyIncome) : '',
-    payday: user?.payday ?? null,
-    goalName: '',
-    goalTarget: '',
-    goalDeadline: '',
-  }));
+  const [result, setResult] = useState<SetupResult | null>(null);
+  const [answers, setAnswers] = useState<Answers>(() => initialAnswers(user));
+  const [existing, setExisting] = useState<Existing | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [pickCurrency, setPickCurrency] = useState(false);
 
-  const set = <K extends keyof Answers>(key: K, value: Answers[K]) => {
-    setAnswers((prev) => ({ ...prev, [key]: value }));
-    setErrors((prev) => {
-      const errKey = (
-        { goalName: 'goalName', goalTarget: 'goalTarget', goalDeadline: 'goalDeadline', displayName: 'displayName', birthYear: 'birthYear', monthlyIncome: 'monthlyIncome' } as Record<string, keyof Errors>
-      )[key];
-      if (!errKey || !prev[errKey]) return prev;
-      const next = { ...prev };
-      delete next[errKey];
-      return next;
-    });
+  const load = () => {
+    setLoadError(false);
+    api
+      .get<Existing>('/onboarding')
+      .then(({ data }) => {
+        setExisting(data);
+        setAnswers((a) => ({ ...a, income: itemsFrom(data, 'income', INCOME_PRESETS), costs: itemsFrom(data, 'expense', COST_PRESETS) }));
+      })
+      .catch(() => setLoadError(true));
   };
+  // Running it again must start from what is there, or it would set things up twice.
+  useEffect(() => {
+    if (again) load();
+  }, [again]);
 
-  const name = confirmed[0] ? answers.displayName.trim().split(/\s+/)[0] : '';
-  const isLast = step === TOTAL_STEPS - 1;
+  const step = STEPS[index];
+  const isLast = index === STEPS.length - 1;
   const underage = isUnderageYear(answers.birthYear);
+  const name = answers.displayName.trim().split(/\s+/)[0];
 
+  const set = (patch: Partial<Answers>) => {
+    setAnswers((a) => ({ ...a, ...patch }));
+    setErrors({});
+  };
   const goTo = (next: number) => {
-    setDirection(next > step ? 'forward' : 'back');
+    setDirection(next > index ? 'forward' : 'back');
     setErrors({});
     setFormError(null);
-    setStep(next);
+    setIndex(next);
     window.scrollTo({ top: 0 });
   };
 
-  async function submit(finalConfirmed: boolean[]) {
+  const submit = async (confirmed: Set<StepId>) => {
     setSubmitting(true);
     setFormError(null);
     try {
-      const { data } = await api.post<User>('/onboarding', buildPayload(answers, finalConfirmed));
-      setUserData(data);
-      showToast(data.displayName ? `You're all set, ${data.displayName.split(/\s+/)[0]}. Welcome to Vireo.` : "You're all set. Welcome to Vireo.");
-      navigate('/', { replace: true });
+      const { data } = await api.post<User & SetupResult>('/onboarding', buildPayload(answers, confirmed, existing, theme, user));
+      const { setup, ...fresh } = data;
+      setResult({ setup });
+      setUserData(fresh as User);
+      window.scrollTo({ top: 0 });
     } catch (err) {
-      const message = apiErrorMessage(err, 'We couldn’t save that. Try again in a moment.');
-      const target = stepForField(apiErrorField(err));
-      if (target !== null && target !== step) goTo(target);
-      setFormError(message);
+      const owner = stepForField(apiErrorField(err));
+      if (owner && owner !== step) goTo(STEPS.indexOf(owner));
+      setFormError(apiErrorMessage(err, 'We couldn’t save that. Try again in a moment.'));
+    } finally {
       setSubmitting(false);
     }
-  }
+  };
 
-  function advance(confirm: boolean) {
+  const advance = (confirm: boolean) => {
     if (confirm) {
-      const stepErrors = validateStep(step, answers);
-      if (Object.keys(stepErrors).length) {
-        setErrors(stepErrors);
+      const found = validateStep(step, answers);
+      if (Object.keys(found).length) {
+        setErrors(found);
         return;
       }
     }
-    const nextConfirmed = confirmed.map((c, i) => (i === step ? confirm : c));
-    setConfirmed(nextConfirmed);
-    if (isLast) void submit(nextConfirmed);
-    else goTo(step + 1);
-  }
+    const next = new Set(done);
+    if (confirm) next.add(step);
+    else next.delete(step);
+    setDone(next);
+    if (isLast) void submit(next);
+    else goTo(index + 1);
+  };
 
-  function skipAll() {
+  const skipAll = () => {
     if (isAdultYear(answers.birthYear)) {
-      void submit(confirmed);
-      return;
+      const next = new Set(done);
+      if (step === 'name') next.add('name');
+      void submit(next);
+    } else {
+      setErrors({ birthYear: 'Add your birth year first. It’s the one thing we need.' });
     }
-    if (step !== 1) goTo(1);
-    setErrors({ birthYear: 'Add your birth year first. It’s the one thing we need.' });
-  }
+  };
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!submitting && !(step === 1 && underage)) advance(true);
+    if (!submitting && !(step === 'name' && underage)) advance(true);
   };
 
-  const greeting = name ? `${name}, ` : '';
+  const toggle = <T,>(list: T[], value: T) => (list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
 
-  const steps: { eyebrow: string; title: string; subtitle: string; body: ReactNode }[] = [
-    {
-      eyebrow: 'Welcome to Vireo',
-      title: 'What should we call you?',
-      subtitle: 'A first name or a nickname works. It’s just for the greetings.',
-      body: (
-        <Field label="Your name" htmlFor="onb-name" error={errors.displayName} hint={`${answers.displayName.length}/40`}>
-          <Input
-            id="onb-name"
-            value={answers.displayName}
-            onChange={(e) => set('displayName', e.target.value)}
-            placeholder="e.g. Sam"
-            maxLength={40}
-            autoComplete="given-name"
-            autoFocus
-            className="h-14 font-display text-xl"
-            aria-invalid={!!errors.displayName || undefined}
-          />
-        </Field>
-      ),
-    },
-    {
-      eyebrow: name ? `Nice to meet you, ${name}` : 'The basics',
-      title: 'Your money',
-      subtitle: 'Pick the currency you spend in. Every amount in Vireo uses it.',
+  const income = monthlyIncome(answers) || user?.monthlyIncome || 0;
+  const budgets = suggestBudgets(answers.struggles, income);
+  const incomeKeys = incomeKeysFor(answers.situation, answers.living);
+  const costKeys = costKeysFor(answers.living);
+  const today = Number(answers.birthYear) ? new Date().getFullYear() - Number(answers.birthYear) : 20;
+  const minAge = Math.min(70, Math.max(25, today + 1));
+
+  const currencyLine = pickCurrency ? (
+    <div className="flex flex-col gap-2">
+      <p id="onb-money-currency" className="text-caption font-medium text-text-2">
+        Currency
+      </p>
+      <CurrencyPicker value={answers.currency} onChange={(currency) => { set({ currency }); setPickCurrency(false); }} labelledBy="onb-money-currency" />
+    </div>
+  ) : (
+    <p className="text-caption text-text-3">
+      Amounts in {currencyName(answers.currency)}.{' '}
+      <button type="button" className="relative font-medium text-brand-soft underline underline-offset-4 after:absolute after:-inset-3 after:content-['']" onClick={() => setPickCurrency(true)}>
+        Change
+      </button>
+    </p>
+  );
+
+  const screens: Record<StepId, { eyebrow: string; title: string; subtitle: string; body: ReactNode }> = {
+    name: {
+      eyebrow: again ? 'Personalize Vireo' : 'Welcome to Vireo',
+      title: 'First, what should we call you?',
+      subtitle: again ? 'Change what you like, skip the rest. Skipped steps stay as they are.' : 'Two minutes, mostly tapping. Every answer changes how Vireo works for you.',
       body: (
         <div className="flex flex-col gap-6">
-          <div className="flex flex-col gap-2">
-            <p id="onb-currency-label" className="text-caption font-medium text-text-2">
-              Currency · <span className="text-text">{currencyName(answers.currency)}</span>
-            </p>
-            <CurrencyPicker value={answers.currency} onChange={(c) => set('currency', c)} labelledBy="onb-currency-label" />
-          </div>
-          <Field
-            label="Birth year"
-            htmlFor="onb-birth"
-            error={errors.birthYear}
-            hint="Vireo is for adults 18+, so we need it. Never shown to anyone."
-          >
+          <Field label="Your name" htmlFor="onb-name" hint="A nickname works. It’s just for the greetings.">
+            <Input id="onb-name" value={answers.displayName} onChange={(e) => set({ displayName: e.target.value })} placeholder="e.g. Sam" maxLength={40} autoComplete="given-name" className="h-14 font-display text-xl" />
+          </Field>
+          <Field label="Birth year" htmlFor="onb-birth" error={errors.birthYear} hint="Vireo is for adults 18+, so we need it. Never shown to anyone.">
             <Input
               id="onb-birth"
               inputMode="numeric"
               autoComplete="bday-year"
               maxLength={4}
               value={answers.birthYear}
-              onChange={(e) => set('birthYear', e.target.value.replace(/\D/g, ''))}
-              placeholder={String(CURRENT_YEAR - 20)}
+              onChange={(e) => set({ birthYear: e.target.value.replace(/\D/g, '') })}
+              placeholder={String(new Date().getFullYear() - 20)}
               className="tabular max-w-40"
               aria-invalid={!!errors.birthYear || underage || undefined}
             />
@@ -268,230 +257,300 @@ export default function OnboardingPage() {
           {underage && (
             <div role="alert" className="flex flex-col items-start gap-3 rounded-md border border-caution/40 bg-caution/10 px-4 py-3 text-sm text-text">
               <p>
-                <strong className="font-semibold">{ADULTS_ONLY}</strong> We can’t set you up with that birth year. Typo? Fix it above. If it’s right,
-                come back when you’re 18. We can delete this account now so nothing is kept.
+                <strong className="font-semibold">{ADULTS_ONLY}</strong> We can’t set you up with that birth year. Typo? Fix it above. If it’s right, come back when you’re 18.
+                {!again && ' We can delete this account now so nothing is kept.'}
               </p>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                className="h-11"
-                onClick={() => void deleteAccount().catch(() => setFormError('We couldn’t delete the account. Try again in a moment.'))}
-              >
-                Delete this account
+              {!again && (
+                <Button type="button" variant="secondary" size="sm" className="h-11" onClick={() => void deleteAccount().catch(() => setFormError('We couldn’t delete the account. Try again in a moment.'))}>
+                  Delete this account
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
+      ),
+    },
+    situation: {
+      eyebrow: name ? `Nice to meet you, ${name}` : 'About you',
+      title: 'What’s your situation?',
+      subtitle: 'Pick all that fit. You’ll only see the income categories that make sense for you.',
+      body: (
+        <div role="group" aria-label="Your situation" className="flex flex-col gap-2">
+          {SITUATIONS.map((o) => (
+            <OptionCard key={o.value} multi {...o} selected={answers.situation.includes(o.value)} onSelect={() => set({ situation: toggle(answers.situation, o.value) })} />
+          ))}
+        </div>
+      ),
+    },
+    living: {
+      eyebrow: 'Home base',
+      title: 'Where do you live?',
+      subtitle: 'So we know which bills to ask about.',
+      body: (
+        <div role="radiogroup" aria-label="Where you live" className="flex flex-col gap-2">
+          {HOMES.map((o) => (
+            <OptionCard key={o.value} {...o} selected={answers.living === o.value} onSelect={() => set({ living: o.value })} />
+          ))}
+        </div>
+      ),
+    },
+    income: {
+      eyebrow: 'Money in',
+      title: 'Where does your money come from?',
+      subtitle: 'Tap the ones that repeat. Vireo adds them on the day, so your forecast knows what’s coming.',
+      body: (
+        <div className="flex flex-col gap-5">
+          <ItemPicker prefix="income" presets={INCOME_PRESETS} icons={INCOME_ICONS} {...incomeKeys} value={answers.income} onChange={(next) => set({ income: next })} errors={errors} currency={answers.currency} withFrequency />
+          {currencyLine}
+          {monthlyIncome(answers) > 0 && (
+            <p className="rounded-md bg-brand-tint px-4 py-3 text-sm text-text-2">
+              That’s about <span className="tabular font-semibold text-text">{formatMoney(monthlyIncome(answers), answers.currency, { decimals: 0 })}</span> a month.
+            </p>
+          )}
+        </div>
+      ),
+    },
+    costs: {
+      eyebrow: 'Fixed costs',
+      title: 'What leaves every month?',
+      subtitle:
+        answers.living && answers.living !== 'family'
+          ? 'Rent first, then the small ones that add up. Close enough is fine.'
+          : 'The bills and memberships that come round on their own. Close enough is fine.',
+      body: (
+        <div className="flex flex-col gap-5">
+          <ItemPicker prefix="costs" presets={COST_PRESETS} icons={COST_ICONS} {...costKeys} value={answers.costs} onChange={(next) => set({ costs: next })} errors={errors} currency={answers.currency} />
+          {currencyLine}
+        </div>
+      ),
+    },
+    goals: {
+      eyebrow: 'The fun part',
+      title: 'What are you saving for?',
+      subtitle: `Up to ${MAX_GOALS}. Naming it makes it way more likely to happen.`,
+      body: (
+        <div className="flex flex-col gap-5">
+          {!!existing?.goals.length && <p className="rounded-md bg-surface-2 px-4 py-3 text-sm text-text-2">You already have {listNames(existing.goals.map((g) => g.name))}. Add more here, or skip.</p>}
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Goal ideas">
+            {GOALS.map(({ key, name: goalName, icon: Icon, label }) => {
+              const selected = answers.goals.some((g) => g.key === key);
+              return (
+                <Chip
+                  key={key}
+                  selected={selected}
+                  disabled={!selected && answers.goals.length >= MAX_GOALS}
+                  onClick={() => set({ goals: selected ? answers.goals.filter((g) => g.key !== key) : [...answers.goals, { key, name: goalName, target: '', deadline: '' }] })}
+                  icon={<Icon aria-hidden="true" />}
+                  className="h-11 disabled:opacity-45"
+                >
+                  {label}
+                </Chip>
+              );
+            })}
+          </div>
+          {answers.goals.map((g, i) => {
+            const patch = (p: Partial<typeof g>) => set({ goals: answers.goals.map((x, j) => (j === i ? { ...x, ...p } : x)) });
+            return (
+              <fieldset key={g.key} className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-surface-2 p-3.5">
+                <legend className="sr-only">Goal {i + 1}</legend>
+                <Field label="Goal" htmlFor={`goal-${g.key}-name`} error={errors[`goal-${i}-name`]}>
+                  <Input id={`goal-${g.key}-name`} value={g.name} maxLength={60} placeholder="e.g. Concert tickets" onChange={(e) => patch({ name: e.target.value })} />
+                </Field>
+                <div className="grid gap-3 min-[420px]:grid-cols-2">
+                  <Field label="How much" htmlFor={`goal-${g.key}-target`} error={errors[`goal-${i}-target`]}>
+                    <AmountInput id={`goal-${g.key}-target`} value={g.target} onChange={(target) => patch({ target })} currency={answers.currency} invalid={!!errors[`goal-${i}-target`]} />
+                  </Field>
+                  <Field label="By when? (optional)" htmlFor={`goal-${g.key}-deadline`} error={errors[`goal-${i}-deadline`]}>
+                    <Input id={`goal-${g.key}-deadline`} type="date" min={todayIso()} value={g.deadline} onChange={(e) => patch({ deadline: e.target.value })} />
+                  </Field>
+                </div>
+              </fieldset>
+            );
+          })}
+        </div>
+      ),
+    },
+    struggles: {
+      eyebrow: 'Honest hour',
+      title: 'What trips you up the most?',
+      subtitle: 'Pick up to two. This decides what your Home shows first.',
+      body: (
+        <div className="flex flex-col gap-4">
+          <div role="group" aria-label="Biggest money struggle" className="flex flex-col gap-2">
+            {STRUGGLES.map((o) => {
+              const selected = answers.struggles.includes(o.value);
+              return (
+                <OptionCard key={o.value} multi {...o} selected={selected} disabled={!selected && answers.struggles.length >= 2} onSelect={() => set({ struggles: toggle(answers.struggles, o.value), budgets: false })} />
+              );
+            })}
+          </div>
+          {budgets.length > 0 && (
+            <div className="flex flex-col gap-3 rounded-lg border border-brand-soft/40 bg-brand-tint p-4">
+              <p className="text-sm text-text">
+                Want a limit to go with that?{' '}
+                {budgets.map((b, i) => (
+                  <span key={b.category}>
+                    {i > 0 && (i === budgets.length - 1 ? ' and ' : ', ')}
+                    {b.category} <span className="tabular font-semibold">{formatMoney(b.amount, answers.currency, { decimals: 0 })}</span>
+                  </span>
+                ))}{' '}
+                a month, based on what comes in.
+              </p>
+              <Button type="button" variant={answers.budgets ? 'primary' : 'secondary'} aria-pressed={answers.budgets} className="self-start" onClick={() => set({ budgets: !answers.budgets })}>
+                {answers.budgets ? <Check /> : <PiggyBank />} {answers.budgets ? 'Budgets added' : budgets.length === 1 ? 'Set this budget' : 'Set these budgets'}
               </Button>
             </div>
           )}
         </div>
       ),
     },
-    {
-      eyebrow: name ? `Okay ${name}, money talk` : 'Money in',
-      title: 'Money in',
-      subtitle: 'A job, family support, a scholarship: roughly how much lands each month?',
+    logging: {
+      eyebrow: 'Your way',
+      title: 'How do you want to log money?',
+      subtitle: 'Your favourite goes first in the + menu and on Home.',
       body: (
-        <div className="flex flex-col gap-6">
-          <Field label="Typical monthly money in" htmlFor="onb-income" error={errors.monthlyIncome}>
-            <AmountInput
-              id="onb-income"
-              value={answers.monthlyIncome}
-              onChange={(v) => set('monthlyIncome', v)}
-              currency={answers.currency}
-              invalid={!!errors.monthlyIncome}
-              size="lg"
-            />
-          </Field>
-          <div className="flex flex-col gap-2">
-            <div className="flex items-baseline justify-between gap-3">
-              <p id="onb-payday-label" className="text-caption font-medium text-text-2">
-                Payday
-              </p>
-              <p className="text-caption text-text-3">{answers.payday ? `On ${paydayLabel(answers.payday)}` : 'Day of the month'}</p>
-            </div>
-            <PaydayPicker value={answers.payday} onChange={(d) => set('payday', d)} labelledBy="onb-payday-label" />
-          </div>
-          <p className="rounded-md bg-brand-tint px-4 py-3 text-caption text-text-2">
-            We’ll add a repeating <span className="font-medium text-text">“Monthly money in”</span> entry
-            {answers.payday ? ` on ${paydayLabel(answers.payday)}` : ''} so your forecast knows what’s coming.
-          </p>
+        <div role="radiogroup" aria-label="How to log money" className="flex flex-col gap-2">
+          {LOGGING.map((o) => (
+            <OptionCard key={o.value} {...o} selected={answers.logging === o.value} onSelect={() => set({ logging: o.value })} />
+          ))}
         </div>
       ),
     },
-    {
-      eyebrow: name ? `Last one, ${name}` : 'Last one',
-      title: 'One thing you’re saving for',
-      subtitle: 'Big or small. Naming it makes it way more likely to happen.',
+    tone: {
+      eyebrow: 'Meet Future You',
+      title: 'How should Future You talk to you?',
+      subtitle: 'This sets the tone of the chat and how hot your monthly roast starts.',
       body: (
         <div className="flex flex-col gap-6">
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Goal ideas">
-            {GOAL_SUGGESTIONS.map(({ name: idea, Icon }) => (
-              <Chip
-                key={idea}
-                selected={answers.goalName === idea}
-                onClick={() => set('goalName', answers.goalName === idea ? '' : idea)}
-                icon={<Icon aria-hidden="true" />}
-                className="h-11"
-              >
-                {idea}
-              </Chip>
+          <div role="radiogroup" aria-label="Tone" className="flex flex-col gap-2">
+            {TONES.map(({ sample, ...o }) => (
+              <OptionCard key={o.value} {...o} hint={sample} selected={answers.tone === o.value} onSelect={() => set({ tone: o.value })} />
             ))}
           </div>
-          <Field label="Goal" htmlFor="onb-goal" error={errors.goalName}>
-            <Input
-              id="onb-goal"
-              value={answers.goalName}
-              onChange={(e) => set('goalName', e.target.value)}
-              placeholder="e.g. New laptop"
-              maxLength={60}
-              aria-invalid={!!errors.goalName || undefined}
-            />
-          </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Target" htmlFor="onb-target" error={errors.goalTarget}>
-              <AmountInput
-                id="onb-target"
-                value={answers.goalTarget}
-                onChange={(v) => set('goalTarget', v)}
-                currency={answers.currency}
-                invalid={!!errors.goalTarget}
-              />
-            </Field>
-            <Field label="By when? (optional)" htmlFor="onb-deadline" error={errors.goalDeadline}>
-              <Input
-                id="onb-deadline"
-                type="date"
-                min={todayIso()}
-                value={answers.goalDeadline}
-                onChange={(e) => set('goalDeadline', e.target.value)}
-                aria-invalid={!!errors.goalDeadline || undefined}
-              />
-            </Field>
-          </div>
-          <GoalPreview answers={answers} />
-          <div className="flex flex-col gap-2 border-t border-border pt-6">
-            <p className="text-caption font-medium text-text-2">Pick your look</p>
-            <ThemeChoice />
+          <RangeField label="Future You’s age" display={String(Math.max(minAge, answers.futureAge))} value={Math.max(minAge, answers.futureAge)} min={minAge} max={Math.max(45, minAge + 10)} step={1} onChange={(v) => set({ futureAge: v })} />
+        </div>
+      ),
+    },
+    look: {
+      eyebrow: name ? `Last one, ${name}` : 'Last one',
+      title: 'Make it look right',
+      subtitle: 'Tap a theme to try it on. The whole app follows.',
+      body: (
+        <div className="flex flex-col gap-6">
+          <ThemeChoice />
+          <div className="flex flex-col gap-2">
+            <p id="onb-currency-label" className="text-caption font-medium text-text-2">
+              Currency · <span className="text-text">{currencyName(answers.currency)}</span>
+            </p>
+            <CurrencyPicker value={answers.currency} onChange={(currency) => set({ currency })} labelledBy="onb-currency-label" />
           </div>
         </div>
       ),
     },
-  ];
-
-  const current = steps[step];
+  };
+  const screen = screens[step];
+  const waiting = again && !existing;
 
   return (
     <div className="relative flex min-h-dvh flex-col overflow-x-clip bg-bg text-text">
-      {/* Soft brand glow behind the card on larger screens */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-40 left-1/2 hidden size-144 -translate-x-1/2 rounded-full bg-brand-tint blur-3xl lg:block"
-      />
+      <div aria-hidden="true" className="pointer-events-none absolute -top-40 left-1/2 hidden size-144 -translate-x-1/2 rounded-full bg-brand-tint blur-3xl lg:block" />
 
       <header className="relative z-10 mx-auto flex w-full max-w-xl items-center justify-between gap-4 px-5 pt-5 lg:pt-10">
         <Logo className="h-7" />
-        <Button variant="ghost" size="sm" onClick={skipAll} disabled={submitting || underage}>
-          Skip all
-        </Button>
+        {result ? null : again ? (
+          <Button asChild variant="ghost" size="icon" aria-label="Close">
+            <Link to="/settings">
+              <X />
+            </Link>
+          </Button>
+        ) : (
+          <Button variant="ghost" size="sm" onClick={skipAll} disabled={submitting || underage}>
+            Skip all
+          </Button>
+        )}
       </header>
 
-      <main className="flex flex-1 flex-col">
-        <form onSubmit={onSubmit} noValidate className="relative z-10 mx-auto flex w-full max-w-xl flex-1 flex-col px-5 pt-6 lg:pt-10">
-          <div className="flex flex-1 flex-col lg:flex-none lg:rounded-xl lg:border lg:border-border lg:bg-surface lg:p-10 lg:shadow-float">
-            <div className="flex items-center justify-between gap-3">
-              <ProgressDots total={TOTAL_STEPS} current={step} />
-              <span className="tabular text-caption text-text-3">
-                {step + 1} of {TOTAL_STEPS}
-              </span>
+      <main className="relative z-10 mx-auto flex w-full max-w-xl flex-1 flex-col px-5 pt-6 lg:pt-10">
+        {result && user ? (
+          <div className="lg:mb-10 lg:rounded-xl lg:border lg:border-border lg:bg-surface lg:p-10 lg:shadow-float">
+            <SetupSummary user={user} result={result} />
+          </div>
+        ) : waiting ? (
+          loadError ? (
+            <div className="flex flex-col items-start gap-3">
+              <p className="text-sm text-text-2">We couldn’t load your setup just now.</p>
+              <Button variant="secondary" onClick={load}>
+                Try again
+              </Button>
             </div>
-
-            <div
-              key={step}
-              className={cn(
-                'mt-8 flex flex-col animate-in fade-in-0 duration-(--dur-slow) ease-vireo motion-reduce:animate-none',
-                direction === 'forward' ? 'slide-in-from-right-6' : 'slide-in-from-left-6',
-              )}
-            >
-              <p className="text-caption font-medium text-brand-soft">{current.eyebrow}</p>
-              <h1 className="mt-2 font-display text-3xl leading-tight font-semibold text-text lg:text-4xl">{current.title}</h1>
-              <p className="mt-3 text-base text-text-2">{current.subtitle}</p>
-              <div className="mt-8">{current.body}</div>
+          ) : (
+            <div className="flex flex-col gap-4" aria-busy="true" aria-label="Loading your setup">
+              <Skeleton className="h-2 w-full" />
+              <Skeleton className="h-10 w-3/4" />
+              <Skeleton className="h-40 w-full" />
             </div>
+          )
+        ) : (
+          <form onSubmit={onSubmit} noValidate className="flex flex-1 flex-col">
+            <div className="flex flex-1 flex-col lg:flex-none lg:rounded-xl lg:border lg:border-border lg:bg-surface lg:p-10 lg:shadow-float">
+              <div className="flex items-center gap-3">
+                <div role="progressbar" aria-label="Setup progress" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={index + 1} className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-3">
+                  <div className="h-full rounded-full bg-brand-soft transition-[width] duration-(--dur-slow) ease-vireo motion-reduce:transition-none" style={{ width: `${((index + 1) / STEPS.length) * 100}%` }} />
+                </div>
+                <span className="tabular text-caption text-text-3">
+                  {index + 1} of {STEPS.length}
+                </span>
+              </div>
 
-            {formError && (
-              <p role="alert" className="mt-6 rounded-md border border-negative/40 bg-surface-2 px-4 py-3 text-sm text-negative">
-                {formError}
-              </p>
-            )}
+              <div
+                key={step}
+                data-step={step}
+                className={cn('mt-7 flex flex-col pb-6 animate-in fade-in-0 duration-(--dur-slow) ease-vireo motion-reduce:animate-none', direction === 'forward' ? 'slide-in-from-right-6' : 'slide-in-from-left-6')}
+              >
+                <p className="text-caption font-medium text-brand-soft">{screen.eyebrow}</p>
+                <h1 className="mt-2 font-display text-3xl leading-tight font-semibold text-text">{screen.title}</h1>
+                <p className="mt-2.5 text-base text-text-2">{screen.subtitle}</p>
+                <div className="mt-6">{screen.body}</div>
+              </div>
 
-            {/* Footer: sticky on phones so the main action is always under the thumb */}
-            <div className="sticky bottom-0 -mx-5 mt-auto flex items-center gap-2 border-t border-border bg-bg/90 px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:static lg:mx-0 lg:mt-10 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
-              {step > 0 ? (
-                <Button type="button" variant="ghost" size="icon" aria-label="Back" onClick={() => goTo(step - 1)} disabled={submitting}>
-                  <ArrowLeft />
-                </Button>
-              ) : (
-                <span className="size-11" aria-hidden="true" />
+              {formError && (
+                <p role="alert" className="mb-4 rounded-md border border-negative/40 bg-surface-2 px-4 py-3 text-sm text-negative">
+                  {formError}
+                </p>
               )}
-              <div className="ml-auto flex items-center gap-2">
-                {/* The birth year step can't be skipped. */}
-                {step !== 1 && (
-                  <Button type="button" variant="ghost" onClick={() => advance(false)} disabled={submitting}>
-                    Skip
+
+              {/* Sticky on phones, so the main action is always under the thumb */}
+              <div className="sticky bottom-0 z-10 -mx-5 mt-auto flex items-center gap-2 border-t border-border bg-bg/90 px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:static lg:mx-0 lg:mt-4 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+                {index > 0 && (
+                  <Button type="button" variant="ghost" size="icon" aria-label="Back" onClick={() => goTo(index - 1)} disabled={submitting}>
+                    <ArrowLeft />
                   </Button>
                 )}
-                <Button type="submit" loading={submitting} disabled={step === 1 && underage} className="min-w-32">
-                  {isLast ? (
-                    <>
-                      Let’s go <PartyPopper />
-                    </>
-                  ) : (
-                    <>
-                      Continue <ArrowRight />
-                    </>
+                <div className="ml-auto flex items-center gap-2">
+                  {/* The birth year step can't be skipped. */}
+                  {step !== 'name' && (
+                    <Button type="button" variant="ghost" onClick={() => advance(false)} disabled={submitting}>
+                      Skip
+                    </Button>
                   )}
-                </Button>
+                  <Button type="submit" loading={submitting} disabled={step === 'name' && underage} className="min-w-32">
+                    {isLast ? (
+                      <>
+                        Finish <PartyPopper />
+                      </>
+                    ) : (
+                      <>
+                        Continue <ArrowRight />
+                      </>
+                    )}
+                  </Button>
+                </div>
               </div>
             </div>
-          </div>
-          <p className="hidden py-6 text-center text-caption text-text-3 lg:block">
-            {greeting ? `${greeting}you can change all of this later in Settings.` : 'You can change all of this later in Settings.'}
-          </p>
-        </form>
+            <p className="hidden py-6 text-center text-caption text-text-3 lg:block">You can change all of this later in Settings.</p>
+          </form>
+        )}
       </main>
     </div>
   );
-}
-
-/** Tiny live summary of the goal, so the numbers feel real. */
-function GoalPreview({ answers }: { answers: Answers }) {
-  const target = optionalAmount(answers.goalTarget);
-  const name = answers.goalName.trim();
-  if (!name || target === null || Number.isNaN(target) || target <= 0) return null;
-  const months = answers.goalDeadline ? monthsUntil(answers.goalDeadline) : null;
-  return (
-    <div className="flex items-center gap-3 rounded-md border border-border bg-surface-2 px-4 py-3">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-tint text-brand-soft">
-        <PartyPopper className="size-4" aria-hidden="true" />
-      </span>
-      <p className="text-caption text-text-2">
-        <span className="font-medium text-text">{name}</span> · <span className="tabular">{formatMoney(target, answers.currency, { decimals: 0 })}</span>
-        {months && months > 0 ? (
-          <>
-            {' '}
-            — about <span className="tabular font-medium text-text">{formatMoney(Math.ceil(target / months), answers.currency, { decimals: 0 })}</span> a
-            month gets you there.
-          </>
-        ) : (
-          '. Locked in.'
-        )}
-      </p>
-    </div>
-  );
-}
-
-function monthsUntil(iso: string): number {
-  const [y, m, d] = iso.split('-').map(Number);
-  const now = new Date();
-  const diff = (y - now.getFullYear()) * 12 + (m - 1 - now.getMonth()) + (d >= now.getDate() ? 0 : -1);
-  return Math.max(1, diff);
 }

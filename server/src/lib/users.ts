@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { Prisma, type User } from '@prisma/client';
 import { z } from './http';
+import { readPreferences } from './preferences';
 
 export const usernameField = z
   .string({ error: 'Pick a username' })
@@ -28,6 +29,7 @@ export function toPublicUser(u: User) {
     hourlyRate: u.hourlyRate,
     cooldownHours: u.cooldownHours,
     onboardingCompleted: u.onboardingCompleted,
+    preferences: readPreferences(u.preferences),
     isDemo: u.isDemo,
     demoExpiresAt: u.demoExpiresAt,
     createdAt: u.createdAt,
