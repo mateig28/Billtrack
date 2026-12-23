@@ -3,6 +3,7 @@ import { AlertCircle, CalendarClock, Repeat } from 'lucide-react';
 import api, { apiErrorMessage } from '@/lib/api';
 import { useToast } from '@/context/ToastContext';
 import type { Category, Transaction } from '@/types';
+import { MAX_AMOUNT, parseAmount } from '@/lib/amount';
 import { currencySymbol, getCurrentCurrency } from '@/lib/format';
 import { CategoryIcon, categoryTint } from '@/lib/categories';
 import { cn } from '@/lib/utils';
@@ -14,7 +15,7 @@ import { Chip } from '@/components/ui/chip';
 import { SwitchRow } from '@/components/activity/Switch';
 import { iconColor, toDateInput, type ActivityTransaction } from '@/components/activity/shared';
 
-type TxnType = 'expense' | 'income' | 'savings';
+type TxnType = 'expense' | 'income';
 
 interface Props {
   /** Called after a successful save (the shell uses it to refresh data). */
@@ -22,17 +23,7 @@ interface Props {
   editTransaction?: Transaction | null;
   onCancelEdit?: () => void;
   presetCategoryId?: string;
-  presetSubcategoryId?: string;
   presetType?: TxnType;
-  /** Kept for backwards compatibility; the form is always sheet-friendly now. */
-  compact?: boolean;
-}
-
-/** Parses "12,50" or "12.50" into 12.5; NaN when invalid. */
-function parseAmount(raw: string): number {
-  const cleaned = raw.replace(/\s/g, '').replace(',', '.');
-  if (!/^\d*\.?\d{0,2}$/.test(cleaned) || cleaned === '' || cleaned === '.') return NaN;
-  return Number(cleaned);
 }
 
 /** "2026-12-05" → "5th". */
@@ -49,7 +40,6 @@ export function TransactionForm({
   editTransaction,
   onCancelEdit,
   presetCategoryId,
-  presetSubcategoryId,
   presetType,
 }: Props) {
   const { showToast } = useToast();
@@ -57,10 +47,10 @@ export function TransactionForm({
   const isEditing = !!edit;
   const lockedCategory = !!presetCategoryId && !isEditing;
 
-  const [type, setType] = useState<TxnType>(edit?.type ?? presetType ?? 'expense');
+  const [type, setType] = useState<TxnType>(edit ? (edit.type === 'income' ? 'income' : 'expense') : (presetType ?? 'expense'));
   const [amount, setAmount] = useState(edit ? String(edit.amount) : '');
   const [categoryId, setCategoryId] = useState(edit?.categoryId ?? presetCategoryId ?? '');
-  const [subcategoryId, setSubcategoryId] = useState(edit?.subcategoryId ?? presetSubcategoryId ?? '');
+  const [subcategoryId, setSubcategoryId] = useState(edit?.subcategoryId ?? '');
   const [merchant, setMerchant] = useState(edit?.merchant ?? '');
   const [note, setNote] = useState(edit?.note ?? '');
   const [date, setDate] = useState(edit ? toDateInput(new Date(edit.date)) : toDateInput());
@@ -68,7 +58,7 @@ export function TransactionForm({
   const [isPending, setIsPending] = useState(edit?.isPending ?? false);
   const [repeatMonthly, setRepeatMonthly] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [errors, setErrors] = useState<{ amount?: string; category?: string; form?: string }>({});
+  const [errors, setErrors] = useState<{ amount?: string; category?: string; date?: string; form?: string }>({});
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [catState, setCatState] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -87,8 +77,7 @@ export function TransactionForm({
 
   useEffect(loadCategories, []);
 
-  const effectiveType = type === 'savings' ? 'expense' : type;
-  const visibleCategories = useMemo(() => categories.filter((c) => c.type === effectiveType), [categories, effectiveType]);
+  const visibleCategories = useMemo(() => categories.filter((c) => c.type === type), [categories, type]);
   const selectedCategory = categories.find((c) => c.id === categoryId);
   const subcategories = selectedCategory?.subcategories ?? [];
   const symbol = currencySymbol();
@@ -115,14 +104,15 @@ export function TransactionForm({
     const next: typeof errors = {};
     if (!amount.trim()) next.amount = 'How much? Type an amount first.';
     else if (Number.isNaN(value) || value <= 0) next.amount = 'Use a positive number, like 12.50.';
-    else if (value > 1_000_000) next.amount = 'That is a lot of money. Double-check the amount.';
+    else if (value > MAX_AMOUNT) next.amount = 'That is a lot of money. Double-check the amount.';
     if (!categoryId) next.category = 'Pick a category so we can sort it.';
+    if (!date) next.date = 'Pick a date.';
     setErrors(next);
     if (next.amount) {
       amountRef.current?.focus();
       return;
     }
-    if (next.category) return;
+    if (next.category || next.date) return;
 
     const payload = {
       type,
@@ -143,7 +133,7 @@ export function TransactionForm({
         ? await api.put<Transaction>(`/finance/transactions/${edit!.id}`, payload)
         : await api.post<Transaction>('/finance/transactions', payload);
       let repeatFailed = false;
-      if (!isEditing && repeatMonthly && type !== 'savings') {
+      if (!isEditing && repeatMonthly) {
         try {
           await api.post(`/recurring/from-transaction/${res.data.id}`, { frequency: 'monthly' });
         } catch {
@@ -152,7 +142,7 @@ export function TransactionForm({
       }
       if (repeatFailed) {
         showToast('Saved, but the repeat didn’t stick. Try “Make it recurring” from the transaction.', 'error');
-      } else if (!isEditing && repeatMonthly && type !== 'savings') {
+      } else if (!isEditing && repeatMonthly) {
         showToast('Saved — repeats every month.');
       } else {
         showToast(isEditing ? 'Saved. All up to date.' : isPending ? 'Planned. We’ll keep it on the radar.' : 'Added. Nice and tidy.');
@@ -212,8 +202,8 @@ export function TransactionForm({
         <Segmented
           label="Type"
           block
-          value={type === 'income' ? 'income' : 'expense'}
-          onChange={(v) => changeType(v)}
+          value={type}
+          onChange={changeType}
           options={[
             { value: 'expense', label: 'Expense' },
             { value: 'income', label: 'Income' },
@@ -283,7 +273,7 @@ export function TransactionForm({
             Subcategory <span className="text-text-3">· optional</span>
           </span>
           <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-            <Chip selected={!subcategoryId} onClick={() => setSubcategoryId('')} disabled={!!presetSubcategoryId && !isEditing}>
+            <Chip selected={!subcategoryId} onClick={() => setSubcategoryId('')}>
               None
             </Chip>
             {subcategories.map((s) => (
@@ -291,7 +281,6 @@ export function TransactionForm({
                 key={s.id}
                 selected={subcategoryId === s.id}
                 onClick={() => setSubcategoryId(s.id)}
-                disabled={!!presetSubcategoryId && !isEditing}
               >
                 {s.name}
               </Chip>
@@ -312,7 +301,7 @@ export function TransactionForm({
       </Field>
 
       <div className="grid grid-cols-1 gap-4 min-[400px]:grid-cols-2">
-        <Field label="Date" htmlFor="txn-date">
+        <Field label="Date" htmlFor="txn-date" error={errors.date}>
           <Input id="txn-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
         </Field>
         <div className="flex flex-col gap-1.5">
@@ -350,11 +339,11 @@ export function TransactionForm({
           checked={isPending}
           onChange={setIsPending}
         />
-        {!isEditing && type !== 'savings' && (
+        {!isEditing && (
           <SwitchRow
             icon={<Repeat strokeWidth={1.75} />}
             label="Repeat monthly"
-            hint={repeatMonthly ? `Vireo adds it again on the ${dayOrdinal(date)} of every month.` : 'Rent, the gym, your pay. Set it once.'}
+            hint={repeatMonthly ? `Vireo adds it again ${date ? `on the ${dayOrdinal(date)} of ` : ''}every month.` : 'Rent, the gym, your pay. Set it once.'}
             checked={repeatMonthly}
             onChange={setRepeatMonthly}
           />

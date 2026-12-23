@@ -1,6 +1,6 @@
 // Shared formatting helpers. Always format money and dates through these.
 
-export const DEFAULT_CURRENCY = 'EUR';
+const DEFAULT_CURRENCY = 'EUR';
 
 // The signed-in user's currency. AuthContext keeps it in sync, so formatMoney(amount) "just works" everywhere.
 let currentCurrency = DEFAULT_CURRENCY;
@@ -18,6 +18,16 @@ export function currencySymbol(currency: string = currentCurrency): string {
     .find((p) => p.type === 'currency')?.value ?? currency;
 }
 
+const minorUnitsCache = new Map<string, number>();
+function minorUnits(currency: string): number {
+  let n = minorUnitsCache.get(currency);
+  if (n === undefined) {
+    n = new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2;
+    minorUnitsCache.set(currency, n);
+  }
+  return n;
+}
+
 const moneyFormatters = new Map<string, Intl.NumberFormat>();
 
 export function formatMoney(
@@ -25,7 +35,8 @@ export function formatMoney(
   currency: string = currentCurrency,
   opts: { decimals?: 0 | 2; signed?: boolean } = {},
 ): string {
-  const decimals = opts.decimals ?? 2;
+  // Yen and won have no cents, so they never show any.
+  const decimals = opts.decimals === 0 ? 0 : Math.min(2, minorUnits(currency));
   const key = `${currency}|${decimals}|${opts.signed ? 1 : 0}`;
   let fmt = moneyFormatters.get(key);
   if (!fmt) {
@@ -38,8 +49,18 @@ export function formatMoney(
     });
     moneyFormatters.set(key, fmt);
   }
-  const rounded = Math.round((Number.isFinite(amount) ? amount : 0) * 100) / 100;
-  return fmt.format(rounded);
+  const scale = 10 ** decimals;
+  // Rounded first, so -0.001 doesn't come out as "-€0".
+  return fmt.format(Math.round((Number.isFinite(amount) ? amount : 0) * scale) / scale || 0);
+}
+
+/** A delay in the unit people think in: "12 days", "4 months", "3 years". */
+export function formatDelay(days: number): string {
+  const unit = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  if (days < 60) return unit(days, 'day');
+  if (days < 730) return unit(Math.round(days / 30.4), 'month');
+  if (days < 3650) return unit(Math.round(days / 365), 'year');
+  return 'more than 10 years';
 }
 
 /** Compact amount for chart axes: €1.2K */

@@ -6,7 +6,8 @@ import { Segmented } from '@/components/ui/segmented';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import api, { apiErrorMessage } from '@/lib/api';
 import { formatMoney } from '@/lib/format';
-import { MoneyInput, parseAmount } from '@/components/budgets/money-input';
+import { MoneyInput } from '@/components/budgets/money-input';
+import { parseAmount } from '@/lib/amount';
 import type { Goal } from './types';
 
 const NO_GOAL = 'none';

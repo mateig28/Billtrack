@@ -47,17 +47,3 @@ export function AmountInput({ id, value, onChange, currency, placeholder = '0', 
     </div>
   );
 }
-
-/** "1.234,5" / "1234.50" → number; '' → null; garbage → NaN. */
-export function parseAmount(raw: string): number | null {
-  const trimmed = raw.trim();
-  if (!trimmed) return null;
-  // Treat the last separator as the decimal point; drop the others (thousands separators).
-  const lastSep = Math.max(trimmed.lastIndexOf('.'), trimmed.lastIndexOf(','));
-  const normalized =
-    lastSep === -1
-      ? trimmed
-      : trimmed.slice(0, lastSep).replace(/[.,]/g, '') + '.' + trimmed.slice(lastSep + 1).replace(/[.,]/g, '');
-  const n = Number(normalized);
-  return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN;
-}

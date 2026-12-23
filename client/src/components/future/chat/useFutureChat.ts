@@ -5,16 +5,16 @@ import { aiProblem } from '@/lib/ai';
 
 export const MAX_LENGTH = 500;
 
-export interface ChatMessage {
+interface ChatMessage {
   id: string;
   role: 'user' | 'model';
   content: string;
   createdAt: string;
 }
 
-export type HistoryState = 'loading' | 'ready' | 'failed';
+type HistoryState = 'loading' | 'ready' | 'failed';
 
-export interface ChatFailure {
+interface ChatFailure {
   question: string;
   message: string;
 }
@@ -78,7 +78,7 @@ export function useFutureChat(age: number) {
       const question = text.trim().slice(0, MAX_LENGTH);
       if (!question || busy.current) return false;
       const request = api
-        .post<{ messages: ChatMessage[] }>('/chat', { message: question, age: Math.min(60, Math.max(18, Math.round(age))) }, { timeout: 60_000 })
+        .post<{ messages: ChatMessage[] }>('/chat', { message: question, age: Math.min(120, Math.max(18, Math.round(age))) }, { timeout: 60_000 })
         .then((res) => res.data.messages);
       inflight = { token: localStorage.getItem(TOKEN_KEY), question, request };
       const done = () => {

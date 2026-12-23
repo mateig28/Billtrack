@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import api, { apiErrorMessage } from '@/lib/api';
 import type { BalanceSummary, MonthlySummary, PaginatedTransactions, SavingGoal, Transaction } from '@/types';
 
@@ -31,8 +31,11 @@ function settle<T, R = T>(result: PromiseSettledResult<{ data: T }>, map?: (data
 /** Everything Home needs, fetched in parallel. Partial failures only affect their own card. */
 export function useHomeData(month: number, year: number) {
   const [data, setData] = useState<HomeData>(LOADING);
+  /** Only the newest request may fill the page. */
+  const latest = useRef(0);
 
   const load = useCallback(async (quiet = false) => {
+    const request = ++latest.current;
     if (!quiet) setData(LOADING);
     const [balance, summary, goals, recent, planned] = await Promise.allSettled([
       api.get<BalanceSummary>('/finance/balance'),
@@ -41,6 +44,7 @@ export function useHomeData(month: number, year: number) {
       api.get<PaginatedTransactions>('/finance/transactions?limit=5&page=1'),
       api.get<PaginatedTransactions>('/finance/transactions?pending=true&limit=3&page=1'),
     ]);
+    if (request !== latest.current) return;
     setData({
       balance: settle(balance),
       summary: settle(summary),

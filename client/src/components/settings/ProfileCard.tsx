@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { apiErrorField, apiErrorMessage } from '@/lib/api';
+import { MAX_AMOUNT, parseAmount } from '@/lib/amount';
 import { currencySymbol } from '@/lib/format';
 import type { ProfilePatch, User } from '@/types';
 import { CurrencyPicker } from './CurrencyPicker';
@@ -34,7 +35,7 @@ function fromUser(u: User): FormState {
   };
 }
 
-const num = (s: string) => Number(s.replace(',', '.'));
+const num = (s: string) => Number(s);
 
 /** Mirrors the server's profileSchema so most mistakes are caught before saving. */
 function validate(f: FormState): Errors {
@@ -47,31 +48,31 @@ function validate(f: FormState): Errors {
     else if (y > latestAdultBirthYear()) e.birthYear = ADULTS_ONLY;
   }
   if (f.monthlyIncome.trim()) {
-    const v = num(f.monthlyIncome);
+    const v = parseAmount(f.monthlyIncome);
     if (!Number.isFinite(v) || v < 0) e.monthlyIncome = 'Use a positive amount';
-    else if (v > 1_000_000) e.monthlyIncome = 'That’s a lot. Under 1,000,000, please';
+    else if (v > MAX_AMOUNT) e.monthlyIncome = 'That amount is too large';
   }
   if (f.payday.trim()) {
     const v = num(f.payday);
     if (!Number.isInteger(v) || v < 1 || v > 31) e.payday = 'Payday is a day of the month (1–31)';
   }
   if (f.hourlyRate.trim()) {
-    const v = num(f.hourlyRate);
+    const v = parseAmount(f.hourlyRate);
     if (!Number.isFinite(v) || v < 0) e.hourlyRate = 'Use a positive amount';
-    else if (v > 10_000) e.hourlyRate = 'Under 10,000 an hour, please';
+    else if (v > MAX_AMOUNT) e.hourlyRate = 'That amount is too large';
   }
   return e;
 }
 
 function toPatch(f: FormState): ProfilePatch {
-  const opt = (s: string) => (s.trim() ? num(s) : null);
+  const opt = (s: string, read = num) => (s.trim() ? read(s) : null);
   return {
     displayName: f.displayName.trim() || null,
     currency: f.currency,
     birthYear: opt(f.birthYear),
-    monthlyIncome: opt(f.monthlyIncome),
+    monthlyIncome: opt(f.monthlyIncome, parseAmount),
     payday: opt(f.payday),
-    hourlyRate: opt(f.hourlyRate),
+    hourlyRate: opt(f.hourlyRate, parseAmount),
   };
 }
 

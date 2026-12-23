@@ -13,7 +13,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Money } from '@/components/ui/money';
 import { SwitchRow } from '@/components/activity/Switch';
 import { iconColor, toDateInput } from '@/components/activity/shared';
-import { MoneyInput, parseAmount } from '@/components/budgets/money-input';
+import { MoneyInput } from '@/components/budgets/money-input';
+import { MAX_AMOUNT, parseAmount } from '@/lib/amount';
 import { frequencyLabel, relativeDay, ruleDateInput, type Frequency, type RecurringRule } from './shared';
 
 export type RuleSheetMode = { kind: 'new'; subscription?: boolean } | { kind: 'edit'; rule: RecurringRule } | null;
@@ -164,7 +165,7 @@ function RuleForm({
     if (!name.trim()) next.name = 'Give it a name, like “Rent” or “Scholarship”.';
     if (!amount.trim()) next.amount = 'How much each time?';
     else if (!Number.isFinite(value) || value <= 0) next.amount = 'Use a positive number, like 9.99.';
-    else if (value > 1_000_000) next.amount = 'That is a lot. Double-check it.';
+    else if (value > MAX_AMOUNT) next.amount = 'That is a lot. Double-check it.';
     if (!categoryId) next.category = 'Pick a category so it lands in the right place.';
     if (!nextDate) next.nextDate = 'Pick a date.';
     if (endDate && nextDate && endDate < nextDate) next.endDate = 'The end can’t come before the start.';

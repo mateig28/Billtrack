@@ -101,7 +101,7 @@ export function SavingsPage() {
       setCelebrateId(newlyFunded.id);
       window.setTimeout(() => setCelebrateId(null), 2500);
       toast.success(`${newlyFunded.name} is fully funded!`, {
-        description: 'Every euro is there. Mark it as bought when you get it.',
+        description: 'Every bit of it is there. Mark it as bought when you get it.',
         duration: 6000,
       });
     } else if (amount !== undefined) {
@@ -326,7 +326,7 @@ export function SavingsPage() {
               <EmptyState
                 icon={PiggyBank}
                 title="No deposits yet"
-                description="Even €5 counts. Future you is keeping score."
+                description="Small amounts count too. Future you is keeping score."
                 action={
                   <Button variant="secondary" size="md" onClick={() => setMoneySheet({ goal: null })}>
                     <Plus /> Add to savings

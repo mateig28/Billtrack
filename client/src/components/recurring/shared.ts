@@ -57,7 +57,7 @@ export function ruleDateInput(iso: string | null | undefined): string {
   return iso ? iso.slice(0, 10) : '';
 }
 
-export function ordinal(n: number): string {
+function ordinal(n: number): string {
   const rem100 = n % 100;
   if (rem100 >= 11 && rem100 <= 13) return `${n}th`;
   const suffix = { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] ?? 'th';
@@ -75,13 +75,6 @@ export function frequencyLabel(rule: Pick<RecurringRule, 'frequency' | 'interval
   if (rule.frequency === 'weekly') return `${every} on ${ruleDate(rule.nextDate, { weekday: 'long' })}`;
   if (rule.frequency === 'yearly') return `${every} on ${ruleDate(rule.nextDate, { day: 'numeric', month: 'short' })}`;
   return `${every} on the ${ordinal(d.getUTCDate())}`;
-}
-
-/** Short version for small spaces: "Monthly", "Every 2 weeks". */
-export function frequencyShort(rule: Pick<RecurringRule, 'frequency' | 'interval'>): string {
-  const n = Math.max(1, rule.interval || 1);
-  if (n === 1) return rule.frequency === 'weekly' ? 'Weekly' : rule.frequency === 'yearly' ? 'Yearly' : 'Monthly';
-  return `Every ${n} ${UNIT[rule.frequency]}s`;
 }
 
 /** Whole days from today (local) to a rule date (UTC calendar day). */
@@ -119,5 +112,3 @@ export function ruleGroup(rule: Pick<RecurringRule, 'type' | 'isSubscription' | 
 export function yearlyAmount(rule: Pick<RecurringRule, 'monthlyAmount'>): number {
   return Math.round(rule.monthlyAmount * 12 * 100) / 100;
 }
-
-export const RECURRING_CHANGED_EVENT = 'vireo:recurring-changed';

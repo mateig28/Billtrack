@@ -6,7 +6,9 @@ import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { Field, Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { MoneyInput, parseAmount } from '@/components/budgets/money-input';
+import { MoneyInput } from '@/components/budgets/money-input';
+import { parseAmount } from '@/lib/amount';
+import { formatDelay } from '@/lib/format';
 import { useToast } from '@/context/ToastContext';
 import api, { apiErrorMessage } from '@/lib/api';
 import { cn } from '@/lib/utils';
@@ -196,7 +198,7 @@ export function AffordCard({ forecast, form, onForm, onPlanned }: Props) {
                 <li key={g.name} className="flex justify-between gap-3 text-sm text-text-2">
                   <span className="truncate">{g.name}</span>
                   <span className="tabular shrink-0 text-text">
-                    about {g.days} {g.days === 1 ? 'day' : 'days'} later
+                    {g.days < 3650 && 'about '}{formatDelay(g.days)} later
                   </span>
                 </li>
               ))}

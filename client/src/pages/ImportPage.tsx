@@ -178,7 +178,7 @@ export default function ImportPage() {
 
     const catType = new Map(cats.map((c) => [c.id, c.type]));
     const initial = new Map<string, string>();
-    const review: ReviewRow[] = pv.rows.map((r) => {
+    const review: ReviewRow[] = pv.rows.map((r, index) => {
       const slot = merchantSlot(r);
       const s = sugBySlot.get(slot);
       const valid = s && catType.get(s.categoryId) === r.type;
@@ -186,6 +186,8 @@ export default function ImportPage() {
       if (!initial.has(slot)) initial.set(slot, categoryId);
       return {
         ...r,
+        // One line of the file can become two rows (a payment and its fee), so the line number isn't unique.
+        index,
         cleanName: s?.cleanName?.trim() || tidyName(r.description),
         categoryId,
         confidence: valid ? s.confidence : 0,

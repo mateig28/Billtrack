@@ -9,7 +9,7 @@ import { Suggestions } from './Suggestions';
 import { TypingIndicator } from './TypingIndicator';
 import type { FutureChatState } from './useFutureChat';
 
-export const FOOTNOTE = 'Educational, not financial advice.';
+const FOOTNOTE = 'Educational, not financial advice.';
 
 function Bubble({ role, speaker, children, muted }: { role: 'user' | 'model'; speaker: string; children: string; muted?: boolean }) {
   const mine = role === 'user';

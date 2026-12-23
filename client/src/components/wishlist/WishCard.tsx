@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { formatDelay } from '@/lib/format';
 import { ExternalLink, Target, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -68,7 +69,7 @@ export function WishCard({ item, now, busy, onBuy, onSkip, onRemove }: WishCardP
           <p className="flex items-start gap-2">
             <Target className="mt-0.5 size-4 shrink-0 text-text-3" strokeWidth={1.75} aria-hidden="true" />
             <span>
-              Buying it pushes {item.goalImpact.name} back {item.goalImpact.days} {item.goalImpact.days === 1 ? 'day' : 'days'}.
+              Buying it pushes {item.goalImpact.name} back {formatDelay(item.goalImpact.days)}.
             </span>
           </p>
         )}

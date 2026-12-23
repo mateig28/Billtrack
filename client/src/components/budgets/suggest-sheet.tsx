@@ -6,7 +6,8 @@ import { formatMoney, formatMonth } from '@/lib/format';
 import api, { apiErrorMessage } from '@/lib/api';
 import { useToast } from '@/context/ToastContext';
 import type { Category } from '@/types';
-import { MoneyInput, parseAmount } from './money-input';
+import { parseAmount } from '@/lib/amount';
+import { MoneyInput } from './money-input';
 
 // Shares of monthly income per category (~70% spent, the rest left for saving)
 const SUGGESTED_SHARES: Record<string, number> = {

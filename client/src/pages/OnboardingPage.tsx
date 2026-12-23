@@ -14,7 +14,8 @@ import { cn } from '@/lib/utils';
 import type { User } from '@/types';
 import { ProgressDots } from '@/components/onboarding/ProgressDots';
 import { CurrencyPicker, currencyName } from '@/components/onboarding/CurrencyPicker';
-import { AmountInput, parseAmount } from '@/components/onboarding/AmountInput';
+import { AmountInput } from '@/components/onboarding/AmountInput';
+import { MAX_AMOUNT, parseAmount } from '@/lib/amount';
 import { PaydayPicker, paydayLabel } from '@/components/onboarding/PaydayPicker';
 import { ThemeChoice } from '@/components/onboarding/ThemeChoice';
 
@@ -57,6 +58,9 @@ function todayIso(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+/** Empty is fine (null); anything else has to be an amount. */
+const optionalAmount = (raw: string) => (raw.trim() ? parseAmount(raw) : null);
+
 /** Client-side checks for one step; mirrors the server rules with friendlier wording. */
 function validateStep(step: number, a: Answers): Errors {
   const e: Errors = {};
@@ -68,18 +72,18 @@ function validateStep(step: number, a: Answers): Errors {
     else if (y > MAX_BIRTH_YEAR) e.birthYear = `${ADULTS_ONLY} Double-check that year?`;
   }
   if (step === 2) {
-    const income = parseAmount(a.monthlyIncome);
+    const income = optionalAmount(a.monthlyIncome);
     if (income !== null && (Number.isNaN(income) || income < 0)) e.monthlyIncome = 'That amount looks off. Numbers only, please.';
-    else if (income !== null && income > 1_000_000) e.monthlyIncome = 'That’s a lot of zeros. Keep it under a million.';
+    else if (income !== null && income > MAX_AMOUNT) e.monthlyIncome = 'That’s a lot of zeros. Try a smaller amount.';
   }
   if (step === 3) {
     const name = a.goalName.trim();
-    const target = parseAmount(a.goalTarget);
+    const target = optionalAmount(a.goalTarget);
     if (name && target === null) e.goalTarget = 'How much do you need? Add a target.';
     if (!name && target !== null) e.goalName = 'Give your goal a name.';
     if (name.length > 60) e.goalName = 'Keep the goal name under 60 characters.';
     if (target !== null && (Number.isNaN(target) || target <= 0)) e.goalTarget = 'The target should be more than zero.';
-    else if (target !== null && target > 10_000_000) e.goalTarget = 'Let’s keep it under ten million.';
+    else if (target !== null && target > MAX_AMOUNT) e.goalTarget = 'That’s a lot of zeros. Try a smaller amount.';
     if (a.goalDeadline && a.goalDeadline < todayIso()) e.goalDeadline = 'Pick a date in the future.';
   }
   return e;
@@ -93,12 +97,12 @@ function buildPayload(a: Answers, confirmed: boolean[]): OnboardingPayload {
   // Required, so it goes along even when other steps are skipped.
   if (isAdultYear(a.birthYear)) p.birthYear = Number(a.birthYear);
   if (confirmed[2]) {
-    const income = parseAmount(a.monthlyIncome);
+    const income = optionalAmount(a.monthlyIncome);
     if (income !== null && !Number.isNaN(income)) p.monthlyIncome = income;
     if (a.payday) p.payday = a.payday;
   }
   if (confirmed[3]) {
-    const target = parseAmount(a.goalTarget);
+    const target = optionalAmount(a.goalTarget);
     if (a.goalName.trim() && target !== null && !Number.isNaN(target)) {
       p.goal = { name: a.goalName.trim(), targetAmount: target, deadline: a.goalDeadline || null };
     }
@@ -460,7 +464,7 @@ export default function OnboardingPage() {
 
 /** Tiny live summary of the goal, so the numbers feel real. */
 function GoalPreview({ answers }: { answers: Answers }) {
-  const target = parseAmount(answers.goalTarget);
+  const target = optionalAmount(answers.goalTarget);
   const name = answers.goalName.trim();
   if (!name || target === null || Number.isNaN(target) || target <= 0) return null;
   const months = answers.goalDeadline ? monthsUntil(answers.goalDeadline) : null;

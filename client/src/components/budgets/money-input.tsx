@@ -30,10 +30,3 @@ export const MoneyInput = forwardRef<HTMLInputElement, Omit<ComponentProps<'inpu
     );
   },
 );
-
-/** "12,50" / "12.5" → 12.5. Returns NaN when it isn't a number. */
-export function parseAmount(raw: string): number {
-  const clean = raw.replace(/\s/g, '').replace(',', '.');
-  if (!/^\d*\.?\d{0,2}$/.test(clean) || clean === '' || clean === '.') return NaN;
-  return Number(clean);
-}

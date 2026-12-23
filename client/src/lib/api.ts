@@ -1,12 +1,6 @@
 import axios from 'axios';
 
 export const TOKEN_KEY = 'vireo_token';
-const LEGACY_TOKEN_KEY = 'billtracker_token';
-
-// One-time move from the old storage key
-const legacy = localStorage.getItem(LEGACY_TOKEN_KEY);
-if (legacy && !localStorage.getItem(TOKEN_KEY)) localStorage.setItem(TOKEN_KEY, legacy);
-localStorage.removeItem(LEGACY_TOKEN_KEY);
 
 // Axios instance with the API base URL and an auth token interceptor
 const api = axios.create({
@@ -19,6 +13,21 @@ api.interceptors.request.use((config) => {
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
+
+/** Fired when the server says the saved session is no longer valid. */
+export const SESSION_EXPIRED_EVENT = 'vireo:session-expired';
+
+api.interceptors.response.use(undefined, (err) => {
+  const sent = axios.isAxiosError(err) && err.response?.status === 401 ? err.config?.headers.Authorization : null;
+  // Only the current session: a late answer for an old one mustn't sign the new one out.
+  if (sent && sent === `Bearer ${localStorage.getItem(TOKEN_KEY)}`) window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+  return Promise.reject(err);
+});
+
+/** The service worker keeps recent answers for offline use. They belong to one account, so they go when it changes. */
+export function clearOfflineData() {
+  if ('caches' in window) void caches.delete('vireo-api').catch(() => {});
+}
 
 /** The friendliest message we can get out of an API error. */
 export function apiErrorMessage(err: unknown, fallback = 'Something went wrong. Try again.'): string {

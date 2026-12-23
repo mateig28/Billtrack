@@ -39,7 +39,7 @@ function buildOptions(): CurrencyOption[] {
   return codes.map((code) => ({ code, name: names?.of(code) ?? code, symbol: symbolOf(code) }));
 }
 
-export function currencyName(code: string): string {
+function currencyName(code: string): string {
   try {
     return new Intl.DisplayNames(['en'], { type: 'currency' }).of(code) ?? code;
   } catch {
@@ -57,7 +57,7 @@ interface CurrencyPickerProps {
 export function CurrencyPicker({ id, value, onChange }: CurrencyPickerProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const options = useMemo(buildOptions, []);
+  const options = useMemo(() => buildOptions(), []);
 
   const q = query.trim().toLowerCase();
   const filtered = q

@@ -70,7 +70,6 @@ export default function DevUiPage() {
           <div className="flex flex-wrap items-end gap-8">
             <Logo variant="mark" className="h-10" />
             <Logo variant="lockup" className="h-10" />
-            <Logo variant="stacked" className="h-28" />
           </div>
         </Section>
 

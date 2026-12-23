@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import api, { TOKEN_KEY } from '../lib/api';
+import axios from 'axios';
+import api, { clearOfflineData, SESSION_EXPIRED_EVENT, TOKEN_KEY } from '../lib/api';
 import { setCurrentCurrency } from '../lib/format';
 import type { ProfilePatch, User } from '../types';
 
@@ -11,6 +12,10 @@ interface AuthContextValue {
   isAdmin: boolean;
   isDemo: boolean;
   isLoading: boolean;
+  /** There is a saved session, but Vireo couldn't be reached to open it. */
+  isUnreachable: boolean;
+  /** Try the saved session again. */
+  retrySession: () => void;
   /** Name to greet the user with. */
   firstName: string;
   login: (username: string, password: string) => Promise<void>;
@@ -34,6 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUserState] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isUnreachable, setIsUnreachable] = useState(false);
   const navigate = useNavigate();
 
   const setUser = useCallback((u: User | null) => {
@@ -41,27 +47,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUserState(u);
   }, []);
 
-  // On mount, validate a saved session
-  useEffect(() => {
+  const clearSession = useCallback(() => {
+    localStorage.removeItem(TOKEN_KEY);
+    clearOfflineData();
+    setToken(null);
+    setUser(null);
+  }, [setUser]);
+
+  // Validate a saved session. A dropped connection or a server hiccup must not sign anyone out.
+  const retrySession = useCallback(() => {
     const savedToken = localStorage.getItem(TOKEN_KEY);
     if (!savedToken) {
       setIsLoading(false);
       return;
     }
+    setIsLoading(true);
+    setIsUnreachable(false);
     setToken(savedToken);
     api
       .get<User>('/auth/me')
       .then((res) => setUser(res.data))
-      .catch(() => {
-        localStorage.removeItem(TOKEN_KEY);
-        setToken(null);
+      .catch((err) => {
+        if (axios.isAxiosError(err) && err.response?.status === 401) clearSession();
+        else setIsUnreachable(true);
       })
       .finally(() => setIsLoading(false));
-  }, [setUser]);
+  }, [setUser, clearSession]);
+
+  useEffect(retrySession, [retrySession]);
+
+  // Signed-in pages send people to the landing page once there is no user.
+  useEffect(() => {
+    window.addEventListener(SESSION_EXPIRED_EVENT, clearSession);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, clearSession);
+  }, [clearSession]);
 
   const acceptSession = useCallback(
     ({ token: newToken, user: newUser }: AuthResponse) => {
       localStorage.setItem(TOKEN_KEY, newToken);
+      clearOfflineData();
+      setIsUnreachable(false);
       setToken(newToken);
       setUser(newUser);
       navigate(newUser.onboardingCompleted ? '/' : '/onboarding', { replace: true });
@@ -89,12 +114,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const res = await api.post<AuthResponse>('/demo/start');
     acceptSession(res.data);
   }, [acceptSession]);
-
-  const clearSession = useCallback(() => {
-    localStorage.removeItem(TOKEN_KEY);
-    setToken(null);
-    setUser(null);
-  }, [setUser]);
 
   const logout = useCallback((to = '/welcome') => {
     clearSession();
@@ -128,6 +147,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAdmin: user?.role === 'admin',
       isDemo: Boolean(user?.isDemo),
       isLoading,
+      isUnreachable,
+      retrySession,
       firstName: (user?.displayName || user?.username || '').split(' ')[0],
       login,
       signup,
@@ -138,7 +159,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUserData: setUser,
       deleteAccount,
     }),
-    [user, token, isLoading, login, signup, startDemo, logout, refreshUser, updateProfile, setUser, deleteAccount],
+    [user, token, isLoading, isUnreachable, retrySession, login, signup, startDemo, logout, refreshUser, updateProfile, setUser, deleteAccount],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

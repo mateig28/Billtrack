@@ -4,7 +4,7 @@ import { Chip } from '@/components/ui/chip';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
-export const QUICK_CURRENCIES = ['EUR', 'USD', 'GBP', 'RON', 'CHF', 'PLN'] as const;
+const QUICK_CURRENCIES = ['EUR', 'USD', 'GBP', 'RON', 'CHF', 'PLN'] as const;
 
 interface CurrencyOption {
   code: string;
@@ -46,7 +46,7 @@ interface CurrencyPickerProps {
 
 export function CurrencyPicker({ value, onChange, labelledBy }: CurrencyPickerProps) {
   const [query, setQuery] = useState('');
-  const all = useMemo(getAllCurrencies, []);
+  const all = useMemo(() => getAllCurrencies(), []);
   const q = query.trim().toLowerCase();
   const results = useMemo(
     () => (q ? all.filter((c) => c.code.toLowerCase().includes(q) || c.name.toLowerCase().includes(q)).slice(0, 60) : []),

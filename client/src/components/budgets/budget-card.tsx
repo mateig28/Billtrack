@@ -7,9 +7,9 @@ import { formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { BudgetEntry } from '@/types';
 
-export type BudgetTone = 'brand' | 'caution' | 'negative';
+type BudgetTone = 'brand' | 'caution' | 'negative';
 
-export interface BudgetStatus {
+interface BudgetStatus {
   pct: number;
   tone: BudgetTone;
   label: string;

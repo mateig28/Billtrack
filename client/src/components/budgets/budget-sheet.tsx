@@ -8,7 +8,8 @@ import api, { apiErrorMessage } from '@/lib/api';
 import { useToast } from '@/context/ToastContext';
 import { cn } from '@/lib/utils';
 import type { BudgetEntry, Category } from '@/types';
-import { MoneyInput, parseAmount } from './money-input';
+import { MAX_AMOUNT, parseAmount } from '@/lib/amount';
+import { MoneyInput } from './money-input';
 
 export type BudgetSheetMode = { kind: 'add'; categoryId?: string } | { kind: 'edit'; budget: BudgetEntry };
 
@@ -57,6 +58,10 @@ export function BudgetSheet({ mode, onClose, available, month, year, spentByCate
     const value = parseAmount(amount);
     if (!Number.isFinite(value) || value <= 0) {
       setError('Enter a limit above zero.');
+      return;
+    }
+    if (value > MAX_AMOUNT) {
+      setError('That amount is too large.');
       return;
     }
     setSaving(true);
@@ -131,7 +136,7 @@ export function BudgetSheet({ mode, onClose, available, month, year, spentByCate
           label="Monthly limit"
           htmlFor="budget-amount"
           error={error}
-          hint={categoryId ? `You've spent ${formatMoney(spent)} here so far this month.` : undefined}
+          hint={categoryId ? `You've spent ${formatMoney(spent)} here in ${formatMonth(month, year)}.` : undefined}
         >
           <MoneyInput
             id="budget-amount"

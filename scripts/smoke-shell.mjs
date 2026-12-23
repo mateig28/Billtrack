@@ -1,8 +1,10 @@
-// Interaction smoke test for the app shell: Add sheet → manual transaction, profile sheet, theme persistence.
-// Usage: BASE_URL=http://localhost:5173 QA_USER=qa QA_PASSWORD=... node scripts/smoke-shell.mjs
+// App shell on a fresh demo session, at 375 px: Add sheet → transaction typed by hand, menu, theme that survives a
+// reload, a server hiccup that must not sign anyone out, and a session that really did end.
+// Usage: [BASE_URL=http://localhost:5173] node scripts/smoke-shell.mjs
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { demoLogin } from './demo-login.mjs';
 
 const base = (process.env.BASE_URL ?? 'http://localhost:5173').replace(/\/$/, '');
 const outDir = fileURLToPath(new URL('../docs/screenshots/shell/', import.meta.url));
@@ -10,53 +12,58 @@ mkdirSync(outDir, { recursive: true });
 
 const browser = await chromium.launch();
 const problems = [];
-const page = await (await browser.newContext({ viewport: { width: 375, height: 812 } })).newPage();
-page.on('console', (m) => m.type() === 'error' && problems.push(`console: ${m.text()}`));
+const check = (ok, what) => {
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`);
+  if (!ok) problems.push(what);
+};
+// Service workers would answer some requests themselves and hide them from page.route below.
+const page = await (await browser.newContext({ viewport: { width: 375, height: 812 }, serviceWorkers: 'block' })).newPage();
 page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
 
-await page.goto(`${base}/login`, { waitUntil: 'networkidle' });
-await page.locator('input').nth(0).fill(process.env.QA_USER);
-await page.locator('input[type="password"]').first().fill(process.env.QA_PASSWORD);
-await page.locator('button[type="submit"]').click();
-await page.waitForURL(`${base}/`);
+try {
+  await demoLogin(page, base);
+  await page.goto(`${base}/`, { waitUntil: 'networkidle' });
 
-// Add sheet
-await page.getByRole('button', { name: 'Add', exact: true }).click();
-await page.getByText('Add manually').waitFor();
-await page.waitForTimeout(400);
-await page.screenshot({ path: outDir + 'add-sheet-375.png' });
-await page.getByText('Add manually').click();
-await page.waitForTimeout(400);
-await page.screenshot({ path: outDir + 'add-manual-375.png' });
-const note = `Smoke ${Date.now()}`;
-await page.locator('input[type="number"], input[inputmode="decimal"]').first().fill('12.5');
-await page.locator('.cat-btn').first().waitFor();
-await page.locator('.cat-btn').first().click();
-const noteToggle = page.getByText(/Details/);
-if (await noteToggle.count()) await noteToggle.first().click();
-const noteInput = page.locator('input[placeholder*="ote" i], textarea').first();
-if (await noteInput.count()) await noteInput.fill(note);
-await page.getByRole('button', { name: /Add expense/ }).click();
-await page.waitForTimeout(1500);
-await page.goto(`${base}/activity`, { waitUntil: 'networkidle' });
-const listed = await page.getByText('12.50').count();
-if (!listed) problems.push('new transaction not visible in Activity');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByText('Add manually').click();
+  await page.locator('#txn-amount').fill('1,234.50');
+  await page.getByRole('radio', { name: 'Groceries' }).click();
+  await page.locator('#txn-merchant').fill('Smoke Market');
+  await page.screenshot({ path: outDir + 'add-manual-375.png' });
+  await page.getByRole('button', { name: 'Add expense' }).click();
+  await page.getByText('Added. Nice and tidy.').waitFor();
+  await page.goto(`${base}/activity`, { waitUntil: 'networkidle' });
+  check((await page.getByText('Smoke Market').count()) > 0 && (await page.getByText('1,234.50').count()) > 0, 'a transaction typed as “1,234.50” lands in Activity');
 
-// Profile sheet + theme toggle persists across reload
-await page.getByRole('button', { name: 'Open menu' }).click();
-await page.getByRole('link', { name: 'Budgets' }).waitFor();
-await page.screenshot({ path: outDir + 'profile-sheet-375.png' });
-await page.getByRole('button', { name: /Switch to light theme/ }).click();
-await page.reload({ waitUntil: 'networkidle' });
-const theme = await page.evaluate(() => document.documentElement.dataset.theme);
-if (theme !== 'light') problems.push(`theme after reload: ${theme}`);
-await page.getByRole('button', { name: 'Open menu' }).click();
-await page.getByRole('link', { name: 'Budgets' }).click();
-await page.waitForURL(`${base}/budgets`);
+  await page.getByRole('button', { name: 'Open menu' }).click();
+  await page.getByRole('link', { name: 'Budgets' }).waitFor();
+  await page.screenshot({ path: outDir + 'profile-sheet-375.png' });
+  await page.getByRole('button', { name: /Switch to light theme/ }).click();
+  await page.reload({ waitUntil: 'networkidle' });
+  check((await page.evaluate(() => document.documentElement.dataset.theme)) === 'light', 'the theme survives a reload');
+  await page.getByRole('button', { name: 'Open menu' }).click();
+  await page.getByRole('link', { name: 'Budgets' }).click();
+  await page.waitForURL(`${base}/budgets`);
+  check(true, 'the menu opens Budgets');
+
+  await page.route('**/api/auth/me', (r) => r.fulfill({ status: 503, body: '{}' }));
+  await page.reload();
+  await page.getByText('Can’t reach Vireo').waitFor();
+  await page.screenshot({ path: outDir + 'unreachable-375.png' });
+  await page.unroute('**/api/auth/me');
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await page.getByRole('button', { name: 'Open menu' }).waitFor();
+  check(new URL(page.url()).pathname === '/budgets', 'a server hiccup keeps you signed in, on the same page');
+
+  await page.route('**/api/finance/goals', (r) => r.fulfill({ status: 401, contentType: 'application/json', body: '{"error":"Your session has expired. Please log in again."}' }));
+  await page.goto(`${base}/goals`);
+  await page.waitForURL(`${base}/welcome`);
+  check((await page.evaluate(() => localStorage.getItem('vireo_token'))) === null, 'an expired session goes back to the landing page');
+} catch (err) {
+  problems.push(`stopped early: ${err.message.split('\n')[0]}`);
+  await page.screenshot({ path: outDir + 'failed.png' });
+}
 
 await browser.close();
-if (problems.length) {
-  console.log(problems.join('\n'));
-  process.exit(1);
-}
-console.log('OK: add sheet, manual transaction, profile sheet, theme persistence');
+console.log(problems.length ? problems.join('\n') : 'OK: app shell');
+process.exit(problems.length ? 1 : 0);

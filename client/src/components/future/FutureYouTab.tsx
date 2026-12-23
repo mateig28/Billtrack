@@ -18,7 +18,7 @@ import type { FutureOverview } from './types';
 const PathsChart = lazy(() => import('./PathsChart'));
 
 /** Used when we don't know the birth year. */
-export const ASSUMED_AGE = 20;
+const ASSUMED_AGE = 20;
 
 /** The user's choices on this tab. null = not touched yet, so use the default. */
 export interface FutureYouState {

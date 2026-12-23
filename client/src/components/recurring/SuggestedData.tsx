@@ -15,7 +15,7 @@ export interface Suggestion {
   category: string;
 }
 
-export interface PriceIncrease {
+interface PriceIncrease {
   ruleId: string;
   name: string;
   from: number;

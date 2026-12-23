@@ -4,7 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/input';
 import api, { apiErrorMessage, apiErrorField } from '@/lib/api';
 import { useToast } from '@/context/ToastContext';
-import { MoneyInput, parseAmount } from '@/components/budgets/money-input';
+import { MoneyInput } from '@/components/budgets/money-input';
+import { parseAmount } from '@/lib/amount';
 import type { Goal } from './types';
 
 interface GoalSheetProps {

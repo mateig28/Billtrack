@@ -8,7 +8,7 @@ import { HomeCard, SectionError } from './HomeCard';
 import type { Section } from './useHomeData';
 
 /** "Today", "Yesterday" or "12 Dec". */
-export function friendlyDay(iso: string): string {
+function friendlyDay(iso: string): string {
   const d = new Date(iso);
   const today = new Date();
   const start = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
@@ -19,7 +19,7 @@ export function friendlyDay(iso: string): string {
   return formatDate(d, { day: 'numeric', month: 'short' });
 }
 
-export function TxnRow({ txn, to = '/activity' }: { txn: Transaction; to?: string }) {
+function TxnRow({ txn, to = '/activity' }: { txn: Transaction; to?: string }) {
   const title = txn.note?.trim() || txn.category.name;
   return (
     <Link

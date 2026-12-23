@@ -71,5 +71,18 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Savings land where you meant** — money you put aside for a specific goal now counts toward that goal first.
 - **Safer default accounts** — seeded accounts no longer ship with guessable passwords.
 
+- **Rent on the 31st stays on the 31st** — a monthly payment that skips to the 28th in February goes back to its real day afterwards, and pausing one no longer forgets "every 2 months".
+- **No doubled payments** — opening Vireo in several places at once can't add the same repeating payment twice.
+- **Type amounts your way** — "1,234.50", "1.234,50" and "12,5" all work, everywhere you enter money.
+- **Right for every currency** — yen and won no longer show cents, large amounts are accepted, and nothing reads "-€0" any more.
+- **A bad connection won't sign you out** — if Vireo can't be reached, it says so and picks up where you were.
+- **Shared phone, separate money** — signing out clears what was kept on the device for offline use.
+- **Budgets count what you spent** — planned purchases no longer eat into this month's budget.
+- **Buying a goal early** — if savings don't cover the price yet, only the rest comes out of your available money.
+- **Cleaner imports** — minus signs, thousands separators and separate in/out columns from more banks are read correctly, and a payment and its fee can be ticked separately.
+- **Receipts add up** — discounts on a receipt come off the item they belong to.
+- **Rent is not a "forgotten subscription"** — the detector leaves rent and bills alone.
+- **Quick month-flipping** — jumping between months fast always ends on the month you picked.
+
 ### Removed
 - **The read-only guest account** — every account is now a full account that manages its own money.

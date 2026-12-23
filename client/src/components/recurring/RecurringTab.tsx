@@ -73,7 +73,7 @@ export function RuleRow({ rule, onOpen, right, subtitle }: { rule: RecurringRule
 }
 
 /** The "Next 30 days" timeline, grouped by date. */
-export function UpcomingTimeline({ upcoming }: { upcoming: UpcomingList | null }) {
+function UpcomingTimeline({ upcoming }: { upcoming: UpcomingList | null }) {
   const groups = useMemo(() => {
     const out: { key: string; items: UpcomingList['items']; net: number }[] = [];
     for (const item of upcoming?.items ?? []) {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Plus, Sparkles, Wallet } from 'lucide-react';
 import api, { apiErrorMessage } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
@@ -38,7 +38,10 @@ export function BudgetsPage() {
   const [toDelete, setToDelete] = useState<BudgetEntry | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  /** Flipping through months quickly: only the last one asked for may show. */
+  const latest = useRef(0);
   const fetchData = useCallback(async () => {
+    const request = ++latest.current;
     setLoading(true);
     setError(null);
     try {
@@ -47,13 +50,14 @@ export function BudgetsPage() {
         api.get<Category[]>('/finance/categories'),
         api.get<MonthlySummary>(`/finance/summary?month=${month}&year=${year}`),
       ]);
+      if (request !== latest.current) return;
       setBudgets(budgetsRes.data);
       setCategories(catsRes.data);
       setSummary(summaryRes.data);
     } catch (err) {
-      setError(apiErrorMessage(err, 'We couldn’t load your budgets.'));
+      if (request === latest.current) setError(apiErrorMessage(err, 'We couldn’t load your budgets.'));
     } finally {
-      setLoading(false);
+      if (request === latest.current) setLoading(false);
     }
   }, [month, year]);
 
