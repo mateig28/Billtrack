@@ -3,7 +3,9 @@
 All notable changes to Vireo (formerly Billtrack) are listed here, written for the people who use it.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [2.0.0] — Checkpoint week (21–27 Dec 2026)
+## [2.1.0] — Checkpoint week (21–27 Dec 2026)
+
+The final Checkpoint release. It lists everything new since the original Billtrack, including what was already in v2.0.0, a build tagged earlier the same week.
 
 ### Added
 - **Worth knowing** — short cards on Home tell you what changed: a budget running out, money that just arrived, a goal falling behind. Act in a tap or dismiss.
@@ -100,7 +102,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The read-only guest account** — every account is now a full account that manages its own money.
 
 ### Under the hood
-- **Tested money maths** — 66 automated tests cover the forecast, goals, repeating payments, imports and currencies.
+- **Tested money maths** — 84 automated tests cover the forecast, goals, repeating payments, imports and currencies.
 - **Locked doors** — every request is checked on the server, and a script tries 15 ways to touch someone else's data. All fail.
 - **AI failures rehearsed** — every AI feature is tested with the AI switched off, overloaded and talking nonsense.
 - **Stricter browser rules** — your browser now refuses any code that isn't Vireo's own, and nobody can hide the app inside another site.
