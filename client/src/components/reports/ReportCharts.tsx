@@ -8,7 +8,7 @@ const SPEND = 'var(--chart-1)';
 const INCOME = 'var(--chart-2)';
 
 /** Little colored dot + label, for chart legends. */
-export function LegendDot({ color, label }: { color: string; label: string }) {
+function LegendDot({ color, label }: { color: string; label: string }) {
   return (
     <span className="inline-flex items-center gap-1.5 text-caption text-text-2">
       <span className="size-2 rounded-full" style={{ background: color }} aria-hidden="true" />

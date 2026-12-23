@@ -7,7 +7,7 @@ import { apiErrorMessage } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
 /** Starts a fresh demo session as Alex. AuthContext navigates on success. */
-export function useStartDemo() {
+function useStartDemo() {
   const { startDemo } = useAuth();
   const { showToast } = useToast();
   const [starting, setStarting] = useState(false);

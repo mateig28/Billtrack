@@ -9,7 +9,7 @@ const BADGES: Record<string, { icon: LucideIcon; label: string }> = {
 };
 
 /** Which subtle badge a transaction gets: recurring → "Repeats", csv → "Imported", snap → "Snapped". */
-export function badgeFor(t: Pick<ActivityTransaction, 'source' | 'recurringRuleId'>) {
+function badgeFor(t: Pick<ActivityTransaction, 'source' | 'recurringRuleId'>) {
   if (t.source && BADGES[t.source]) return BADGES[t.source];
   if (t.recurringRuleId) return BADGES.recurring;
   return null;

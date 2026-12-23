@@ -19,5 +19,11 @@ export default defineConfig([
       ecmaVersion: 2020,
       globals: globals.browser,
     },
+    rules: {
+      // Pages fetch when they mount or when the month changes: setting "loading" there is the point.
+      'react-hooks/set-state-in-effect': 'off',
+      // Only affects hot reload while developing; hooks and small constants live next to their component.
+      'react-refresh/only-export-components': 'off',
+    },
   },
 ])

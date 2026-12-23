@@ -57,5 +57,5 @@ function Button({ className, variant, size, block, asChild = false, loading = fa
   );
 }
 
-export { Button, buttonVariants };
+export { Button, };
 export type { ButtonProps };

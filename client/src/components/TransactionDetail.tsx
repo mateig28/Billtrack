@@ -6,7 +6,6 @@ import api, { apiErrorMessage } from '@/lib/api';
 import { useToast } from '@/context/ToastContext';
 import { Segmented } from '@/components/ui/segmented';
 import { SourceBadge } from '@/components/activity/SourceBadge';
-import { Sheet } from '@/components/ui/sheet';
 import { Money } from '@/components/ui/money';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -78,14 +77,6 @@ function MakeRecurring({ transactionId, onCreated }: { transactionId: string; on
       </div>
     </div>
   );
-}
-
-interface Props extends DetailContentProps {
-  /** Defaults to true, so `{t && <TransactionDetail … />}` keeps working. */
-  open?: boolean;
-  onClose: () => void;
-  /** Kept for backwards compatibility; unused. */
-  isAdmin?: boolean;
 }
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -190,15 +181,5 @@ export function TransactionDetailContent({ transaction, onEdit, onDelete, onComp
         </div>
       )}
     </div>
-  );
-}
-
-/** Transaction detail in a Sheet (bottom drawer on phones, dialog from 768px). */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function TransactionDetail({ open = true, onClose, isAdmin: _isAdmin, ...rest }: Props) {
-  return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()} title="Transaction" hideTitle>
-      <TransactionDetailContent {...rest} />
-    </Sheet>
   );
 }

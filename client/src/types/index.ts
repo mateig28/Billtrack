@@ -101,8 +101,6 @@ export interface SummaryCategory {
   categoryIcon: string | null;
   categoryColor: string | null;
   total: number;
-  budgetAmount: number | null;
-  percentUsed: number | null;
 }
 
 export interface MonthlySummary {
@@ -155,18 +153,6 @@ export interface SavingGoal {
   createdAt: string;
   currentAmount: number;
   progressPercent: number;
-}
-
-export interface TransactionPayload {
-  type: 'income' | 'expense' | 'savings';
-  amount: number;
-  categoryId: string;
-  subcategoryId?: string;
-  note?: string;
-  date?: string;
-  currency?: string;
-  paymentMethod?: 'cash' | 'card';
-  isPending?: boolean;
 }
 
 export interface BudgetEntry {

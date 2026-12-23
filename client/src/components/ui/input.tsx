@@ -40,4 +40,4 @@ function Field({ label, htmlFor, hint, error, children, className }: FieldProps)
   );
 }
 
-export { Input, Textarea, Field, fieldBase };
+export { Input, Textarea, Field, };

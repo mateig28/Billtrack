@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 /** Subscribes to a CSS media query, e.g. useMediaQuery('(min-width: 768px)'). */
-export function useMediaQuery(query: string): boolean {
+function useMediaQuery(query: string): boolean {
   return useSyncExternalStore(
     (onChange) => {
       const mql = window.matchMedia(query);

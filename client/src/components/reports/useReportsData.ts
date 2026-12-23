@@ -24,7 +24,7 @@ export interface TopItem {
   count: number;
 }
 
-export interface MonthData {
+interface MonthData {
   summary: MonthlySummary;
   prev: MonthlySummary;
   daily: DailyPoint[];
@@ -72,7 +72,7 @@ export function useMonthData(month: number, year: number) {
       api.get<MonthlySummary>(`/finance/summary?month=${month}&year=${year}`),
       api.get<MonthlySummary>(`/finance/summary?month=${p.month}&year=${p.year}`),
       api.get<DailyPoint[]>(`/finance/daily?month=${month}&year=${year}`),
-      api.get<{ data: ReportTxn[] }>(`/finance/transactions?month=${month}&year=${year}&type=expense&limit=500`),
+      api.get<{ data: ReportTxn[] }>(`/finance/transactions?month=${month}&year=${year}&type=expense&limit=1000`),
     ])
       .then(([summary, prev, daily, txns]) => {
         if (cancelled) return;

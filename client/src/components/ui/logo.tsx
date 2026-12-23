@@ -2,12 +2,11 @@ import { useId, useMemo } from 'react';
 import { cn } from '@/lib/utils';
 import markSvg from '@/assets/brand/mark.svg?raw';
 import lockupSvg from '@/assets/brand/lockup.svg?raw';
-import stackedSvg from '@/assets/brand/stacked.svg?raw';
 
-const SOURCES = { mark: markSvg, lockup: lockupSvg, stacked: stackedSvg } as const;
+const SOURCES = { mark: markSvg, lockup: lockupSvg } as const;
 
 interface LogoProps {
-  /** mark = bird only · lockup = horizontal mark + wordmark · stacked = mark above wordmark */
+  /** mark = bird only · lockup = horizontal mark + wordmark */
   variant?: keyof typeof SOURCES;
   className?: string;
   /** Accessible name; omit when the logo sits next to visible "Vireo" text. */
