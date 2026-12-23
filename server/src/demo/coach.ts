@@ -134,6 +134,8 @@ const INSIGHT_ADVICE: Record<string, string> = {
   subs: 'Open each one and ask when you last used it. Track the keepers so they stop surprising you, and cancel the rest tonight.',
   'goal-behind': 'Either move the date or move the money. Both are fine. Try a smaller trim in What-if and see which one stings less.',
   'goal-track': 'This is what working looks like: a bit boring. Set the money aside the day you get paid and leave it alone.',
+  year: 'A year apart, same days: that is the fairest comparison you will get. Look at what moved most in Reports and decide if you like the direction.',
+  'year-rate': 'That gap is the whole game. Raise what you set aside on payday by the same amount, before your lifestyle notices.',
   streak: 'Nice run. Do not white-knuckle it: plan one treat, enjoy it, carry on.',
   guard: 'All that money for waiting two days. Keep parking things there, it is the easiest saving you do.',
 };

@@ -28,8 +28,9 @@ export function TrendLegend() {
 
 /** Money in vs money out per month. */
 export function TrendChart({ data }: { data: TrendPoint[] }) {
+  const rows12 = data.length <= 12;
   const rows = data.map((p) => ({
-    label: formatDate(new Date(p.year, p.month - 1, 1), { month: 'short' }),
+    label: formatDate(new Date(p.year, p.month - 1, 1), rows12 ? { month: 'short' } : { month: 'short', year: '2-digit' }),
     full: formatDate(new Date(p.year, p.month - 1, 1), { month: 'long', year: 'numeric' }),
     in: p.totalIncome,
     out: p.totalExpenses,
@@ -38,7 +39,7 @@ export function TrendChart({ data }: { data: TrendPoint[] }) {
     <div className="h-56 w-full" role="img" aria-label="Bar chart of money in and money out per month">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={rows} margin={{ top: 8, right: 0, left: 0, bottom: 0 }} barGap={3} barCategoryGap="22%">
-          <XAxis dataKey="label" {...chartAxis} interval={0} />
+          <XAxis dataKey="label" {...chartAxis} interval={rows.length > 12 ? 'preserveStartEnd' : 0} minTickGap={rows.length > 12 ? 10 : 0} />
           <YAxis {...chartAxis} width={48} tickFormatter={(v: number) => formatMoneyCompact(v)} />
           <Tooltip
             cursor={{ fill: 'var(--surface-3)', opacity: 0.6 }}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { AlertTriangle, CheckCircle2, ChevronDown, PiggyBank, Plus, Target, Wallet } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, PiggyBank, Plus, Target, Wallet } from 'lucide-react';
 import api, { apiErrorMessage } from '@/lib/api';
 import { useToast } from '@/context/ToastContext';
 import { formatMoney, formatDate } from '@/lib/format';
@@ -16,10 +16,17 @@ import { GoalSheet } from '@/components/goals/goal-sheet';
 import { AddMoneySheet } from '@/components/goals/add-money-sheet';
 import { DepositList } from '@/components/goals/deposit-list';
 import type { Deposit, Goal } from '@/components/goals/types';
-import { cn } from '@/lib/utils';
 import type { BalanceSummary, PaginatedDeposits } from '@/types';
 
 const PAGE_SIZE = 10;
+
+/** ", in 4 months" — how long the goal took, when that's known. */
+function timeTaken(from: string | undefined, to: string): string {
+  const days = from ? (new Date(to).getTime() - new Date(from).getTime()) / 86_400_000 : 0;
+  if (days < 7) return '';
+  const months = Math.round(days / 30.44);
+  return months >= 1 ? `, in ${months} ${months === 1 ? 'month' : 'months'}` : `, in ${Math.round(days / 7)} weeks`;
+}
 
 export function SavingsPage() {
   const { showToast } = useToast();
@@ -40,7 +47,6 @@ export function SavingsPage() {
   const [deletingGoal, setDeletingGoal] = useState<Goal | null>(null);
   const [deletingDeposit, setDeletingDeposit] = useState<Deposit | null>(null);
   const [busy, setBusy] = useState(false);
-  const [showCompleted, setShowCompleted] = useState(false);
   const [celebrateId, setCelebrateId] = useState<string | null>(null);
   const goalsRef = useRef<Goal[]>([]);
 
@@ -285,35 +291,34 @@ export function SavingsPage() {
 
           {/* Completed */}
           {completedGoals.length > 0 && (
-            <section className="flex flex-col gap-2">
-              <button
-                type="button"
-                onClick={() => setShowCompleted((s) => !s)}
-                aria-expanded={showCompleted}
-                aria-controls="completed-goals"
-                className="flex h-11 items-center gap-2 rounded-md px-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <CheckCircle2 className="size-4 text-positive" strokeWidth={1.75} aria-hidden="true" />
-                <span className="label-caps flex-1">Reached ({completedGoals.length})</span>
-                <ChevronDown
-                  className={cn('size-4 text-text-3 transition-transform duration-(--dur) ease-vireo', showCompleted && 'rotate-180')}
-                  aria-hidden="true"
-                />
-              </button>
-              {showCompleted && (
-                <ul id="completed-goals" className="flex flex-col divide-y divide-border rounded-lg border border-border bg-surface">
-                  {completedGoals.map((g) => (
-                    <li key={g.id} className="flex items-center gap-3 px-4 py-3">
-                      <CheckCircle2 className="size-5 shrink-0 text-positive" strokeWidth={1.75} aria-hidden="true" />
-                      <div className="flex min-w-0 flex-1 flex-col">
-                        <span className="truncate text-sm text-text">{g.name}</span>
-                        {g.completedAt && <span className="text-caption text-text-3">Bought {formatDate(g.completedAt)}</span>}
-                      </div>
-                      <Money amount={g.targetAmount} decimals={0} className="text-sm text-text-2" />
-                    </li>
-                  ))}
-                </ul>
-              )}
+            <section aria-labelledby="completed-heading" className="flex flex-col gap-3">
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 id="completed-heading" className="label-caps">
+                  Completed
+                </h2>
+                <span className="text-caption text-text-3">
+                  {completedGoals.length} {completedGoals.length === 1 ? 'goal' : 'goals'}, <Money amount={completedGoals.reduce((s, g) => s + g.targetAmount, 0)} decimals={0} /> reached
+                </span>
+              </div>
+              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {completedGoals.map((g) => (
+                  <li key={g.id} className="flex items-center gap-3.5 rounded-lg border border-border bg-surface p-4">
+                    <span className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-tint text-positive">
+                      <CheckCircle2 className="size-5" strokeWidth={1.75} aria-hidden="true" />
+                    </span>
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate text-sm font-medium text-text">{g.name}</span>
+                      {g.completedAt && (
+                        <span className="text-caption text-text-3">
+                          Reached {formatDate(g.completedAt)}
+                          {timeTaken(g.createdAt, g.completedAt)}
+                        </span>
+                      )}
+                    </div>
+                    <Money amount={g.targetAmount} decimals={0} className="text-sm font-semibold text-text" />
+                  </li>
+                ))}
+              </ul>
             </section>
           )}
 
@@ -368,7 +373,7 @@ export function SavingsPage() {
         title={`Bought the ${completing?.name ?? 'thing'}?`}
         description={
           completing
-            ? `We’ll log ${formatMoney(completing.targetAmount)} as an expense in Activity and take it out of your savings. The goal moves to “Reached”.`
+            ? `We’ll log ${formatMoney(completing.targetAmount)} as an expense in Activity and take it out of your savings. The goal moves to “Completed”.`
             : undefined
         }
         tone="primary"

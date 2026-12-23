@@ -6,12 +6,13 @@ In Git Bash on Windows, put `MSYS_NO_PATHCONV=1` in front when passing `PATHS=/â
 
 ## Checks
 
-Each has a shortcut: `npm run smoke:final`, `smoke:api`, `smoke:pages`, `smoke:shell`, `smoke:smart`, `smoke:future`, `smoke:planning`, `smoke:chat`, `smoke:onboarding`, `smoke:agegate`, `smoke:ai-errors`, and `npm run demo:warm`.
+Each has a shortcut: `npm run smoke:final`, `smoke:api`, `smoke:pages`, `smoke:shell`, `smoke:smart`, `smoke:future`, `smoke:planning`, `smoke:chat`, `smoke:onboarding`, `smoke:history`, `smoke:agegate`, `smoke:ai-errors`, and `npm run demo:warm`.
 
 | Script | What it proves | Where |
 |---|---|---|
 | `smoke-final.mjs` | The judge's path: landing, demo, sign-up, import, Snap, Future You, wishlist, delete account | anywhere |
 | `smoke-onboarding.mjs` | A new account answers the whole setup; payments, goals, budgets, Home order and the re-run are checked | anywhere |
+| `smoke-history.mjs` | Full-history search and scroll, report ranges and comparisons, completed goals | anywhere |
 | `smoke-api.mjs` | Nobody reaches another account's data, bad input is refused, the money adds up | anywhere |
 | `smoke.mjs` | Every page opens without errors, in both themes. `DEMO=1`, `PATHS`, `WIDTHS` | anywhere |
 | `smoke-shell.mjs` | Add sheet, menu, theme, and sessions that survive a bad connection | anywhere |

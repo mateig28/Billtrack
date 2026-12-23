@@ -131,7 +131,7 @@ export const INSIGHT_PRIORITY: Record<Struggle, string[]> = {
   impulse: ['ready', 'guard', 'pace', 'streak'],
   subscriptions: ['price', 'subs'],
   payday: ['payday', 'budget-over', 'budget-near'],
-  pointless: ['goal-track', 'goal-behind', 'payday', 'year'],
+  pointless: ['goal-track', 'goal-behind', 'payday', 'year', 'year-rate'],
 };
 
 /** Budgets worth suggesting, as a share of monthly income (the same shares the Budgets page uses). */

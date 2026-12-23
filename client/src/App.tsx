@@ -5,12 +5,16 @@ import { ToastProvider } from './context/ToastContext';
 import { ProtectedRoute, PublicOnlyRoute } from './components/ProtectedRoute';
 import { RouteError } from './components/RouteError';
 import { Logo } from './components/ui/logo';
+import { TOKEN_KEY } from './lib/api';
 
 // Route-level code splitting: each page is its own chunk. The signed-in shell too, so the landing page stays light.
-const Layout = lazy(() => import('./components/Layout').then((m) => ({ default: m.Layout })));
+const loadLayout = () => import('./components/Layout');
+const loadHome = () => import('./pages/DashboardPage');
+const loadWelcome = () => import('./pages/WelcomePage');
+const Layout = lazy(() => loadLayout().then((m) => ({ default: m.Layout })));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })));
-const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const DashboardPage = lazy(() => loadHome().then((m) => ({ default: m.DashboardPage })));
 const TransactionsPage = lazy(() => import('./pages/TransactionsPage').then((m) => ({ default: m.TransactionsPage })));
 const SavingsPage = lazy(() => import('./pages/SavingsPage').then((m) => ({ default: m.SavingsPage })));
 const BudgetsPage = lazy(() => import('./pages/BudgetsPage').then((m) => ({ default: m.BudgetsPage })));
@@ -18,7 +22,7 @@ const ReportsPage = lazy(() => import('./pages/ReportsPage').then((m) => ({ defa
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })));
 const DevUiPage = lazy(() => import('./pages/DevUiPage'));
-const WelcomePage = lazy(() => import('./pages/WelcomePage'));
+const WelcomePage = lazy(loadWelcome);
 const SignupPage = lazy(() => import('./pages/SignupPage'));
 const ConfirmAgePage = lazy(() => import('./pages/ConfirmAgePage'));
 const OnboardingPage = lazy(() => import('./pages/OnboardingPage'));
@@ -26,6 +30,15 @@ const ImportPage = lazy(() => import('./pages/ImportPage'));
 const SnapPage = lazy(() => import('./pages/SnapPage'));
 const FuturePage = lazy(() => import('./pages/FuturePage'));
 const WishlistPage = lazy(() => import('./pages/WishlistPage'));
+
+// Fetch the likely first page while the session is still being checked, instead of after it.
+// If this fails, the route asks for it again and shows its own error.
+if (localStorage.getItem(TOKEN_KEY)) {
+  void loadLayout().catch(() => undefined);
+  if (window.location.pathname === '/') void loadHome().catch(() => undefined);
+} else if (window.location.pathname === '/' || window.location.pathname === '/welcome') {
+  void loadWelcome().catch(() => undefined);
+}
 
 function AdminRoute({ children }: { children: ReactNode }) {
   const { isAdmin } = useAuth();

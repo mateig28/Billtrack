@@ -31,6 +31,8 @@ export interface InsightData {
   wishlist: { ready: { name: string; price: number }[]; savedTotal: number; savedCount: number };
   /** Days since the last discretionary purchase; null if there never was one. */
   quietDays: number | null;
+  /** The same days a year ago; null without that much history. */
+  yearAgo?: { spent: number; topCategory: { name: string; then: number; now: number } | null; rateThen: number | null; rateNow: number | null } | null;
   /** What the person said they struggle with: those cards come first. */
   struggles?: Struggle[];
 }
@@ -90,6 +92,22 @@ export function buildInsights(d: InsightData, dismissed: Set<string>): Insight[]
     const needed = (goal.target - goal.saved) / months;
     if (needed > d.monthlyNet) add(6, { id: `goal-behind:${goal.id}:${month}`, tone: 'warning', title: `${goal.name} needs a push`, body: `It takes ${fmt(Math.ceil(needed), 0)} a month to make your date. You usually have ${fmt(Math.max(0, Math.round(d.monthlyNet)), 0)} left.`, cta: { label: 'Try What-if', to: '/future?tab=what-if' } });
     else add(9, { id: `goal-track:${goal.id}:${month}`, tone: 'positive', title: `${goal.name} is on track`, body: `${fmt(Math.ceil(needed), 0)} a month gets you there, and you usually have ${fmt(Math.round(d.monthlyNet), 0)} left.`, cta: { label: 'See goals', to: '/goals' } });
+  }
+
+  if (d.yearAgo && d.yearAgo.spent > 0) {
+    const { spent: then, topCategory: top, rateThen, rateNow } = d.yearAgo;
+    const now = d.spentThisMonth.reduce((s, t) => s + t.amount, 0);
+    const change = Math.round((now / then - 1) * 100);
+    const name = d.now.toLocaleDateString('en', { month: 'long', timeZone: 'UTC' });
+    const detail = top ? ` ${top.name} alone went from ${fmt(top.then, 0)} to ${fmt(top.now, 0)}.` : '';
+    if (rateThen !== null && rateNow !== null && rateNow >= 0.05 && rateNow - rateThen >= 0.05) {
+      const before = rateThen <= 0 ? 'nothing was left over' : `it was ${Math.round(rateThen * 100)}%`;
+      add(4.5, { id: `year-rate:${month}`, tone: 'positive', title: 'You keep more than a year ago', body: `Lately ${Math.round(rateNow * 100)}% of what comes in stays with you. This time last year ${before}.`, cta: { label: 'See reports', to: '/reports' } });
+    } else if (change <= -10) {
+      add(4.5, { id: `year:${month}`, tone: 'positive', title: `${name} is ${-change}% lighter than last year`, body: `${fmt(now, 0)} so far, against ${fmt(then, 0)} by this day back then.${detail}`, cta: { label: 'See reports', to: '/reports' } });
+    } else if (change >= 15) {
+      add(5.5, { id: `year:${month}`, tone: 'warning', title: `${name} is ${change}% pricier than last year`, body: `${fmt(now, 0)} so far, against ${fmt(then, 0)} by this day back then.${detail}`, cta: { label: 'See reports', to: '/reports' } });
+    }
   }
 
   if (d.quietDays !== null && d.quietDays >= 3) {

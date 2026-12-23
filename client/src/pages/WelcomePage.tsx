@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import api from '@/lib/api';
 import { Camera, Compass, Sprout, type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Logo } from '@/components/ui/logo';
@@ -121,6 +123,12 @@ function ClosingCta() {
 }
 
 export default function WelcomePage() {
+  // Wake the server while people read, so the demo opens fast. Nothing depends on the answer.
+  useEffect(() => {
+    const timer = window.setTimeout(() => void api.get('/demo/warm').catch(() => undefined), 300);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   return (
     <div className="relative min-h-dvh shrink-0 overflow-x-clip bg-bg text-text">
       <BrandGlow />

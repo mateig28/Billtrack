@@ -17,6 +17,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Apply to a goal** — like a pace? Set it on a goal: its target date moves to match, and Goals shows what to put aside each month.
 - **Talk to Future You** — ask where your money goes or whether you can afford something, and get a short answer built on your real numbers.
 - **Ask from anywhere** — a card right under your balance opens the chat, and so do wishlist items, price checks, goals and insight cards, with the question already typed. It's one conversation, wherever you open it: full screen on your phone, a side panel on a computer.
+- **Search your whole history** — type a place, a note or a category in Activity and see every match since day one, with totals. Or tap All history and just keep scrolling.
+- **This month vs last year** — Reports compares you with last month and with the same days a year ago, and shows which categories moved the most.
+- **The long view** — 3, 6 or 12 months or everything, with what you kept and how it compares with before.
+- **Goals you finished** — a Completed section with every goal you reached, when, and how long it took.
+- **A year ago today** — Home tells you when you're keeping more than last year, or when a month is running lighter or pricier than it did.
 - **Future You remembers further back** — ask "am I doing better than last year?" and the answer compares the two, month for month.
 - **A new look: Vireo** — Billtrack is now Vireo. Deep forest greens, ivory and mint, an elegant serif for headings, and calm hairline cards instead of neon.
 - **Light and dark themes** — dark by default, one tap to switch, remembered on your device with no flash on load.
@@ -43,6 +48,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **One "+" for everything** — add a transaction by hand, snap a receipt or import a statement all from the same menu.
 
 ### Changed
+- **Faster start** — pages and fonts load side by side now, and the demo opens quicker on the first tap.
+- **Fair comparisons** — a month that's still running is compared with the same days of other months, not with a full one.
 - **Made for students and first-jobbers** — Vireo is now for adults 18 and over, mostly 18–25: the words, the examples, the categories and the advice speak to rent, shifts and scholarships.
 - **18+ only** — sign-up asks you to confirm you're an adult, and setup asks for your birth year. Under 18 is refused, on screen and on the server.
 - **One quick age check** — if your account is older than this rule, you confirm your age and birth year once, at your next visit. Your confirmation is saved on your account.

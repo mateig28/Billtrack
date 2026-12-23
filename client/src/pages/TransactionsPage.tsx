@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  AlertTriangle, CalendarClock, Camera, ChevronLeft, ChevronRight, CreditCard, FileUp, History, Plus, Search,
+  AlertTriangle, CalendarClock, CalendarDays, Camera, ChevronLeft, ChevronRight, CreditCard, FileUp, History, Plus, Search,
   SearchX, SlidersHorizontal, X,
 } from 'lucide-react';
 import api, { apiErrorMessage } from '@/lib/api';
@@ -20,6 +20,8 @@ import { Sheet } from '@/components/ui/sheet';
 import { TransactionDetailContent } from '@/components/TransactionDetail';
 import { TransactionForm } from '@/components/TransactionForm';
 import { TransactionRow } from '@/components/activity/TransactionRow';
+import { LoadMore } from '@/components/activity/LoadMore';
+import { useHistory } from '@/components/activity/useHistory';
 import { CategoryFilterSheet, type FilterCategory } from '@/components/activity/CategoryFilterSheet';
 import { RecurringTab } from '@/components/recurring/RecurringTab';
 import { SubscriptionsTab } from '@/components/recurring/SubscriptionsTab';
@@ -54,20 +56,21 @@ function ymIndex({ y, m }: { y: number; m: number }) {
   return y * 12 + (m - 1);
 }
 
-function dayHeading(key: string) {
+function dayHeading(key: string, withYear = false) {
   const today = toDateInput();
   const y = new Date();
   y.setDate(y.getDate() - 1);
   if (key === today) return 'Today';
   if (key === toDateInput(y)) return 'Yesterday';
   const [yy, mm, dd] = key.split('-').map(Number);
-  return formatDate(new Date(yy, mm - 1, dd), { weekday: 'short', day: 'numeric', month: 'short' });
+  return formatDate(new Date(yy, mm - 1, dd), { weekday: 'short', day: 'numeric', month: 'short', ...(withYear && yy !== y.getFullYear() && { year: 'numeric' }) });
 }
 
+/** Same rule as the server's search: every word has to appear somewhere. */
 function matchesSearch(t: ActivityTransaction, q: string) {
   if (!q) return true;
   const hay = [t.merchant, t.note, t.category.name, t.subcategory?.name].filter(Boolean).join(' ').toLowerCase();
-  return hay.includes(q);
+  return q.split(/\s+/).every((word) => hay.includes(word));
 }
 
 function ListSkeleton() {
@@ -123,13 +126,13 @@ export function TransactionsPage() {
   };
 
   // Data
-  const [txns, setTxns] = useState<ActivityTransaction[]>([]);
+  const [monthTxns, setMonthTxns] = useState<ActivityTransaction[]>([]);
   const [planned, setPlanned] = useState<ActivityTransaction[]>([]);
-  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
-  const [error, setError] = useState('');
+  const [monthStatus, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [monthError, setError] = useState('');
   const requestId = useRef(0);
 
-  const load = useCallback(
+  const loadMonth = useCallback(
     async (quiet = false) => {
       const id = ++requestId.current;
       if (!quiet) setStatus('loading');
@@ -139,7 +142,7 @@ export function TransactionsPage() {
           api.get<PaginatedTransactions>('/finance/transactions', { params: { pending: true, limit: 100 } }),
         ]);
         if (id !== requestId.current) return;
-        setTxns(monthRes.data.data as ActivityTransaction[]);
+        setMonthTxns(monthRes.data.data as ActivityTransaction[]);
         setPlanned(
           (plannedRes.data.data as ActivityTransaction[]).slice().sort((a, b) => a.date.localeCompare(b.date)),
         );
@@ -154,8 +157,8 @@ export function TransactionsPage() {
   );
 
   useEffect(() => {
-    load();
-  }, [load]);
+    loadMonth();
+  }, [loadMonth]);
 
   // Filters
   const [query, setQuery] = useState('');
@@ -178,6 +181,17 @@ export function TransactionsPage() {
     setSourceFilter([]);
   };
 
+  // Searching always looks through everything; "All history" browses it.
+  const browsing = params.get('view') === 'all';
+  const all = browsing || q.length > 0;
+  const history = useHistory(all && tab === 'transactions', { q, type: typeFilter, method: payFilter, categories: catFilter, sources: sourceFilter });
+  const txns = all ? history.items : monthTxns;
+  const status = all ? history.status : monthStatus;
+  const error = all ? history.error : monthError;
+  const load = async (quiet = false) => {
+    await Promise.all([loadMonth(quiet), all ? history.reload(quiet) : null]);
+  };
+
   const applyFilters = useCallback(
     (list: ActivityTransaction[]) =>
       list.filter(
@@ -192,6 +206,7 @@ export function TransactionsPage() {
   );
 
   const totals = useMemo(() => {
+    if (all) return { ...history.totals, net: history.totals.income - history.totals.out };
     let income = 0;
     let out = 0;
     for (const t of txns) {
@@ -199,9 +214,10 @@ export function TransactionsPage() {
       else out += t.amount;
     }
     return { income, out, net: income - out };
-  }, [txns]);
+  }, [txns, all, history.totals]);
 
-  const monthCategories = useMemo<FilterCategory[]>(() => {
+  const usedCategories = useMemo<FilterCategory[]>(() => {
+    if (all) return history.categories;
     const map = new Map<string, FilterCategory>();
     for (const t of txns) {
       const c = map.get(t.categoryId);
@@ -209,12 +225,13 @@ export function TransactionsPage() {
       else map.set(t.categoryId, { id: t.categoryId, name: t.category.name, icon: t.category.icon, color: t.category.color, count: 1 });
     }
     return [...map.values()].sort((a, b) => b.count - a.count);
-  }, [txns]);
+  }, [txns, all, history.categories]);
 
-  const sources = useMemo(() => [...new Set(txns.map((t) => t.source ?? 'manual'))], [txns]);
+  const sources = useMemo(() => (all ? history.sources : [...new Set(txns.map((t) => t.source ?? 'manual'))]), [txns, all, history.sources]);
 
-  const filtered = useMemo(() => applyFilters(txns), [applyFilters, txns]);
-  const filteredPlanned = useMemo(() => (isCurrentMonth ? applyFilters(planned) : []), [applyFilters, planned, isCurrentMonth]);
+  // In history the server has already filtered.
+  const filtered = useMemo(() => (all ? txns : applyFilters(txns)), [applyFilters, txns, all]);
+  const filteredPlanned = useMemo(() => (isCurrentMonth || all ? applyFilters(planned) : []), [applyFilters, planned, isCurrentMonth, all]);
 
   const groups = useMemo(() => {
     const sorted = filtered.slice().sort((a, b) => b.date.localeCompare(a.date));
@@ -322,24 +339,43 @@ export function TransactionsPage() {
         <TabsContent value="transactions" className="flex flex-col gap-4">
           {/* Month switcher + totals */}
           <section aria-label="Month" className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3 sm:p-4">
-            <div className="flex items-center justify-between gap-2">
-              <Button variant="ghost" size="icon" aria-label="Previous month" onClick={() => shiftMonth(-1)} disabled={!canGoPrev}>
-                <ChevronLeft />
-              </Button>
-              <div className="flex flex-col items-center">
-                <h2 className="font-display-tight text-xl text-text" aria-live="polite">
-                  {monthLabel}
-                </h2>
-                {!isCurrentMonth && (
-                  <button type="button" onClick={() => setParam('month', null)} className="text-caption text-brand-soft underline-offset-4 hover:underline">
-                    Back to this month
-                  </button>
-                )}
+            {all ? (
+              <div className="flex min-h-11 items-center justify-between gap-3 px-1">
+                <div className="flex min-w-0 flex-col">
+                  <h2 className="font-display-tight text-xl text-text">{q ? 'Search results' : 'All history'}</h2>
+                  <p className="text-caption text-text-3" aria-live="polite" data-testid="history-count">
+                    {status === 'ready' ? `${history.total.toLocaleString('en')} ${history.total === 1 ? 'transaction' : 'transactions'}${filtersActive ? ' found' : ''}` : 'Looking…'}
+                  </p>
+                </div>
+                <Button variant="secondary" size="sm" className="h-11" onClick={() => { setQuery(''); setParam('view', null); }}>
+                  <CalendarDays aria-hidden="true" /> By month
+                </Button>
               </div>
-              <Button variant="ghost" size="icon" aria-label="Next month" onClick={() => shiftMonth(1)} disabled={!canGoNext}>
-                <ChevronRight />
-              </Button>
-            </div>
+            ) : (
+              <div className="flex items-center justify-between gap-2">
+                <Button variant="ghost" size="icon" aria-label="Previous month" onClick={() => shiftMonth(-1)} disabled={!canGoPrev}>
+                  <ChevronLeft />
+                </Button>
+                <div className="flex flex-col items-center">
+                  <h2 className="font-display-tight text-xl text-text" aria-live="polite">
+                    {monthLabel}
+                  </h2>
+                  <span className="flex gap-4 text-caption text-brand-soft">
+                    {!isCurrentMonth && (
+                      <button type="button" onClick={() => setParam('month', null)} className="relative underline-offset-4 after:absolute after:-inset-3 after:content-[''] hover:underline">
+                        This month
+                      </button>
+                    )}
+                    <button type="button" onClick={() => setParam('view', 'all')} className="relative underline-offset-4 after:absolute after:-inset-3 after:content-[''] hover:underline">
+                      All history
+                    </button>
+                  </span>
+                </div>
+                <Button variant="ghost" size="icon" aria-label="Next month" onClick={() => shiftMonth(1)} disabled={!canGoNext}>
+                  <ChevronRight />
+                </Button>
+              </div>
+            )}
             <dl className="grid grid-cols-3 divide-x divide-border border-t border-border pt-3 text-center">
               {[
                 { label: 'In', node: <Money amount={totals.income} kind="income" /> },
@@ -364,7 +400,7 @@ export function TransactionsPage() {
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search merchant, note or category"
+                placeholder="Search your whole history"
                 aria-label="Search transactions"
                 className="h-11 w-full rounded-md border border-border bg-surface-2 pr-11 pl-10 text-base text-text outline-none transition-colors placeholder:text-text-3 hover:border-border-strong focus-visible:border-brand-soft focus-visible:bg-surface focus:shadow-none [&::-webkit-search-cancel-button]:hidden"
               />
@@ -394,7 +430,7 @@ export function TransactionsPage() {
                 aria-haspopup="dialog"
               >
                 {catFilter.length === 1
-                  ? (monthCategories.find((c) => c.id === catFilter[0])?.name ?? 'Categories · 1')
+                  ? (usedCategories.find((c) => c.id === catFilter[0])?.name ?? 'Categories · 1')
                   : catFilter.length > 1
                     ? `Categories · ${catFilter.length}`
                     : 'Categories'}
@@ -432,12 +468,12 @@ export function TransactionsPage() {
               description={error}
               action={<Button variant="secondary" onClick={() => load()}>Try again</Button>}
             />
-          ) : txns.length === 0 && filteredPlanned.length === 0 ? (
+          ) : txns.length === 0 && filteredPlanned.length === 0 && !(all && filtersActive) ? (
             <EmptyState
               icon={CreditCard}
-              title={isCurrentMonth ? 'Nothing here yet' : `Quiet ${formatMonth(ym.m, ym.y, 'short').split(' ')[0]}`}
+              title={isCurrentMonth || all ? 'Nothing here yet' : `Quiet ${formatMonth(ym.m, ym.y, 'short').split(' ')[0]}`}
               description={
-                isCurrentMonth
+                isCurrentMonth || all
                   ? 'Snap a receipt or import a statement — we’ll do the typing.'
                   : 'No money moves this month. Either very disciplined or very asleep.'
               }
@@ -461,7 +497,7 @@ export function TransactionsPage() {
             <EmptyState
               icon={SearchX}
               title="No matches"
-              description="Nothing fits those filters. Loosen them up a little."
+              description={all ? 'Nothing in your whole history fits that. Try fewer words.' : 'Nothing fits those filters. Loosen them up a little.'}
               action={<Button variant="secondary" onClick={clearFilters}>Clear filters</Button>}
             />
           ) : (
@@ -482,9 +518,9 @@ export function TransactionsPage() {
               )}
 
               {groups.map((g) => (
-                <section key={g.key} aria-label={dayHeading(g.key)}>
+                <section key={g.key} aria-label={dayHeading(g.key, true)}>
                   <div className="sticky top-(--topbar-h) z-10 -mx-1 flex items-center justify-between bg-bg/90 px-3 py-2 backdrop-blur-md lg:top-0">
-                    <h3 className="label-caps text-text-3">{dayHeading(g.key)}</h3>
+                    <h3 className="label-caps text-text-3">{dayHeading(g.key, true)}</h3>
                     <span className="text-caption font-medium">
                       <Money
                         amount={g.net}
@@ -501,7 +537,8 @@ export function TransactionsPage() {
                 </section>
               ))}
 
-              {filtersActive && (
+              {all && <LoadMore key={txns.length} history={history} />}
+              {filtersActive && !all && (
                 <p className="text-center text-caption text-text-3">
                   Showing {filtered.length} of {txns.length} this month.
                 </p>
@@ -521,7 +558,7 @@ export function TransactionsPage() {
       <CategoryFilterSheet
         open={catSheetOpen}
         onOpenChange={setCatSheetOpen}
-        categories={monthCategories}
+        categories={usedCategories}
         selected={catFilter}
         onChange={setCatFilter}
       />

@@ -37,3 +37,34 @@ it('payday card never suggests moving nothing', () => {
   expect(cards.find((c) => c.id.startsWith('payday'))?.cta).toMatchObject({ deposit: { amount: 0.3 } });
   expect(cards.every((c) => c.id.length <= 200)).toBe(true);
 });
+
+describe('the same days a year ago', () => {
+  const base: InsightData = {
+    currency: 'EUR', now: new Date(Date.UTC(2026, 11, 20)), monthlyIncome: 500, monthlyNet: 50, spentThisMonth: [{ category: 'Food Delivery', amount: 80, date: new Date(Date.UTC(2026, 11, 5)) }],
+    typical: {}, budgets: [], goals: [], newSubscriptions: [], priceIncreases: [], recentIncome: null, savedSinceIncome: false, wishlist: { ready: [], savedTotal: 0, savedCount: 0 }, quietDays: null,
+  };
+  const card = (yearAgo: InsightData['yearAgo'], struggles?: InsightData['struggles']) => buildInsights({ ...base, yearAgo, struggles }, new Set()).find((c) => c.id.startsWith('year'));
+
+  it('says when a month runs lighter or pricier, and stays quiet in between or without history', () => {
+    expect(card({ spent: 100, topCategory: { name: 'Food Delivery', then: 100, now: 80 }, rateThen: null, rateNow: null })).toMatchObject({ tone: 'positive', title: 'December is 20% lighter than last year' });
+    expect(card({ spent: 50, topCategory: null, rateThen: null, rateNow: null })).toMatchObject({ tone: 'warning', title: 'December is 60% pricier than last year' });
+    expect(card({ spent: 82, topCategory: null, rateThen: null, rateNow: null })).toBeUndefined();
+    expect(card(null)).toBeUndefined();
+    expect(card({ spent: 0, topCategory: null, rateThen: null, rateNow: null })).toBeUndefined();
+  });
+  it('leads with a better savings rate, without a negative percentage', () => {
+    const c = card({ spent: 100, topCategory: null, rateThen: -0.2, rateNow: 0.23 });
+    expect(c?.title).toBe('You keep more than a year ago');
+    expect(c?.body).toContain('23%');
+    expect(c?.body).toContain('nothing was left over');
+  });
+});
+
+it('puts the cards for someone’s struggle first', () => {
+  const data: InsightData = {
+    currency: 'EUR', now: new Date(Date.UTC(2026, 11, 2)), monthlyIncome: 500, monthlyNet: 50, spentThisMonth: [], typical: {}, budgets: [{ category: 'Shopping', limit: 50, spent: 60 }], goals: [],
+    newSubscriptions: [{ name: 'FlixBox', yearly: 96 }], priceIncreases: [], recentIncome: null, savedSinceIncome: false, wishlist: { ready: [], savedTotal: 0, savedCount: 0 }, quietDays: null,
+  };
+  expect(buildInsights(data, new Set())[0].id).toContain('budget-over');
+  expect(buildInsights({ ...data, struggles: ['subscriptions'] }, new Set())[0].id).toContain('subs');
+});
