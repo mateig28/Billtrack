@@ -82,6 +82,12 @@ export function SuggestedSubscriptions({ state, onRetry, onSorted }: SuggestedSu
                   <span className="truncate text-sm font-semibold text-text">{s.name}</span>
                   <span className="text-caption text-text-2">
                     <Money amount={s.amount} /> {EVERY[s.frequency]} · seen {s.count} times
+                    {s.was !== null && (
+                      <>
+                        {' '}
+                        · was <Money amount={s.was} />
+                      </>
+                    )}
                   </span>
                   <span className="text-caption text-text-3">Next one likely {relativeDay(s.nextDate, true)}</span>
                 </div>

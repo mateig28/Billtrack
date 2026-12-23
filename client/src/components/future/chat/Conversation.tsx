@@ -35,14 +35,12 @@ interface ConversationProps {
   /** Called when the user leaves through a fallback link (closes the phone sheet). */
   onLeave?: () => void;
   className?: string;
-  /** Padding of the composer area, so the phone sheet can respect the home indicator. */
+  /** Padding of the composer area, so the full screen can respect the home indicator. */
   footerClassName?: string;
-  /** Only where the page's own disclaimer is out of sight (the full-screen sheet). */
-  footnote?: boolean;
 }
 
-/** Scrollable messages with the input pinned underneath. Shared by the inline panel and the phone sheet. */
-export function Conversation({ chat, age, onLeave, className, footerClassName, footnote }: ConversationProps) {
+/** Scrollable messages with the input pinned underneath. */
+export function Conversation({ chat, age, onLeave, className, footerClassName }: ConversationProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const { messages, history, pending, failure, isEmpty, send } = chat;
   const futureYou = `You at ${age}`;
@@ -149,7 +147,7 @@ export function Conversation({ chat, age, onLeave, className, footerClassName, f
       <div className={cn('flex shrink-0 flex-col gap-2 border-t border-border px-4 pt-3 pb-3', footerClassName)}>
         {!isEmpty && <Suggestions layout="row" onPick={send} disabled={pending !== null} />}
         <Composer chat={chat} />
-        {footnote && <p className="text-center text-xs text-text-3">{FOOTNOTE}</p>}
+        <p className="text-center text-xs text-text-3">{FOOTNOTE}</p>
       </div>
     </div>
   );

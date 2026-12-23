@@ -3,6 +3,8 @@ import { ArrowDown, ArrowUp, CalendarDays, MoreHorizontal, PartyPopper, Pencil, 
 import { Button } from '@/components/ui/button';
 import { ProgressRing } from '@/components/ui/progress-ring';
 import { Money } from '@/components/ui/money';
+import { AskButton } from '@/components/future/chat/AskButton';
+import { askAbout } from '@/lib/coach-questions';
 import { formatDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { paceHint } from './pace';
@@ -110,6 +112,7 @@ export function GoalCard({ goal, rank, isFirst, isLast, celebrate, onMoveUp, onM
       <p className={cn('rounded-md px-3 py-2 text-sm', funded ? 'bg-positive/12 text-positive' : 'bg-surface-2 text-text-2')}>
         {paceHint(goal)}
       </p>
+      {!funded && <AskButton question={askAbout.goal(goal.name)} label="Ask how to get there sooner" className="-my-2 -ml-3 self-start" />}
 
       <div className="flex items-center gap-2">
         {funded ? (

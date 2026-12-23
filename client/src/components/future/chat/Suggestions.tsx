@@ -26,13 +26,15 @@ function useSuggestions(): string[] {
 
 interface SuggestionsProps {
   onPick: (question: string) => void;
+  /** Show only the first few. */
+  limit?: number;
   disabled?: boolean;
   /** 'wrap' shows them all; 'row' is a single swipeable line on phones (it wraps from 768px, where there's no thumb to swipe with). */
   layout?: 'wrap' | 'row';
 }
 
-export function Suggestions({ onPick, disabled, layout = 'wrap' }: SuggestionsProps) {
-  const suggestions = useSuggestions();
+export function Suggestions({ onPick, limit, disabled, layout = 'wrap' }: SuggestionsProps) {
+  const suggestions = useSuggestions().slice(0, limit);
   return (
     <ul
       aria-label="Suggested questions"

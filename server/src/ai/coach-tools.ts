@@ -12,12 +12,16 @@ import { monthlyAmount } from '../recurring/engine';
 
 const periodSchema = z
   .string()
-  .describe('"this_month", "last_month", "last_3_months", "last_6_months" or one month as "YYYY-MM"');
+  .describe('"this_month", "last_month", "last_3_months", "last_6_months", "last_12_months", "all_time", one month as "YYYY-MM", or a range of months as "YYYY-MM..YYYY-MM"');
 
 function periodRange(period: string, now = new Date()): { from: Date; to: Date; label: string } {
   const y = now.getUTCFullYear();
   const m = now.getUTCMonth();
   const at = (year: number, month: number) => new Date(Date.UTC(year, month, 1));
+  const range = /^(\d{4})-(\d{2})\.\.(\d{4})-(\d{2})$/.exec(period);
+  if (range) return { from: at(+range[1], +range[2] - 1), to: at(+range[3], +range[4]), label: period };
+  if (period === 'last_12_months') return { from: at(y, m - 11), to: at(y, m + 1), label: 'the last 12 months (current one included)' };
+  if (period === 'all_time') return { from: at(2000, 0), to: at(y, m + 1), label: 'everything so far' };
   const exact = /^(\d{4})-(\d{2})$/.exec(period);
   if (exact) return { from: at(+exact[1], +exact[2] - 1), to: at(+exact[1], +exact[2]), label: period };
   if (period === 'last_month') return { from: at(y, m - 1), to: at(y, m), label: 'last month' };
@@ -31,6 +35,36 @@ const expensesIn = (userId: string, from: Date, to: Date) =>
     where: { userId, type: 'expense', isPending: false, date: { gte: from, lt: to } },
     select: { amount: true, merchant: true, note: true, date: true, category: { select: { name: true } } },
   });
+
+/** Monthly averages for a run of months, so stretches of different length can be compared fairly. */
+async function averages(userId: string, period: string, first: Date | null) {
+  const { from, to } = periodRange(period);
+  const now = new Date();
+  // Months before the first transaction and after the current one hold nothing: they would only water down the average.
+  const start = first && first > from ? new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), 1)) : from;
+  const end = new Date(Math.min(to.getTime(), Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)));
+  const months = Math.max(1, (end.getUTCFullYear() - start.getUTCFullYear()) * 12 + end.getUTCMonth() - start.getUTCMonth());
+  const [groups, categories] = await Promise.all([
+    prisma.transaction.groupBy({ by: ['type', 'categoryId'], where: { userId, isPending: false, date: { gte: start, lt: end } }, _sum: { amount: true } }),
+    prisma.category.findMany({ select: { id: true, name: true } }),
+  ]);
+  const names = new Map(categories.map((c) => [c.id, c.name]));
+  const sum = (type: string) => groups.filter((g) => g.type === type).reduce((s, g) => s + (g._sum.amount ?? 0), 0);
+  const [income, spent] = [sum('income'), sum('expense')];
+  return {
+    period,
+    months,
+    money_in_per_month: round2(income / months),
+    money_out_per_month: round2(spent / months),
+    left_over_percent: income > 0 ? Math.round(((income - spent) / income) * 100) : null,
+    spending_per_month: Object.fromEntries(
+      groups
+        .filter((g) => g.type === 'expense')
+        .map((g) => [names.get(g.categoryId) ?? 'Other', round2((g._sum.amount ?? 0) / months)] as const)
+        .sort((a, b) => b[1] - a[1]),
+    ),
+  };
+}
 
 function topTotals(rows: { key: string; amount: number }[], limit: number) {
   const map = new Map<string, { total: number; count: number }>();
@@ -74,9 +108,21 @@ export function coachTools(userId: string) {
     }),
     get_monthly_trend: tool({
       description: 'Money in, money out and what was left, month by month.',
-      inputSchema: z.object({ months: z.number().int().min(1).max(12) }),
+      inputSchema: z.object({ months: z.number().int().min(1).max(24) }),
       execute: async ({ months }) =>
         (await getMonthlyStats(userId, months)).map((s) => ({ month: s.month, money_in: s.income, money_out: s.expenses, left_over: s.net, complete: s.full })),
+    }),
+    compare_periods: tool({
+      description: 'Two stretches of time side by side, as averages per month: this year against last year, first year of university against now, one month against the same month a year ago.',
+      inputSchema: z.object({
+        earlier: z.string().describe('"YYYY-MM" or "YYYY-MM..YYYY-MM"'),
+        later: z.string().describe('"YYYY-MM" or "YYYY-MM..YYYY-MM"'),
+      }),
+      execute: async ({ earlier, later }) => {
+        const first = await prisma.transaction.findFirst({ where: { userId, isPending: false }, orderBy: { date: 'asc' }, select: { date: true } });
+        const [a, b] = await Promise.all([averages(userId, earlier, first?.date ?? null), averages(userId, later, first?.date ?? null)]);
+        return { history_starts: first ? dayKey(first.date) : null, earlier: a, later: b };
+      },
     }),
     get_balance_and_forecast: tool({
       description: 'Spendable money now, the expected balance over the next days (includes everyday spending), what is safe to spend before money next arrives, and planned or repeating items.',
@@ -97,15 +143,18 @@ export function coachTools(userId: string) {
       },
     }),
     get_goals: tool({
-      description: 'Saving goals with what is saved so far.',
+      description: 'Saving goals with what is saved so far, plus the ones already reached and when.',
       inputSchema: z.object({}),
-      execute: async () =>
-        (await calculateGoalProgress(userId)).map((g) => ({
-          name: g.name,
-          target: g.targetAmount,
-          saved: g.currentAmount,
-          deadline: g.deadline?.toISOString().slice(0, 10) ?? null,
-        })),
+      execute: async () => {
+        const [active, reached] = await Promise.all([
+          calculateGoalProgress(userId),
+          prisma.savingGoal.findMany({ where: { userId, isCompleted: true }, orderBy: { completedAt: 'desc' }, take: 10 }),
+        ]);
+        return {
+          active: active.map((g) => ({ name: g.name, target: g.targetAmount, saved: g.currentAmount, deadline: g.deadline ? dayKey(g.deadline) : null })),
+          reached: reached.map((g) => ({ name: g.name, target: g.targetAmount, reached_on: g.completedAt ? dayKey(g.completedAt) : null })),
+        };
+      },
     }),
     get_recurring: tool({
       description: 'Repeating money in and out, including subscriptions.',
@@ -121,10 +170,10 @@ export function coachTools(userId: string) {
         })),
     }),
     get_wishlist: tool({
-      description: 'Things the user wants to buy and is thinking about.',
+      description: 'Things the user wants to buy: cooling down, skipped or bought, and when they were added.',
       inputSchema: z.object({}),
       execute: async () =>
-        (await prisma.wishlistItem.findMany({ where: { userId } })).map((w) => ({ name: w.name, price: w.price, status: w.status })),
+        (await prisma.wishlistItem.findMany({ where: { userId } })).map((w) => ({ name: w.name, price: w.price, status: w.status, added: dayKey(w.createdAt) })),
     }),
     simulate_savings: tool({
       description: 'What a monthly amount grows into. annual_return is a percentage from 0 to 8 and is only an assumption.',

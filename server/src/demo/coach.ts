@@ -1,4 +1,5 @@
-// The five suggested "Talk to Future You" questions, answered for demo visitors without an AI call.
+// "Talk to Future You" for demo visitors without an AI call: the five suggested questions, and the ones that
+// arrive from a wishlist item, a price check, a goal or an insight card (client/src/lib/coach-questions.ts).
 import { prisma } from '../db';
 import { money } from '../lib/money';
 import { addDays, todayUtcNoon } from '../lib/dates';
@@ -8,6 +9,7 @@ import { assessPurchase } from '../engine/forecast';
 import { calculateGoalProgress } from '../engine/goals';
 import { DISCRETIONARY, projectSavings, round2 } from '../engine/math';
 import { getMonthlyStats, getTypicalMonth } from '../engine/stats';
+import { loadInsights } from '../engine/insight-data';
 import { fill, type Placeholders } from './fill';
 
 /** Word for word the chips the demo shows (client/src/components/future/chat/Suggestions.tsx). */
@@ -120,11 +122,78 @@ async function story(index: number, who: Who): Promise<Story | null> {
   return { placeholders: { ticket: m(120), balance: m(f.balance), lowest: m(r.lowest.balance), slip: `${slip} days` }, answer };
 }
 
-/** A ready answer for a demo visitor's suggested question, or null for anything else. */
+/** What to do about each kind of insight, by the start of its id. */
+const INSIGHT_ADVICE: Record<string, string> = {
+  ready: 'Two days ago you wanted it. If you had to walk to a shop and pay in cash right now, would you? If you hesitated, let it go.',
+  'budget-over': 'No drama, the month is not ruined. Leave this one alone for a week, cook something you like, and start fresh on the 1st.',
+  'budget-near': 'You can still land this. Split what is left over the days to go, and skip the ones you will not remember next week.',
+  payday: 'Move it now, before the week finds other plans for it. You never miss money you did not see sitting there.',
+  pace: 'It is early enough to turn. Pick the one purchase you enjoyed least and skip the next one like it.',
+  win: 'Keep going, and give the difference a job: move it to a goal today so it does not quietly vanish.',
+  price: 'Prices creep because nobody checks. Ask yourself if you would sign up today at the new price. If not, cancel.',
+  subs: 'Open each one and ask when you last used it. Track the keepers so they stop surprising you, and cancel the rest tonight.',
+  'goal-behind': 'Either move the date or move the money. Both are fine. Try a smaller trim in What-if and see which one stings less.',
+  'goal-track': 'This is what working looks like: a bit boring. Set the money aside the day you get paid and leave it alone.',
+  streak: 'Nice run. Do not white-knuckle it: plan one treat, enjoy it, carry on.',
+  guard: 'All that money for waiting two days. Keep parking things there, it is the easiest saving you do.',
+};
+
+async function contextual(userId: string, question: string, currency: string): Promise<string | null> {
+  const m = (n: number) => money(Math.round(n), currency, 0);
+
+  const wish = /^Should I buy “(.+)” for .+\?$/.exec(question);
+  const price = /^Is “(.+)” for (.+) worth it right now\?$/.exec(question);
+  if (wish || price) {
+    const item = wish ? await prisma.wishlistItem.findFirst({ where: { userId, name: wish[1] } }) : null;
+    const amount = item?.price ?? (price ? Number(price[2].replace(/[^\d.]/g, '')) : NaN);
+    if (!(amount > 0)) return null;
+    const f = await loadForecast(userId);
+    const r = assessPurchase({ points: f.points, amount, day: 0, buffer: f.buffer, monthlyNet: f.monthlyNet, goals: f.goals });
+    const slip = r.goalImpacts[0];
+    const afford =
+      r.verdict === 'comfortable' ? 'The money is there: your lowest point would still be {lowest}.' : r.verdict === 'tight' ? 'You can cover it, but it costs you something: your lowest point drops to {lowest}.' : 'Not right now: it would take you down to {lowest}.';
+    const delay = slip && slip.days > 0 ? ' It also pushes {goal} back about {slip} days.' : '';
+    const advice =
+      item?.status === 'cooling' && item.cooldownEndsAt > new Date()
+        ? ' The timer is still running, so let it run. Most things on this list stop calling your name by day two.'
+        : r.verdict === 'not_yet'
+          ? ' Park it and look again after your next money lands.'
+          : ' If you would still want it next month, get it and enjoy it. If you are not sure, that is your answer.';
+    return fill(afford + delay + advice, { lowest: m(r.lowest.balance), goal: slip?.name ?? 'your goal', slip: String(slip?.days ?? 0) });
+  }
+
+  const goalName = /^How do I reach my “(.+)” goal sooner\?$/.exec(question)?.[1];
+  if (goalName) {
+    const goal = (await calculateGoalProgress(userId)).find((g) => g.name === goalName);
+    if (!goal) return null;
+    const left = round2(goal.targetAmount - goal.currentAmount);
+    if (left <= 0) return fill('You already did it. {goal} is fully funded, so go and enjoy it. You earned this one.', { goal: goal.name });
+    const { net, byCategory } = await getTypicalMonth(userId);
+    const delivery = byCategory['Food Delivery'] ?? 0;
+    const spare = Math.max(0, net);
+    const months = (monthly: number) => Math.max(1, Math.ceil(left / monthly));
+    if (spare < 1) return fill('You need {left} more for {goal}, and right now a normal month leaves nothing over. Start with one small trim and move it the day you get paid.', { left: m(left), goal: goal.name });
+    const boost = delivery / 2;
+    return fill(
+      `You need {left} more. If all your usual {spare} a month went to {goal}, that is about {slow}.${boost >= 5 && months(spare + boost) < months(spare) ? ' Halve the food deliveries and it drops to {fast}.' : ''} The trick that worked for me: move the money on payday, not on the 30th.`,
+      { left: m(left), spare: m(spare), goal: goal.name, slow: `${months(spare)} ${months(spare) === 1 ? 'month' : 'months'}`, fast: `${months(spare + boost)} ${months(spare + boost) === 1 ? 'month' : 'months'}` },
+    );
+  }
+
+  const title = /^“(.+)”: what should I do about it\?$/.exec(question)?.[1];
+  if (title) {
+    const insight = (await loadInsights(userId)).find((i) => i.title === title);
+    const advice = insight && INSIGHT_ADVICE[insight.id.split(':')[0]];
+    return insight && advice ? `${insight.body} ${advice}` : null;
+  }
+  return null;
+}
+
+/** A ready answer for a demo visitor's question, or null when it needs the AI. */
 export async function demoCoachAnswer(userId: string, question: string, age: number): Promise<string | null> {
   const index = DEMO_QUESTIONS.indexOf(question);
-  if (index < 0) return null;
   const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { currency: true, hourlyRate: true, monthlyIncome: true, birthYear: true } });
+  if (index < 0) return contextual(userId, question, user.currency);
   const ageNow = user.birthYear ? new Date().getUTCFullYear() - user.birthYear : 20;
   const s = await story(index, { userId, currency: user.currency, hourlyRate: user.hourlyRate, monthlyIncome: user.monthlyIncome, ageNow, age });
   return s && fill(s.answer, s.placeholders);

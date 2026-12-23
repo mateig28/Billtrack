@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useIsDesktop } from '@/hooks/use-media-query';
+import { cn } from '@/lib/utils';
 import { Conversation } from './Conversation';
 import { useNewConversation } from './NewConversation';
 import type { FutureChatState } from './useFutureChat';
@@ -31,23 +33,32 @@ interface ChatSheetProps {
   age: number;
 }
 
-/** Full-screen chat for phones. */
+/** The chat: full screen on phones and tablets, a panel beside the page from 1024px up. */
 export function ChatSheet({ open, onOpenChange, chat, age }: ChatSheetProps) {
-  const box = useVisibleViewport(open);
+  const isDesktop = useIsDesktop();
+  const box = useVisibleViewport(open && !isDesktop);
   const fresh = useNewConversation(chat);
 
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+    // On desktop the page next to the panel stays usable.
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange} modal={!isDesktop}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Content
           tabIndex={-1}
           // Don't pop the keyboard before the user has seen the chat.
           onOpenAutoFocus={(e) => {
             e.preventDefault();
-            (e.currentTarget as HTMLElement).focus();
+            const panel = e.currentTarget as HTMLElement;
+            (isDesktop ? (panel.querySelector('textarea') ?? panel) : panel).focus();
           }}
+          onInteractOutside={(e) => isDesktop && e.preventDefault()}
           style={box ? { top: box.top, height: box.height } : undefined}
-          className="fixed inset-x-0 top-0 z-50 flex h-dvh flex-col bg-surface text-text outline-none duration-(--dur) data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-bottom-4 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-4"
+          className={cn(
+            'fixed top-0 flex h-dvh flex-col bg-surface text-text outline-none duration-(--dur) data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 motion-reduce:animate-none',
+            isDesktop
+              ? 'right-0 z-40 w-full max-w-md border-l border-border shadow-float data-[state=closed]:slide-out-to-right-8 data-[state=open]:slide-in-from-right-8'
+              : 'inset-x-0 z-50 data-[state=closed]:slide-out-to-bottom-4 data-[state=open]:slide-in-from-bottom-4',
+          )}
         >
           <header className="flex shrink-0 items-center gap-2 border-b border-border py-2 pr-2 pl-4 pt-[max(0.5rem,env(safe-area-inset-top))]">
             <div className="min-w-0 flex-1">
@@ -62,7 +73,7 @@ export function ChatSheet({ open, onOpenChange, chat, age }: ChatSheetProps) {
             </DialogPrimitive.Close>
           </header>
           {fresh.bar}
-          <Conversation footnote chat={chat} age={age} onLeave={() => onOpenChange(false)} footerClassName="pb-[max(0.75rem,env(safe-area-inset-bottom))]" />
+          <Conversation chat={chat} age={age} onLeave={() => !isDesktop && onOpenChange(false)} footerClassName="pb-[max(0.75rem,env(safe-area-inset-bottom))]" />
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>

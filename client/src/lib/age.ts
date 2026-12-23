@@ -16,3 +16,9 @@ export const isAdultYear = (value: string) => /^\d{4}$/.test(value.trim()) && Nu
  * (New accounts without a birth year give it during onboarding.)
  */
 export const needsAgeCheck = (u: User) => !u.isDemo && (!u.ageConfirmedAt || (u.onboardingCompleted && !u.birthYear));
+
+/** The age Future You speaks from: 30, or a few years ahead for anyone past that. */
+export function futureAge(user: Pick<User, 'birthYear'> | null): number {
+  const today = user?.birthYear ? new Date().getFullYear() - user.birthYear : 20;
+  return today < 30 ? 30 : today + 5;
+}

@@ -4,6 +4,8 @@ import type { Frequency } from './shared';
 
 /** A repeating charge Vireo found that isn't tracked yet. */
 export interface Suggestion {
+  /** The price before it went up. */
+  was: number | null;
   key: string;
   name: string;
   amount: number;

@@ -13,6 +13,8 @@ import { useToast } from '@/context/ToastContext';
 import api, { apiErrorMessage } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import type { Category } from '@/types';
+import { askAbout } from '@/lib/coach-questions';
+import { AskButton } from '../chat/AskButton';
 import { whole } from '../format';
 import type { Affordability, AffordForm, Forecast } from './types';
 import { day } from './useForecast';
@@ -235,6 +237,7 @@ export function AffordCard({ forecast, form, onForm, onPlanned }: Props) {
               </Button>
             </div>
           )}
+          <AskButton question={askAbout.purchase(label, amount)} label="Ask Future You about this" size="md" className="self-center" />
         </div>
       )}
     </Card>

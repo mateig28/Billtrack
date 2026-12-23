@@ -11,6 +11,7 @@ import { RecentCard } from '@/components/home/RecentCard';
 import { UpcomingCard } from '@/components/home/UpcomingCard';
 import { InsightsCarousel } from '@/components/home/InsightsCarousel';
 import { RoastHomeCard } from '@/components/roast/RoastHomeCard';
+import { AskCard } from '@/components/home/AskCard';
 import { useHomeData, type HomeData } from '@/components/home/useHomeData';
 
 // The chart library is big and sits below the balance, so it must not hold the balance up.
@@ -67,6 +68,8 @@ export function DashboardPage() {
         payday={user?.payday}
         onRetry={reload}
       />
+
+      <AskCard />
 
       <InsightsCarousel onMoneyMoved={refresh} />
 

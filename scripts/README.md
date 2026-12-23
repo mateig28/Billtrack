@@ -6,7 +6,7 @@ In Git Bash on Windows, put `MSYS_NO_PATHCONV=1` in front when passing `PATHS=/â
 
 ## Checks
 
-Each has a shortcut: `npm run smoke:final`, `smoke:api`, `smoke:pages`, `smoke:shell`, `smoke:smart`, `smoke:future`, `smoke:planning`, `smoke:agegate`, `smoke:ai-errors`, and `npm run demo:warm`.
+Each has a shortcut: `npm run smoke:final`, `smoke:api`, `smoke:pages`, `smoke:shell`, `smoke:smart`, `smoke:future`, `smoke:planning`, `smoke:chat`, `smoke:agegate`, `smoke:ai-errors`, and `npm run demo:warm`.
 
 | Script | What it proves | Where |
 |---|---|---|
@@ -16,6 +16,7 @@ Each has a shortcut: `npm run smoke:final`, `smoke:api`, `smoke:pages`, `smoke:s
 | `smoke-shell.mjs` | Add sheet, menu, theme, and sessions that survive a bad connection | anywhere |
 | `smoke-smart.mjs` | Repeating payments, statement import with undo, Snap | anywhere |
 | `smoke-future.mjs` | Future You, What-if, chat. `ASK=1` sends real questions and uses AI quota | anywhere |
+| `smoke-chat.mjs` | One chat from Home, wishlist, price check, insight and goal; the demo answers all without the AI | anywhere |
 | `smoke-planning.mjs` | Forecast, Can I afford it, wishlist, subscriptions, roast | anywhere |
 | `demo-warm.mjs` | The demo's ready answers need no AI call | anywhere |
 | `smoke-agegate.mjs` | The one-time 18+ check for older accounts | local, `dev` schema |

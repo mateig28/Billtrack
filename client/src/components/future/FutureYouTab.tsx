@@ -1,6 +1,6 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Camera, FileUp, Info, Sprout } from 'lucide-react';
+import { Camera, FileUp, Info, MessageCircle, Sprout } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
@@ -10,7 +10,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { CategoryIcon } from '@/lib/categories';
 import { CASH_RETURN, comparePaths, round2 } from '@/lib/engine';
 import { cn } from '@/lib/utils';
-import { FutureChat } from '@/components/future/FutureChat';
+import { useAuth } from '@/context/AuthContext';
+import { useChat } from '@/components/future/chat/ChatProvider';
+import { futureAge } from '@/lib/age';
 import { exact, roughCount, whole } from './format';
 import { RangeField } from './RangeField';
 import type { FutureOverview } from './types';
@@ -37,12 +39,14 @@ interface Props {
 }
 
 export function FutureYouTab({ overview, state, onChange }: Props) {
+  const { user } = useAuth();
+  const { openChat, preload } = useChat();
   const { monthlyNet, monthlyExpenses, monthlyIncome, categories } = overview;
 
   const today = overview.age ?? ASSUMED_AGE;
   const minAge = Math.max(25, today + 1);
   const maxAge = Math.max(40, minAge + 10);
-  const defaultAge = today < 30 ? 30 : today + 5;
+  const defaultAge = futureAge(user);
   const age = Math.min(maxAge, Math.max(minAge, state.age ?? defaultAge));
   const years = age - today;
 
@@ -73,6 +77,9 @@ export function FutureYouTab({ overview, state, onChange }: Props) {
         <h2 id="meet-heading" className="font-display-tight text-3xl leading-tight text-text lg:text-4xl">
           Meet you at {age}.
         </h2>
+        <Button className="self-start" onPointerEnter={preload} onFocus={preload} onClick={() => openChat({ age })}>
+          <MessageCircle aria-hidden="true" /> Talk to Future You
+        </Button>
         <div className="max-w-md">
           <RangeField label="Age" display={`${age}`} value={age} min={minAge} max={maxAge} step={1} onChange={(v) => onChange({ age: v })} />
         </div>
@@ -185,8 +192,6 @@ export function FutureYouTab({ overview, state, onChange }: Props) {
           </Card>
         </>
       )}
-
-      <FutureChat age={age} />
     </div>
   );
 }

@@ -7,7 +7,9 @@ import {
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { AskButton } from '@/components/future/chat/AskButton';
 import api, { apiErrorMessage } from '@/lib/api';
+import { askAbout } from '@/lib/coach-questions';
 import { formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -151,16 +153,19 @@ export function InsightsCarousel({ onMoneyMoved }: InsightsCarouselProps) {
                 </Button>
               </div>
               <p className="flex-1 text-sm text-text-2">{insight.body}</p>
-              {cta &&
-                ('to' in cta ? (
-                  <Button asChild variant="secondary" size="sm" className="self-start">
-                    <Link to={cta.to}>{cta.label}</Link>
-                  </Button>
-                ) : (
-                  <Button size="sm" className="self-start" loading={moving === insight.id} onClick={() => void deposit(insight, cta.deposit.goalId, cta.deposit.amount)}>
-                    {cta.label}
-                  </Button>
-                ))}
+              <div className="flex flex-wrap items-center gap-2">
+                {cta &&
+                  ('to' in cta ? (
+                    <Button asChild variant="secondary" size="sm">
+                      <Link to={cta.to}>{cta.label}</Link>
+                    </Button>
+                  ) : (
+                    <Button size="sm" loading={moving === insight.id} onClick={() => void deposit(insight, cta.deposit.goalId, cta.deposit.amount)}>
+                      {cta.label}
+                    </Button>
+                  ))}
+                <AskButton question={askAbout.insight(insight.title)} label="Ask" aria-label={`Ask Future You about: ${insight.title}`} />
+              </div>
             </li>
           );
         })}

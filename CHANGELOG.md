@@ -16,6 +16,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **What-if** — play with monthly amounts, years and returns, try ready-made ideas from your own numbers, and see when you'd reach each goal.
 - **Apply to a goal** — like a pace? Set it on a goal: its target date moves to match, and Goals shows what to put aside each month.
 - **Talk to Future You** — ask where your money goes or whether you can afford something, and get a short answer built on your real numbers.
+- **Ask from anywhere** — a card right under your balance opens the chat, and so do wishlist items, price checks, goals and insight cards, with the question already typed. It's one conversation, wherever you open it: full screen on your phone, a side panel on a computer.
+- **Future You remembers further back** — ask "am I doing better than last year?" and the answer compares the two, month for month.
 - **A new look: Vireo** — Billtrack is now Vireo. Deep forest greens, ivory and mint, an elegant serif for headings, and calm hairline cards instead of neon.
 - **Light and dark themes** — dark by default, one tap to switch, remembered on your device with no flash on load.
 - **Install it like an app** — add Vireo to your home screen; it opens full-screen with its own icon and loads fast even on a shaky connection.

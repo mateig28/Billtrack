@@ -4,6 +4,8 @@ import { ExternalLink, Target, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Money } from '@/components/ui/money';
+import { AskButton } from '@/components/future/chat/AskButton';
+import { askAbout } from '@/lib/coach-questions';
 import { ProgressRing } from '@/components/ui/progress-ring';
 import type { Verdict, Wish } from './types';
 
@@ -94,8 +96,10 @@ export function WishCard({ item, now, busy, onBuy, onSkip, onRemove }: WishCardP
         </div>
       </div>
 
+      <AskButton question={askAbout.wish(item.name, item.price)} label="Ask Future You about this" className="mt-auto -ml-3 self-start" />
+
       {ready ? (
-        <div className="mt-auto flex gap-2">
+        <div className="flex gap-2">
           <Button className="flex-1" disabled={busy} onClick={() => onSkip(item)}>
             Let it go
           </Button>
@@ -104,7 +108,7 @@ export function WishCard({ item, now, busy, onBuy, onSkip, onRemove }: WishCardP
           </Button>
         </div>
       ) : (
-        <div className="mt-auto flex items-center justify-between gap-3 border-t border-border pt-3">
+        <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
           <span className="text-caption text-text-3">Buy unlocks when the timer ends.</span>
           <Button variant="secondary" size="sm" disabled={busy} onClick={() => onSkip(item)}>
             Let it go

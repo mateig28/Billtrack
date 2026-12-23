@@ -27,8 +27,8 @@ function merge(a: ChatMessage[], b: ChatMessage[]): ChatMessage[] {
   return [...byId.values()].sort((x, y) => x.createdAt.localeCompare(y.createdAt));
 }
 
-/** The conversation with Future You: history, the question in flight, what went wrong, and the draft. */
-export function useFutureChat(age: number) {
+/** The conversation with Future You: history, the question in flight, what went wrong, and the draft. Loads once `active`. */
+export function useFutureChat(active: boolean) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [history, setHistory] = useState<HistoryState>('loading');
   const [pending, setPending] = useState<string | null>(null);
@@ -68,13 +68,14 @@ export function useFutureChat(age: number) {
   }, []);
 
   useEffect(() => {
+    if (!active) return;
     void loadHistory();
-    if (inflight && inflight.token === localStorage.getItem(TOKEN_KEY)) void follow(inflight.question, inflight.request);
-  }, [loadHistory, follow]);
+    if (inflight && !busy.current && inflight.token === localStorage.getItem(TOKEN_KEY)) void follow(inflight.question, inflight.request);
+  }, [active, loadHistory, follow]);
 
   /** Ask a question. Returns false when nothing was sent (empty, or still waiting for an answer). */
   const send = useCallback(
-    (text: string): boolean => {
+    (text: string, age: number): boolean => {
       const question = text.trim().slice(0, MAX_LENGTH);
       if (!question || busy.current) return false;
       const request = api
@@ -90,7 +91,7 @@ export function useFutureChat(age: number) {
       setDraft((current) => (current.trim() === question ? '' : current));
       return true;
     },
-    [age, follow],
+    [follow],
   );
 
   const reset = useCallback(async () => {
@@ -124,4 +125,4 @@ export function useFutureChat(age: number) {
   };
 }
 
-export type FutureChatState = ReturnType<typeof useFutureChat>;
+export type FutureChatState = Omit<ReturnType<typeof useFutureChat>, 'send'> & { send: (text: string) => boolean };

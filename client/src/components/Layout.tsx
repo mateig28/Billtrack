@@ -13,6 +13,7 @@ import { AddSheet, DATA_CHANGED_EVENT } from './shell/AddSheet';
 import { ProfileSheet } from './shell/ProfileSheet';
 import { DemoBanner } from './shell/DemoBanner';
 import { RouteError } from './RouteError';
+import { ChatProvider } from './future/chat/ChatProvider';
 import { useWishlistBadge } from './wishlist/useWishlistBadge';
 
 function PageFallback() {
@@ -101,107 +102,109 @@ export function Layout() {
   const [tabsLeft, tabsRight] = [PRIMARY_NAV.slice(0, 2), PRIMARY_NAV.slice(2)];
 
   return (
-    <div className="vireo-shell min-h-dvh bg-bg text-text">
-      <a
-        href="#main"
-        className="sr-only z-50 rounded-md bg-brand px-4 py-3 text-sm font-semibold text-on-brand focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
-      >
-        Skip to content
-      </a>
-
-      {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-(--sidebar-w) flex-col border-r border-border bg-surface lg:flex">
-        <div className="flex h-20 items-center px-6">
-          <NavLink to="/" aria-label="Vireo home">
-            <Logo variant="lockup" className="h-8" />
-          </NavLink>
-        </div>
-        <div className="px-4">
-          <Button block onClick={() => setAddOpen(true)}>
-            <Plus /> Add
-          </Button>
-        </div>
-        <nav aria-label="Main" className="mt-5 flex flex-1 flex-col gap-1 overflow-y-auto px-3">
-          {PRIMARY_NAV.map((item) => (
-            <SidebarLink key={item.to} item={item} badge={badgeFor(item)} />
-          ))}
-          <div className="label-caps mt-5 mb-1.5 px-3">More</div>
-          {moreItems.map((item) => (
-            <SidebarLink key={item.to} item={item} />
-          ))}
-        </nav>
-        <div className="flex flex-col gap-1 border-t border-border p-3">
-          <ThemeToggle withLabel />
-          <div className="flex items-center gap-3 rounded-md px-3 py-2">
-            <Avatar name={user?.displayName || user?.username || '?'} size="sm" />
-            <span className="min-w-0 flex-1 truncate text-sm font-medium text-text">{user?.displayName || user?.username}</span>
-            <button
-              type="button"
-              onClick={() => logout()}
-              aria-label="Log out"
-              className="grid size-9 place-items-center rounded-sm text-text-3 outline-none hover:bg-surface-3 hover:text-text focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <LogOut className="size-4.5" strokeWidth={1.75} />
-            </button>
-          </div>
-        </div>
-      </aside>
-
-      {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex h-(--topbar-h) items-center gap-3 border-b border-border bg-bg/85 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-md lg:hidden">
-        <NavLink to="/" aria-label="Vireo home" className="grid size-11 shrink-0 place-items-center">
-          <Logo variant="mark" className="h-7" />
-        </NavLink>
-        <h1 className="min-w-0 flex-1 truncate text-base font-semibold text-text">{titleForPath(pathname)}</h1>
-        <button
-          type="button"
-          onClick={() => setProfileOpen(true)}
-          aria-label="Open menu"
-          className="-mr-1.5 grid size-11 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    <ChatProvider>
+      <div className="vireo-shell min-h-dvh bg-bg text-text">
+        <a
+          href="#main"
+          className="sr-only z-50 rounded-md bg-brand px-4 py-3 text-sm font-semibold text-on-brand focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
         >
-          <Avatar name={user?.displayName || user?.username || '?'} size="sm" />
-        </button>
-      </header>
+          Skip to content
+        </a>
 
-      {/* Page */}
-      <main id="main" tabIndex={-1} className="outline-none lg:pl-(--sidebar-w)">
-        <div className="mx-auto w-full max-w-5xl px-4 pt-5 pb-[calc(var(--tabbar-h)+env(safe-area-inset-bottom)+2rem)] md:px-6 lg:px-10 lg:pt-10 lg:pb-16">
-          <DemoBanner />
-          <RouteError resetKey={pathname}>
-            <Suspense fallback={<PageFallback />}>
-              <Outlet key={dataVersion} />
-            </Suspense>
-          </RouteError>
-        </div>
-      </main>
-
-      {/* Mobile bottom tabs with center Add */}
-      <nav
-        aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
-      >
-        <div className="mx-auto flex h-(--tabbar-h) max-w-lg items-stretch px-2">
-          {tabsLeft.map((item) => (
-            <TabLink key={item.to} item={item} />
-          ))}
-          <div className="flex flex-1 items-center justify-center">
-            <button
-              type="button"
-              onClick={() => setAddOpen(true)}
-              aria-label="Add"
-              className="-mt-6 grid size-14 place-items-center rounded-full bg-brand text-on-brand shadow-float ring-4 ring-bg outline-none transition-transform duration-(--dur-fast) ease-vireo hover:bg-brand-strong active:scale-95 focus-visible:ring-brand-soft"
-            >
-              <Plus className="size-6" strokeWidth={2} aria-hidden="true" />
-            </button>
+        {/* Desktop sidebar */}
+        <aside className="fixed inset-y-0 left-0 z-30 hidden w-(--sidebar-w) flex-col border-r border-border bg-surface lg:flex">
+          <div className="flex h-20 items-center px-6">
+            <NavLink to="/" aria-label="Vireo home">
+              <Logo variant="lockup" className="h-8" />
+            </NavLink>
           </div>
-          {tabsRight.map((item) => (
-            <TabLink key={item.to} item={item} badge={badgeFor(item)} />
-          ))}
-        </div>
-      </nav>
+          <div className="px-4">
+            <Button block onClick={() => setAddOpen(true)}>
+              <Plus /> Add
+            </Button>
+          </div>
+          <nav aria-label="Main" className="mt-5 flex flex-1 flex-col gap-1 overflow-y-auto px-3">
+            {PRIMARY_NAV.map((item) => (
+              <SidebarLink key={item.to} item={item} badge={badgeFor(item)} />
+            ))}
+            <div className="label-caps mt-5 mb-1.5 px-3">More</div>
+            {moreItems.map((item) => (
+              <SidebarLink key={item.to} item={item} />
+            ))}
+          </nav>
+          <div className="flex flex-col gap-1 border-t border-border p-3">
+            <ThemeToggle withLabel />
+            <div className="flex items-center gap-3 rounded-md px-3 py-2">
+              <Avatar name={user?.displayName || user?.username || '?'} size="sm" />
+              <span className="min-w-0 flex-1 truncate text-sm font-medium text-text">{user?.displayName || user?.username}</span>
+              <button
+                type="button"
+                onClick={() => logout()}
+                aria-label="Log out"
+                className="grid size-9 place-items-center rounded-sm text-text-3 outline-none hover:bg-surface-3 hover:text-text focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <LogOut className="size-4.5" strokeWidth={1.75} />
+              </button>
+            </div>
+          </div>
+        </aside>
 
-      <AddSheet open={addOpen} onOpenChange={setAddOpen} />
-      <ProfileSheet open={profileOpen} onOpenChange={setProfileOpen} />
-    </div>
+        {/* Mobile top bar */}
+        <header className="sticky top-0 z-30 flex h-(--topbar-h) items-center gap-3 border-b border-border bg-bg/85 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-md lg:hidden">
+          <NavLink to="/" aria-label="Vireo home" className="grid size-11 shrink-0 place-items-center">
+            <Logo variant="mark" className="h-7" />
+          </NavLink>
+          <h1 className="min-w-0 flex-1 truncate text-base font-semibold text-text">{titleForPath(pathname)}</h1>
+          <button
+            type="button"
+            onClick={() => setProfileOpen(true)}
+            aria-label="Open menu"
+            className="-mr-1.5 grid size-11 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Avatar name={user?.displayName || user?.username || '?'} size="sm" />
+          </button>
+        </header>
+
+        {/* Page */}
+        <main id="main" tabIndex={-1} className="outline-none lg:pl-(--sidebar-w)">
+          <div className="mx-auto w-full max-w-5xl px-4 pt-5 pb-[calc(var(--tabbar-h)+env(safe-area-inset-bottom)+2rem)] md:px-6 lg:px-10 lg:pt-10 lg:pb-16">
+            <DemoBanner />
+            <RouteError resetKey={pathname}>
+              <Suspense fallback={<PageFallback />}>
+                <Outlet key={dataVersion} />
+              </Suspense>
+            </RouteError>
+          </div>
+        </main>
+
+        {/* Mobile bottom tabs with center Add */}
+        <nav
+          aria-label="Main"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+        >
+          <div className="mx-auto flex h-(--tabbar-h) max-w-lg items-stretch px-2">
+            {tabsLeft.map((item) => (
+              <TabLink key={item.to} item={item} />
+            ))}
+            <div className="flex flex-1 items-center justify-center">
+              <button
+                type="button"
+                onClick={() => setAddOpen(true)}
+                aria-label="Add"
+                className="-mt-6 grid size-14 place-items-center rounded-full bg-brand text-on-brand shadow-float ring-4 ring-bg outline-none transition-transform duration-(--dur-fast) ease-vireo hover:bg-brand-strong active:scale-95 focus-visible:ring-brand-soft"
+              >
+                <Plus className="size-6" strokeWidth={2} aria-hidden="true" />
+              </button>
+            </div>
+            {tabsRight.map((item) => (
+              <TabLink key={item.to} item={item} badge={badgeFor(item)} />
+            ))}
+          </div>
+        </nav>
+
+        <AddSheet open={addOpen} onOpenChange={setAddOpen} />
+        <ProfileSheet open={profileOpen} onOpenChange={setProfileOpen} />
+      </div>
+    </ChatProvider>
   );
 }

@@ -5,6 +5,7 @@ import { authenticate, AuthRequest } from '../middleware/auth';
 import { MAX_AMOUNT } from '../lib/fields';
 import { handle, parseOr400, z } from '../lib/http';
 import { money } from '../lib/money';
+import { liveStatus } from '../lib/wish-status';
 import { assessPurchase } from '../engine/forecast';
 import { loadForecast, type Forecast } from '../engine/context';
 import { VERDICT_TITLES } from './forecast';
@@ -24,11 +25,6 @@ const itemSchema = z.object({
     .optional(),
   reason: z.string().trim().max(200).nullable().optional(),
 });
-
-/** Status is computed on read: a cooling item whose time is up is "ready". */
-export function liveStatus(item: Pick<WishlistItem, 'status' | 'cooldownEndsAt'>, now = new Date()) {
-  return item.status === 'cooling' && item.cooldownEndsAt <= now ? 'ready' : item.status;
-}
 
 /** "16 hours of work" with an hourly rate, else "1.2 weeks of your money in". */
 function effort(price: number, f: Forecast): string | null {
