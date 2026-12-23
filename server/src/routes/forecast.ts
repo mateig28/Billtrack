@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { authenticate, AuthRequest } from '../middleware/auth';
+import { dateField, MAX_AMOUNT } from '../lib/fields';
 import { handle, parseOr400, z } from '../lib/http';
 import { money } from '../lib/money';
 import { assessPurchase, dayKey, HORIZON } from '../engine/forecast';
@@ -35,8 +36,8 @@ router.get(
 );
 
 const affordSchema = z.object({
-  amount: z.number({ error: 'Enter a price' }).positive('The price should be more than zero').max(1_000_000),
-  date: z.coerce.date().optional(),
+  amount: z.number({ error: 'Enter a price' }).positive('The price should be more than zero').max(MAX_AMOUNT, 'That price is too large'),
+  date: dateField().optional(),
 });
 
 export const VERDICT_TITLES = { comfortable: 'Yes, comfortably', tight: 'Yes, but tight', not_yet: 'Not yet' } as const;

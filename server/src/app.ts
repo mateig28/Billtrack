@@ -1,5 +1,4 @@
 import express from 'express';
-import cors from 'cors';
 import dotenv from 'dotenv';
 import path from 'path';
 
@@ -30,7 +29,7 @@ dotenv.config();
 
 const app = express();
 
-app.use(cors());
+app.disable('x-powered-by');
 app.set('trust proxy', true);
 app.use(express.json({ limit: '4mb' }));
 
@@ -62,7 +61,16 @@ app.get('/api/health', (_req, res) => {
   res.json({ ok: true });
 });
 
-app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+app.use('/api', (_req, res) => {
+  res.status(404).json({ error: 'There’s nothing at this address.' });
+});
+
+app.use((err: Error & { status?: number; type?: string }, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  // Broken JSON or an oversized upload: the sender's mistake. Not logged, because the error carries the raw body.
+  if (err.type?.startsWith('entity.') || err.type?.startsWith('encoding.')) {
+    res.status(err.status ?? 400).json({ error: err.type === 'entity.too.large' ? 'That’s too big to send. Try a smaller file.' : 'We couldn’t read that request.' });
+    return;
+  }
   console.error('Unexpected error:', err);
   res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
 });

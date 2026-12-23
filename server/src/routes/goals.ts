@@ -1,244 +1,131 @@
-import { Router, Response } from 'express';
+import { Router } from 'express';
 import { prisma } from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
-import { calculateGoalProgress } from '../engine/goals';
+import { amountField, dateField, paymentMethodField } from '../lib/fields';
+import { handle, parseOr400, z } from '../lib/http';
+import { calculateGoalProgress, GOAL_PURCHASE } from '../engine/goals';
 
 const router = Router();
+const NOT_FOUND = { error: 'Goal not found' };
 
-/** Accepts an ISO date string; null/'' clears it; anything unparsable is ignored. */
-function parseDeadline(value: unknown): Date | null | undefined {
-  if (value === null || value === '') return null;
-  if (typeof value !== 'string') return undefined;
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? undefined : d;
-}
-
-// GET /api/finance/goals — list goals with progress computed from savings
-router.get('/goals', authenticate, async (req: AuthRequest, res: Response) => {
-  try {
-    const userId = req.user!.userId;
-    const activeGoals = await calculateGoalProgress(userId);
-
-    // Completed goals (with currentAmount = targetAmount)
-    const completedGoals = await prisma.savingGoal.findMany({
-      where: { userId, isCompleted: true },
-      orderBy: { completedAt: 'desc' },
-    });
-
-    const completedWithProgress = completedGoals.map((g) => ({
-      ...g,
-      currentAmount: g.targetAmount,
-      progressPercent: 100,
-    }));
-
-    res.status(200).json([...activeGoals, ...completedWithProgress]);
-  } catch (err) {
-    console.error('Failed to list goals:', err);
-    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
-  }
+const goalSchema = z.object({
+  name: z.string({ error: 'Give your goal a name' }).trim().min(1, 'Give your goal a name').max(60, 'Keep the goal name under 60 characters'),
+  targetAmount: amountField('The target should be more than zero'),
+  /** null or '' clears it */
+  deadline: z.union([z.literal('').transform(() => null), z.null(), dateField('Check that deadline')]).optional(),
 });
 
-// POST /api/finance/goals — create a new goal
-router.post('/goals', authenticate, async (req: AuthRequest, res: Response) => {
-  try {
-    const { name, targetAmount, priority, deadline } = req.body;
+// GET /api/finance/goals — active goals with progress from savings, then the ones already reached
+router.get(
+  '/goals',
+  authenticate,
+  handle<AuthRequest>(async (req, res) => {
     const userId = req.user!.userId;
+    const [active, completed] = await Promise.all([
+      calculateGoalProgress(userId),
+      prisma.savingGoal.findMany({ where: { userId, isCompleted: true }, orderBy: { completedAt: 'desc' } }),
+    ]);
+    res.json([...active, ...completed.map((g) => ({ ...g, currentAmount: g.targetAmount, progressPercent: 100 }))]);
+  }),
+);
 
-    if (!name || targetAmount === undefined) {
-      res.status(400).json({ error: 'Name and target amount are required' });
-      return;
-    }
-
-    if (typeof targetAmount !== 'number' || targetAmount <= 0) {
-      res.status(400).json({ error: 'Target amount must be a positive number' });
-      return;
-    }
-
-    // If no priority is given, put it at the end
-    let finalPriority = priority;
-    if (finalPriority === undefined) {
-      const maxGoal = await prisma.savingGoal.findFirst({
-        where: { userId, isCompleted: false },
-        orderBy: { priority: 'desc' },
-      });
-      finalPriority = (maxGoal?.priority ?? 0) + 1;
-    }
-
-    const goal = await prisma.savingGoal.create({
-      data: {
-        name,
-        targetAmount,
-        priority: finalPriority,
-        deadline: parseDeadline(deadline) ?? null,
-        userId,
-      },
-    });
-
-    res.status(201).json(goal);
-  } catch (err) {
-    console.error('Failed to create goal:', err);
-    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
-  }
-});
-
-// PUT /api/finance/goals/reorder — reorder goal priorities
-router.put('/goals/reorder', authenticate, async (req: AuthRequest, res: Response) => {
-  try {
-    const { orderedIds } = req.body as { orderedIds: string[] };
+// POST /api/finance/goals — new goals go to the end of the queue
+router.post(
+  '/goals',
+  authenticate,
+  handle<AuthRequest>(async (req, res) => {
+    const body = parseOr400(goalSchema, req.body, res);
+    if (!body) return;
     const userId = req.user!.userId;
+    const last = await prisma.savingGoal.findFirst({ where: { userId, isCompleted: false }, orderBy: { priority: 'desc' } });
+    res.status(201).json(await prisma.savingGoal.create({ data: { ...body, priority: (last?.priority ?? 0) + 1, userId } }));
+  }),
+);
 
-    if (!Array.isArray(orderedIds)) {
-      res.status(400).json({ error: 'orderedIds must be an array' });
-      return;
-    }
-
-    // Update priorities in order
-    await prisma.$transaction(
-      orderedIds.map((goalId, index) =>
-        prisma.savingGoal.updateMany({
-          where: { id: goalId, userId },
-          data: { priority: index + 1 },
-        })
-      )
-    );
-
-    res.status(200).json({ message: 'Order updated' });
-  } catch (err) {
-    console.error('Failed to reorder goals:', err);
-    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
-  }
-});
-
-// PUT /api/finance/goals/:id — update a goal
-router.put('/goals/:id', authenticate, async (req: AuthRequest, res: Response) => {
-  try {
-    const { id } = req.params;
-    const { name, targetAmount, priority, deadline } = req.body;
+// PUT /api/finance/goals/reorder { orderedIds }
+router.put(
+  '/goals/reorder',
+  authenticate,
+  handle<AuthRequest>(async (req, res) => {
+    const body = parseOr400(z.object({ orderedIds: z.array(z.string(), { error: 'orderedIds must be an array' }).max(200) }), req.body, res);
+    if (!body) return;
     const userId = req.user!.userId;
+    await prisma.$transaction(body.orderedIds.map((id, i) => prisma.savingGoal.updateMany({ where: { id, userId }, data: { priority: i + 1 } })));
+    res.json({ message: 'Order updated' });
+  }),
+);
 
-    const existing = await prisma.savingGoal.findUnique({ where: { id } });
+// PUT /api/finance/goals/:id
+router.put(
+  '/goals/:id',
+  authenticate,
+  handle<AuthRequest>(async (req, res) => {
+    const body = parseOr400(goalSchema.partial(), req.body, res);
+    if (!body) return;
+    const existing = await prisma.savingGoal.findFirst({ where: { id: req.params.id, userId: req.user!.userId } });
     if (!existing) {
-      res.status(404).json({ error: 'Goal not found' });
+      res.status(404).json(NOT_FOUND);
       return;
     }
+    res.json(await prisma.savingGoal.update({ where: { id: existing.id }, data: body }));
+  }),
+);
 
-    if (existing.userId !== userId) {
-      res.status(403).json({ error: "You don't have permission to edit this goal" });
-      return;
-    }
-
-    if (targetAmount !== undefined && (typeof targetAmount !== 'number' || targetAmount <= 0)) {
-      res.status(400).json({ error: 'Target amount must be a positive number' });
-      return;
-    }
-
-    const updated = await prisma.savingGoal.update({
-      where: { id },
-      data: {
-        ...(name && { name }),
-        ...(targetAmount !== undefined && { targetAmount }),
-        ...(priority !== undefined && { priority }),
-        ...(deadline !== undefined && { deadline: parseDeadline(deadline) ?? null }),
-      },
-    });
-
-    res.status(200).json(updated);
-  } catch (err) {
-    console.error('Failed to update goal:', err);
-    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
-  }
-});
-
-// POST /api/finance/goals/:id/complete — mark a goal as bought + create an expense
-router.post('/goals/:id/complete', authenticate, async (req: AuthRequest, res: Response) => {
-  try {
-    const { id } = req.params;
-    const { paymentMethod } = req.body;
+// POST /api/finance/goals/:id/complete — bought it: the goal moves to "Reached" and the purchase becomes an expense
+router.post(
+  '/goals/:id/complete',
+  authenticate,
+  handle<AuthRequest>(async (req, res) => {
+    const body = parseOr400(z.object({ paymentMethod: paymentMethodField }), req.body, res);
+    if (!body) return;
     const userId = req.user!.userId;
-
-    if (!paymentMethod || !['cash', 'card'].includes(paymentMethod)) {
-      res.status(400).json({ error: 'Payment method ("cash" or "card") is required' });
-      return;
-    }
-
-    const goal = await prisma.savingGoal.findUnique({ where: { id } });
+    const goal = await prisma.savingGoal.findFirst({ where: { id: req.params.id, userId }, include: { user: { select: { currency: true } } } });
     if (!goal) {
-      res.status(404).json({ error: 'Goal not found' });
+      res.status(404).json(NOT_FOUND);
       return;
     }
-
-    if (goal.userId !== userId) {
-      res.status(403).json({ error: "You don't have permission to complete this goal" });
-      return;
-    }
-
-    if (goal.isCompleted) {
-      res.status(400).json({ error: 'This goal is already completed' });
-      return;
-    }
-
-    // Find the first expense category to attach the transaction to
-    // A finished goal is a purchase: record it under "Other" (fallback: first expense category)
-    const expenseCategory =
+    const category =
       (await prisma.category.findFirst({ where: { type: 'expense', name: 'Other' } })) ??
-      (await prisma.category.findFirst({ where: { type: 'expense' }, orderBy: { sortOrder: 'asc' } }));
+      (await prisma.category.findFirstOrThrow({ where: { type: 'expense' }, orderBy: { sortOrder: 'asc' } }));
 
-    if (!expenseCategory) {
-      res.status(500).json({ error: 'No expense categories found' });
-      return;
-    }
-
-    // Mark the goal as completed and create the expense transaction atomically
-    const [updatedGoal] = await prisma.$transaction([
-      prisma.savingGoal.update({
-        where: { id },
-        data: { isCompleted: true, completedAt: new Date() },
-      }),
-      prisma.transaction.create({
+    const done = await prisma.$transaction(async (tx) => {
+      // Claim it first, so a double tap can't record two purchases.
+      const { count } = await tx.savingGoal.updateMany({ where: { id: goal.id, isCompleted: false }, data: { isCompleted: true, completedAt: new Date() } });
+      if (!count) return null;
+      await tx.transaction.create({
         data: {
           type: 'expense',
           amount: goal.targetAmount,
-          currency: 'EUR',
-          note: `Goal completed: ${goal.name}`,
+          currency: goal.user.currency,
+          note: `${GOAL_PURCHASE}${goal.name}`,
           date: new Date(),
-          categoryId: expenseCategory.id,
+          categoryId: category.id,
           userId,
-          paymentMethod,
+          paymentMethod: body.paymentMethod,
         },
-      }),
-    ]);
-
-    res.status(200).json(updatedGoal);
-  } catch (err) {
-    console.error('Failed to complete goal:', err);
-    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
-  }
-});
-
-
-// DELETE /api/finance/goals/:id — delete a goal
-router.delete('/goals/:id', authenticate, async (req: AuthRequest, res: Response) => {
-  try {
-    const { id } = req.params;
-    const userId = req.user!.userId;
-
-    const existing = await prisma.savingGoal.findUnique({ where: { id } });
-    if (!existing) {
-      res.status(404).json({ error: 'Goal not found' });
+      });
+      return tx.savingGoal.findUniqueOrThrow({ where: { id: goal.id } });
+    });
+    if (!done) {
+      res.status(400).json({ error: 'This goal is already completed' });
       return;
     }
+    res.json(done);
+  }),
+);
 
-    if (existing.userId !== userId) {
-      res.status(403).json({ error: "You don't have permission to delete this goal" });
+// DELETE /api/finance/goals/:id
+router.delete(
+  '/goals/:id',
+  authenticate,
+  handle<AuthRequest>(async (req, res) => {
+    const { count } = await prisma.savingGoal.deleteMany({ where: { id: req.params.id, userId: req.user!.userId } });
+    if (!count) {
+      res.status(404).json(NOT_FOUND);
       return;
     }
-
-    await prisma.savingGoal.delete({ where: { id } });
-    res.status(200).json({ message: 'Goal deleted' });
-  } catch (err) {
-    console.error('Failed to delete goal:', err);
-    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
-  }
-});
+    res.json({ message: 'Goal deleted' });
+  }),
+);
 
 export default router;

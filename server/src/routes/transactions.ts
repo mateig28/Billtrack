@@ -1,253 +1,143 @@
-import { Router, Response } from 'express';
+import { Router } from 'express';
 import { prisma } from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
+import { amountField, categoryOfType, dateField, monthQuery, ownsSubcategory, pageQuery, paymentMethodField, WRONG_CATEGORY, WRONG_SUBCATEGORY } from '../lib/fields';
+import { handle, parseOr400, z } from '../lib/http';
+import { monthRange } from '../lib/dates';
 
 const router = Router();
+const include = { category: true, subcategory: true } as const;
+const NOT_FOUND = { error: 'Transaction not found' };
 
-// POST /api/finance/transactions — create a new transaction (any authenticated user)
-router.post('/transactions', authenticate, async (req: AuthRequest, res: Response) => {
-  try {
-    const { type, amount, currency, note, date, categoryId, subcategoryId, paymentMethod, isPending, merchant } = req.body;
+const text = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, `Keep it under ${max} characters`)
+    .nullish()
+    .transform((s) => (s === undefined ? undefined : s || null));
 
-    if (!type || amount === undefined || !categoryId) {
-      res.status(400).json({ error: 'Type, amount and category are required' });
+const createSchema = z.object({
+  type: z.enum(['income', 'expense'], { error: 'Type must be "income" or "expense"' }),
+  amount: amountField(),
+  currency: z.string().regex(/^[A-Z]{3}$/, 'Check that currency').optional(),
+  note: text(200),
+  merchant: text(80),
+  date: dateField().optional(),
+  categoryId: z.string({ error: 'Pick a category' }).min(1, 'Pick a category'),
+  subcategoryId: z.string().nullish().transform((s) => (s === undefined ? undefined : s || null)),
+  paymentMethod: paymentMethodField.nullish(),
+  isPending: z.boolean().optional(),
+});
+const updateSchema = createSchema.partial();
+
+// POST /api/finance/transactions
+router.post(
+  '/transactions',
+  authenticate,
+  handle<AuthRequest>(async (req, res) => {
+    const body = parseOr400(createSchema, req.body, res);
+    if (!body) return;
+    const userId = req.user!.userId;
+    if (!(await categoryOfType(body.categoryId, body.type))) {
+      res.status(400).json(WRONG_CATEGORY);
       return;
     }
-
-    if (!['income', 'expense', 'savings'].includes(type)) {
-      res.status(400).json({ error: 'Type must be "income", "expense" or "savings"' });
+    if (body.subcategoryId && !(await ownsSubcategory(userId, body.subcategoryId, body.categoryId))) {
+      res.status(400).json(WRONG_SUBCATEGORY);
       return;
     }
+    res.status(201).json(await prisma.transaction.create({ data: { ...body, userId }, include }));
+  }),
+);
 
-    if (typeof amount !== 'number' || amount <= 0) {
-      res.status(400).json({ error: 'Amount must be a positive number' });
-      return;
-    }
-
-    if (paymentMethod && !['cash', 'card'].includes(paymentMethod)) {
-      res.status(400).json({ error: 'Payment method must be "cash" or "card"' });
-      return;
-    }
-
-    const category = await prisma.category.findUnique({ where: { id: categoryId } });
-    if (!category) {
-      res.status(400).json({ error: 'That category does not exist' });
-      return;
-    }
-
-    const transaction = await prisma.transaction.create({
-      data: {
-        type,
-        amount,
-        currency: currency || 'EUR',
-        note: note || null,
-        merchant: typeof merchant === 'string' && merchant.trim() ? merchant.trim().slice(0, 80) : null,
-        date: date ? new Date(date) : new Date(),
-        categoryId,
-        subcategoryId: subcategoryId || null,
-        userId: req.user!.userId,
-        paymentMethod: paymentMethod || null,
-        isPending: isPending === true,
-      },
-      include: {
-        category: true,
-        subcategory: true,
-      },
-    });
-
-    res.status(201).json(transaction);
-  } catch (err) {
-    console.error('Failed to create transaction:', err);
-    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
-  }
+const listQuery = pageQuery.extend({
+  type: z.enum(['income', 'expense']).optional().catch(undefined),
+  categoryId: z.string().optional().catch(undefined),
+  pending: z.string().optional().catch(undefined),
 });
 
-// GET /api/finance/transactions — list with filters and pagination
-// Query param `pending=true` returns planned transactions, otherwise regular ones
-router.get('/transactions', authenticate, async (req: AuthRequest, res: Response) => {
-  try {
-    const {
-      month,
-      year,
-      type,
-      categoryId,
-      pending,
-      page = '1',
-      limit = '20',
-    } = req.query;
-
-    const pageNum = parseInt(page as string, 10) || 1;
-    const limitNum = parseInt(limit as string, 10) || 20;
-    const skip = (pageNum - 1) * limitNum;
-
-    const showPending = pending === 'true';
-
-    const where: Record<string, unknown> = {
-      userId: req.user!.userId,
-      isPending: showPending,
-    };
-
-    if (type) where.type = type;
-    if (categoryId) where.categoryId = categoryId;
-
-    if (month && year) {
-      const m = parseInt(month as string, 10);
-      const y = parseInt(year as string, 10);
-      const startDate = new Date(y, m - 1, 1);
-      const endDate = new Date(y, m, 1);
-      where.date = { gte: startDate, lt: endDate };
-    } else if (year) {
-      const y = parseInt(year as string, 10);
-      where.date = { gte: new Date(y, 0, 1), lt: new Date(y + 1, 0, 1) };
+// GET /api/finance/transactions?month=&year=&type=&categoryId=&page=&limit= — `pending=true` lists planned ones instead
+router.get(
+  '/transactions',
+  authenticate,
+  handle<AuthRequest>(async (req, res) => {
+    const { page, limit, type, categoryId, pending } = listQuery.parse(req.query);
+    let date: ReturnType<typeof monthRange> | undefined;
+    if (req.query.month !== undefined || req.query.year !== undefined) {
+      const q = parseOr400(monthQuery, req.query, res);
+      if (!q) return;
+      date = monthRange(q.year, q.month);
     }
-
-    const [transactions, total] = await Promise.all([
-      prisma.transaction.findMany({
-        where,
-        include: { category: true, subcategory: true },
-        orderBy: { date: 'desc' },
-        skip,
-        take: limitNum,
-      }),
+    const where = { userId: req.user!.userId, isPending: pending === 'true', type, categoryId, date };
+    const [data, total] = await Promise.all([
+      // The second sort key keeps pages stable: many transactions share a date.
+      prisma.transaction.findMany({ where, include, orderBy: [{ date: 'desc' }, { createdAt: 'desc' }, { id: 'asc' }], skip: (page - 1) * limit, take: limit }),
       prisma.transaction.count({ where }),
     ]);
+    res.json({ data, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } });
+  }),
+);
 
-    res.status(200).json({
-      data: transactions,
-      pagination: {
-        page: pageNum,
-        limit: limitNum,
-        total,
-        totalPages: Math.ceil(total / limitNum),
-      },
-    });
-  } catch (err) {
-    console.error('Failed to list transactions:', err);
-    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
-  }
-});
-
-// PUT /api/finance/transactions/:id — edit your own transaction
-router.put('/transactions/:id', authenticate, async (req: AuthRequest, res: Response) => {
-  try {
-    const { id } = req.params;
-
-    const existing = await prisma.transaction.findUnique({ where: { id } });
+// PUT /api/finance/transactions/:id
+router.put(
+  '/transactions/:id',
+  authenticate,
+  handle<AuthRequest>(async (req, res) => {
+    const body = parseOr400(updateSchema, req.body, res);
+    if (!body) return;
+    const userId = req.user!.userId;
+    const existing = await prisma.transaction.findFirst({ where: { id: req.params.id, userId } });
     if (!existing) {
-      res.status(404).json({ error: 'Transaction not found' });
+      res.status(404).json(NOT_FOUND);
       return;
     }
-    if (existing.userId !== req.user!.userId) {
-      res.status(403).json({ error: "You don't have permission to edit this transaction" });
+    const categoryId = body.categoryId ?? existing.categoryId;
+    if ((body.categoryId || body.type) && !(await categoryOfType(categoryId, body.type ?? existing.type))) {
+      res.status(400).json(WRONG_CATEGORY);
       return;
     }
-
-    const { type, amount, currency, note, date, categoryId, subcategoryId, paymentMethod, isPending, merchant } = req.body;
-
-    if (type && !['income', 'expense', 'savings'].includes(type)) {
-      res.status(400).json({ error: 'Type must be "income", "expense" or "savings"' });
+    if (body.subcategoryId && !(await ownsSubcategory(userId, body.subcategoryId, categoryId))) {
+      res.status(400).json(WRONG_SUBCATEGORY);
       return;
     }
+    // A subcategory can't follow a transaction to another category.
+    const subcategoryId = body.subcategoryId === undefined && categoryId !== existing.categoryId ? null : body.subcategoryId;
+    res.json(await prisma.transaction.update({ where: { id: existing.id }, data: { ...body, subcategoryId }, include }));
+  }),
+);
 
-    if (amount !== undefined && (typeof amount !== 'number' || amount <= 0)) {
-      res.status(400).json({ error: 'Amount must be a positive number' });
-      return;
-    }
-
-    if (paymentMethod && !['cash', 'card'].includes(paymentMethod)) {
-      res.status(400).json({ error: 'Payment method must be "cash" or "card"' });
-      return;
-    }
-
-    if (categoryId) {
-      const category = await prisma.category.findUnique({ where: { id: categoryId } });
-      if (!category) {
-        res.status(400).json({ error: 'That category does not exist' });
-        return;
-      }
-    }
-
-    const updated = await prisma.transaction.update({
-      where: { id },
-      data: {
-        ...(type && { type }),
-        ...(amount !== undefined && { amount }),
-        ...(currency && { currency }),
-        ...(note !== undefined && { note }),
-        ...(merchant !== undefined && { merchant: typeof merchant === 'string' && merchant.trim() ? merchant.trim().slice(0, 80) : null }),
-        ...(date && { date: new Date(date) }),
-        ...(categoryId && { categoryId }),
-        ...(subcategoryId !== undefined && { subcategoryId: subcategoryId || null }),
-        ...(paymentMethod !== undefined && { paymentMethod: paymentMethod || null }),
-        ...(isPending !== undefined && { isPending: isPending === true }),
-      },
-      include: { category: true, subcategory: true },
-    });
-
-    res.status(200).json(updated);
-  } catch (err) {
-    console.error('Failed to update transaction:', err);
-    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
-  }
-});
-
-// POST /api/finance/transactions/:id/complete — mark a planned transaction as done
-// Date becomes today, isPending becomes false → the transaction counts toward the balance
-router.post('/transactions/:id/complete', authenticate, async (req: AuthRequest, res: Response) => {
-  try {
-    const { id } = req.params;
-
-    const existing = await prisma.transaction.findUnique({ where: { id } });
+// POST /api/finance/transactions/:id/complete — a planned transaction happened: dated today, counts from now on
+router.post(
+  '/transactions/:id/complete',
+  authenticate,
+  handle<AuthRequest>(async (req, res) => {
+    const userId = req.user!.userId;
+    const existing = await prisma.transaction.findFirst({ where: { id: req.params.id, userId } });
     if (!existing) {
-      res.status(404).json({ error: 'Transaction not found' });
-      return;
-    }
-    if (existing.userId !== req.user!.userId) {
-      res.status(403).json({ error: "You don't have permission to change this transaction" });
+      res.status(404).json(NOT_FOUND);
       return;
     }
     if (!existing.isPending) {
       res.status(400).json({ error: 'This transaction is not planned' });
       return;
     }
+    res.json(await prisma.transaction.update({ where: { id: existing.id }, data: { isPending: false, date: new Date() }, include }));
+  }),
+);
 
-    const completed = await prisma.transaction.update({
-      where: { id },
-      data: {
-        isPending: false,
-        date: new Date(),
-      },
-      include: { category: true, subcategory: true },
-    });
-
-    res.status(200).json(completed);
-  } catch (err) {
-    console.error('Failed to complete planned transaction:', err);
-    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
-  }
-});
-
-// DELETE /api/finance/transactions/:id — delete your own transaction
-router.delete('/transactions/:id', authenticate, async (req: AuthRequest, res: Response) => {
-  try {
-    const { id } = req.params;
-
-    const existing = await prisma.transaction.findUnique({ where: { id } });
-    if (!existing) {
-      res.status(404).json({ error: 'Transaction not found' });
+// DELETE /api/finance/transactions/:id
+router.delete(
+  '/transactions/:id',
+  authenticate,
+  handle<AuthRequest>(async (req, res) => {
+    const { count } = await prisma.transaction.deleteMany({ where: { id: req.params.id, userId: req.user!.userId } });
+    if (!count) {
+      res.status(404).json(NOT_FOUND);
       return;
     }
-    if (existing.userId !== req.user!.userId) {
-      res.status(403).json({ error: "You don't have permission to delete this transaction" });
-      return;
-    }
-
-    await prisma.transaction.delete({ where: { id } });
-    res.status(200).json({ message: 'Transaction deleted' });
-  } catch (err) {
-    console.error('Failed to delete transaction:', err);
-    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
-  }
-});
+    res.json({ message: 'Transaction deleted' });
+  }),
+);
 
 export default router;

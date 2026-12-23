@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
+import { prisma } from '../db';
 
 // Extend Express's Request type with the user data decoded from the JWT
 export interface AuthRequest extends Request {
@@ -40,17 +41,24 @@ export function authenticate(req: AuthRequest, res: Response, next: NextFunction
   }
 }
 
-// Check that the authenticated user has the admin role
-export function requireAdmin(req: AuthRequest, res: Response, next: NextFunction): void {
-  if (!req.user) {
-    res.status(401).json({ error: 'Please log in to continue' });
-    return;
-  }
-
-  if (req.user.role !== 'admin') {
+// Admins only. Asks the database, so removing someone's admin role works at once, not when their token expires.
+export async function requireAdmin(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const user = await prisma.user.findUnique({ where: { id: req.user!.userId }, select: { role: true } });
+    if (user?.role === 'admin') return next();
     res.status(403).json({ error: 'Admins only' });
-    return;
+  } catch (err) {
+    next(err);
   }
+}
 
-  next();
+/** AI features need a confirmed adult. The app asks at sign-up; this covers direct API calls. */
+export async function requireAdult(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const user = await prisma.user.findUnique({ where: { id: req.user!.userId }, select: { ageConfirmedAt: true, isDemo: true } });
+    if (user && (user.ageConfirmedAt || user.isDemo)) return next();
+    res.status(403).json({ error: 'Vireo is for adults 18+. Confirm your age to use this.' });
+  } catch (err) {
+    next(err);
+  }
 }

@@ -3,7 +3,8 @@ import bcrypt from 'bcrypt';
 import { prisma } from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { handle, parseOr400, rateLimit, z } from '../lib/http';
-import { signToken, toPublicUser } from '../lib/users';
+import { isUniqueViolation, passwordField, signToken, toPublicUser, usernameField } from '../lib/users';
+import { MAX_AMOUNT } from '../lib/fields';
 import { isAdultBirthYear } from '../lib/age';
 
 const router = Router();
@@ -14,7 +15,10 @@ const authLimiter = rateLimit({
   message: 'Too many attempts. Take a breath and try again in a minute.',
 });
 
-export const birthYearSchema = z
+/** A real hash, so checking a password takes as long for a username that doesn't exist. */
+const NO_USER_HASH = bcrypt.hashSync('no such user', 10);
+
+const birthYearSchema = z
   .number({ error: 'Add your birth year' })
   .int()
   .min(1900, 'Check that birth year')
@@ -34,12 +38,8 @@ const loginSchema = z.object({
 });
 
 const signupSchema = z.object({
-  username: z
-    .string({ error: 'Pick a username' })
-    .trim()
-    .toLowerCase()
-    .regex(/^[a-z0-9_]{3,20}$/, 'Usernames are 3–20 characters: lowercase letters, numbers and _'),
-  password: z.string({ error: 'Pick a password' }).min(8, 'Passwords need at least 8 characters').max(200, 'That password is a bit too long'),
+  username: usernameField,
+  password: passwordField,
   adult: z.literal(true, { error: 'Vireo is for adults 18+. Tick the box to confirm your age.' }),
 });
 
@@ -51,13 +51,9 @@ router.post(
     const body = parseOr400(loginSchema, req.body, res);
     if (!body) return;
     const user = await prisma.user.findUnique({ where: { username: body.username } });
-    // Same message and similar timing for unknown user vs wrong password
-    const ok = user ? await bcrypt.compare(body.password, user.passwordHash) : await bcrypt.compare(body.password, '$2b$10$invalidinvalidinvalidinvalidinvalidinvalidinvalidinva');
-    if (!user || !ok) {
-      res.status(401).json({ error: 'Wrong username or password' });
-      return;
-    }
-    if (user.isDemo) {
+    // Same message and timing for an unknown user and a wrong password. Demo accounts have no usable password.
+    const ok = await bcrypt.compare(body.password, user?.passwordHash ?? NO_USER_HASH);
+    if (!user || !ok || user.isDemo) {
       res.status(401).json({ error: 'Wrong username or password' });
       return;
     }
@@ -72,19 +68,20 @@ router.post(
   handle(async (req, res) => {
     const body = parseOr400(signupSchema, req.body, res);
     if (!body) return;
+    const taken = { error: 'That username is taken. Try another one.', field: 'username' };
     if (body.username.startsWith('demo_')) {
-      res.status(400).json({ error: 'That username is taken. Try another one.', field: 'username' });
+      res.status(400).json(taken);
       return;
     }
-    const exists = await prisma.user.findUnique({ where: { username: body.username }, select: { id: true } });
-    if (exists) {
-      res.status(409).json({ error: 'That username is taken. Try another one.', field: 'username' });
-      return;
+    try {
+      const user = await prisma.user.create({
+        data: { username: body.username, passwordHash: await bcrypt.hash(body.password, 10), role: 'user', ageConfirmedAt: new Date() },
+      });
+      res.status(201).json({ token: signToken(user), user: toPublicUser(user) });
+    } catch (err) {
+      if (!isUniqueViolation(err)) throw err;
+      res.status(409).json(taken);
     }
-    const user = await prisma.user.create({
-      data: { username: body.username, passwordHash: await bcrypt.hash(body.password, 10), role: 'user', ageConfirmedAt: new Date() },
-    });
-    res.status(201).json({ token: signToken(user), user: toPublicUser(user) });
   }),
 );
 
@@ -109,9 +106,9 @@ export const profileSchema = z
     displayName: z.string().trim().max(40, 'Keep your name under 40 characters').nullable(),
     currency: z.string().refine((c) => currencies.has(c), 'Pick a currency from the list'),
     birthYear: birthYearSchema,
-    monthlyIncome: z.number().min(0, 'Money in can’t be negative').max(1_000_000).nullable(),
+    monthlyIncome: z.number().min(0, 'Money in can’t be negative').max(MAX_AMOUNT, 'That amount is too large').nullable(),
     payday: z.number().int().min(1, 'Payday is a day of the month (1–31)').max(31, 'Payday is a day of the month (1–31)').nullable(),
-    hourlyRate: z.number().min(0).max(10_000).nullable(),
+    hourlyRate: z.number().min(0).max(MAX_AMOUNT, 'That amount is too large').nullable(),
     cooldownHours: z.union([z.literal(24), z.literal(48), z.literal(72), z.literal(168)]),
     onboardingCompleted: z.boolean(),
   })

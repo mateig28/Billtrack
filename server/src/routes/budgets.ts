@@ -1,177 +1,89 @@
-import { Router, Response } from 'express';
+import { Router } from 'express';
 import { prisma } from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
+import { amountField, categoryOfType, monthQuery } from '../lib/fields';
+import { handle, parseOr400, z } from '../lib/http';
+import { monthRange } from '../lib/dates';
 
 const router = Router();
+const NOT_FOUND = { error: 'Budget not found' };
 
-// GET /api/finance/budgets?month=X&year=Y — the month's budgets with the computed amount spent
-router.get('/budgets', authenticate, async (req: AuthRequest, res: Response) => {
-  try {
-    const { month, year } = req.query;
+// GET /api/finance/budgets?month=&year= — the month's budgets with what was spent (planned expenses don't count yet)
+router.get(
+  '/budgets',
+  authenticate,
+  handle<AuthRequest>(async (req, res) => {
+    const q = parseOr400(monthQuery, req.query, res);
+    if (!q) return;
+    const userId = req.user!.userId;
+    const [budgets, spent] = await Promise.all([
+      prisma.monthlyBudget.findMany({ where: { userId, ...q }, include: { category: true } }),
+      prisma.transaction.groupBy({
+        by: ['categoryId'],
+        where: { userId, type: 'expense', isPending: false, date: monthRange(q.year, q.month) },
+        _sum: { amount: true },
+      }),
+    ]);
+    const spentBy = new Map(spent.map((s) => [s.categoryId, s._sum.amount ?? 0]));
+    res.json(
+      budgets.map((b) => {
+        const used = spentBy.get(b.categoryId) ?? 0;
+        return { ...b, spent: used, remaining: b.amount - used };
+      }),
+    );
+  }),
+);
 
-    if (!month || !year) {
-      res.status(400).json({ error: 'Month and year are required' });
+// POST /api/finance/budgets — create the budget, or update it if the category already has one that month
+router.post(
+  '/budgets',
+  authenticate,
+  handle<AuthRequest>(async (req, res) => {
+    const body = parseOr400(monthQuery.extend({ amount: amountField(), categoryId: z.string({ error: 'Pick a category' }).min(1, 'Pick a category') }), req.body, res);
+    if (!body) return;
+    if (!(await categoryOfType(body.categoryId, 'expense'))) {
+      res.status(400).json({ error: 'Pick a spending category', field: 'categoryId' });
       return;
     }
-
-    const m = parseInt(month as string, 10);
-    const y = parseInt(year as string, 10);
-
-    if (isNaN(m) || m < 1 || m > 12) {
-      res.status(400).json({ error: 'Month must be between 1 and 12' });
-      return;
-    }
-
-    // Date range for the given month
-    const startDate = new Date(y, m - 1, 1);
-    const endDate = new Date(y, m, 1);
-
-    // Fetch the user's budgets for the given month
-    const budgets = await prisma.monthlyBudget.findMany({
-      where: {
-        userId: req.user!.userId,
-        month: m,
-        year: y,
-      },
-      include: { category: true },
-    });
-
-    // Compute total spent per category in that month
-    const spentByCategory = await prisma.transaction.groupBy({
-      by: ['categoryId'],
-      where: {
-        userId: req.user!.userId,
-        type: 'expense',
-        date: { gte: startDate, lt: endDate },
-      },
-      _sum: { amount: true },
-    });
-
-    // Build a map for fast lookup
-    const spentMap: Record<string, number> = {};
-    spentByCategory.forEach((item) => {
-      spentMap[item.categoryId] = item._sum.amount || 0;
-    });
-
-    // Enrich budgets with the amount spent
-    const result = budgets.map((budget) => ({
-      ...budget,
-      spent: spentMap[budget.categoryId] || 0,
-      remaining: budget.amount - (spentMap[budget.categoryId] || 0),
-    }));
-
-    res.status(200).json(result);
-  } catch (err) {
-    console.error('Failed to list budgets:', err);
-    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
-  }
-});
-
-// POST /api/finance/budgets — create or update a budget (upsert)
-router.post('/budgets', authenticate, async (req: AuthRequest, res: Response) => {
-  try {
-    const { amount, month, year, categoryId } = req.body;
-
-    if (!amount || !month || !year || !categoryId) {
-      res.status(400).json({ error: 'Amount, month, year and category are required' });
-      return;
-    }
-
-    if (typeof amount !== 'number' || amount <= 0) {
-      res.status(400).json({ error: 'Amount must be a positive number' });
-      return;
-    }
-
-    const m = parseInt(month, 10);
-    const y = parseInt(year, 10);
-
-    if (isNaN(m) || m < 1 || m > 12) {
-      res.status(400).json({ error: 'Month must be between 1 and 12' });
-      return;
-    }
-
-    const category = await prisma.category.findUnique({ where: { id: categoryId } });
-    if (!category) {
-      res.status(400).json({ error: 'That category does not exist' });
-      return;
-    }
-
-    // Upsert — if a budget already exists for this combination, update it
+    const { amount, ...key } = { ...body, userId: req.user!.userId };
     const budget = await prisma.monthlyBudget.upsert({
-      where: {
-        categoryId_month_year_userId: {
-          categoryId,
-          month: m,
-          year: y,
-          userId: req.user!.userId,
-        },
-      },
+      where: { categoryId_month_year_userId: key },
       update: { amount },
-      create: {
-        amount,
-        month: m,
-        year: y,
-        categoryId,
-        userId: req.user!.userId,
-      },
+      create: { ...key, amount },
       include: { category: true },
     });
-
     res.status(201).json(budget);
-  } catch (err) {
-    console.error('Failed to create budget:', err);
-    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
-  }
-});
+  }),
+);
 
-// PUT /api/finance/budgets/:id — change the budget amount
-router.put('/budgets/:id', authenticate, async (req: AuthRequest, res: Response) => {
-  try {
-    const { id } = req.params;
-    const { amount } = req.body;
-
-    if (amount === undefined) {
-      res.status(400).json({ error: 'Amount is required' });
+// PUT /api/finance/budgets/:id — change the amount
+router.put(
+  '/budgets/:id',
+  authenticate,
+  handle<AuthRequest>(async (req, res) => {
+    const body = parseOr400(z.object({ amount: amountField() }), req.body, res);
+    if (!body) return;
+    const existing = await prisma.monthlyBudget.findFirst({ where: { id: req.params.id, userId: req.user!.userId } });
+    if (!existing) {
+      res.status(404).json(NOT_FOUND);
       return;
     }
-
-    if (typeof amount !== 'number' || amount <= 0) {
-      res.status(400).json({ error: 'Amount must be a positive number' });
-      return;
-    }
-
-    const existing = await prisma.monthlyBudget.findUnique({ where: { id } });
-    if (!existing || existing.userId !== req.user!.userId) {
-      res.status(404).json({ error: 'Budget not found' });
-      return;
-    }
-
-    const updated = await prisma.monthlyBudget.update({
-      where: { id },
-      data: { amount },
-      include: { category: true },
-    });
-
-    res.status(200).json(updated);
-  } catch (err) {
-    console.error('Failed to update budget:', err);
-    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
-  }
-});
+    res.json(await prisma.monthlyBudget.update({ where: { id: existing.id }, data: body, include: { category: true } }));
+  }),
+);
 
 // DELETE /api/finance/budgets/:id
-router.delete('/budgets/:id', authenticate, async (req: AuthRequest, res: Response) => {
-  try {
+router.delete(
+  '/budgets/:id',
+  authenticate,
+  handle<AuthRequest>(async (req, res) => {
     const { count } = await prisma.monthlyBudget.deleteMany({ where: { id: req.params.id, userId: req.user!.userId } });
     if (!count) {
-      res.status(404).json({ error: 'Budget not found' });
+      res.status(404).json(NOT_FOUND);
       return;
     }
     res.status(204).end();
-  } catch (err) {
-    console.error('Failed to delete budget:', err);
-    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
-  }
-});
+  }),
+);
 
 export default router;

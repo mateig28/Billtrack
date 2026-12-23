@@ -2,6 +2,7 @@ import { Router } from 'express';
 import type { WishlistItem } from '@prisma/client';
 import { prisma } from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
+import { MAX_AMOUNT } from '../lib/fields';
 import { handle, parseOr400, z } from '../lib/http';
 import { money } from '../lib/money';
 import { assessPurchase } from '../engine/forecast';
@@ -12,7 +13,7 @@ const router = Router();
 
 const itemSchema = z.object({
   name: z.string().trim().min(1, 'What is it?').max(60, 'Keep the name under 60 characters'),
-  price: z.number({ error: 'Enter a price' }).positive('The price should be more than zero').max(1_000_000),
+  price: z.number({ error: 'Enter a price' }).positive('The price should be more than zero').max(MAX_AMOUNT, 'That price is too large'),
   emoji: z.string().max(8).nullable().optional(),
   url: z
     .string()

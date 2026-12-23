@@ -13,6 +13,6 @@ export async function categoryIds(): Promise<Map<string, string>> {
 
 export function requireCategory(map: Map<string, string>, type: 'income' | 'expense', name: string): string {
   const id = map.get(`${type}:${name}`);
-  if (!id) throw new Error(`Category missing: ${type}:${name}. Run the seed or migrate-categories script.`);
+  if (!id) throw new Error(`Category missing: ${type}:${name}. Run the seed.`);
   return id;
 }

@@ -1,312 +1,141 @@
-import { Router, Response } from 'express';
+import { Router } from 'express';
 import { prisma } from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
+import { handle, parseOr400, z } from '../lib/http';
+import { monthQuery } from '../lib/fields';
+import { monthRange } from '../lib/dates';
+import { goalPurchases, splitSavings } from '../engine/goals';
 
 const router = Router();
 
-// GET /api/finance/balance — all-time balance (independent of month)
-// Available money = Σ income - Σ savings deposits - Σ expenses
-// Total savings = Σ deposits - Σ completed goals (targetAmount)
-router.get('/balance', authenticate, async (req: AuthRequest, res: Response) => {
-  try {
+// GET /api/finance/balance — where the money is right now, all months together
+// Available = money in − money out − money moved to savings; a goal bought from savings isn't taken off twice.
+router.get(
+  '/balance',
+  authenticate,
+  handle<AuthRequest>(async (req, res) => {
     const userId = req.user!.userId;
-
-    const [incomeTotals, expenseTotals, depositsResult, completedGoals] = await Promise.all([
-      // Total income (all time, excluding pending)
-      prisma.transaction.aggregate({
-        where: { userId, type: 'income', isPending: false },
-        _sum: { amount: true },
-      }),
-      // Total expenses (all time, excluding pending)
-      prisma.transaction.aggregate({
-        where: { userId, type: 'expense', isPending: false },
-        _sum: { amount: true },
-      }),
-      // Total savings deposits
-      prisma.savingsDeposit.aggregate({
-        where: { userId },
-        _sum: { amount: true },
-      }),
-      // Completed goals
-      prisma.savingGoal.findMany({
-        where: { userId, isCompleted: true },
-        select: { targetAmount: true },
-      }),
+    const [flows, deposits, purchases] = await Promise.all([
+      prisma.transaction.groupBy({ by: ['type', 'paymentMethod', 'isPending'], where: { userId }, _sum: { amount: true } }),
+      prisma.savingsDeposit.groupBy({ by: ['paymentMethod'], where: { userId }, _sum: { amount: true } }),
+      prisma.transaction.groupBy({ by: ['paymentMethod'], where: { userId, ...goalPurchases }, _sum: { amount: true } }),
     ]);
 
-    const totalIncome = incomeTotals._sum.amount ?? 0;
-    const totalExpenses = expenseTotals._sum.amount ?? 0;
-    const totalDeposits = depositsResult._sum.amount ?? 0;
-    const completedGoalsAmount = completedGoals.reduce((sum, g) => sum + g.targetAmount, 0);
+    type Method = string | undefined;
+    const flow = (type: string, isPending: boolean, method?: Method) =>
+      flows.filter((f) => f.type === type && f.isPending === isPending && (!method || f.paymentMethod === method)).reduce((s, f) => s + (f._sum.amount ?? 0), 0);
+    const by = (rows: { paymentMethod: string | null; _sum: { amount: number | null } }[], method?: Method) =>
+      rows.filter((r) => !method || r.paymentMethod === method).reduce((s, r) => s + (r._sum.amount ?? 0), 0);
 
-    // Total savings = deposits - purchased goals (that money left savings)
-    const totalSavings = Math.max(0, totalDeposits - completedGoalsAmount);
+    const bought = by(purchases);
+    const { savings, covered } = splitSavings(by(deposits), bought);
+    const balance = (method?: Method) =>
+      flow('income', false, method) - by(deposits, method) - flow('expense', false, method) + (bought > 0 ? (covered * by(purchases, method)) / bought : 0);
 
-    // Buying a finished goal records an expense, but that money comes out of savings, not out of the
-    // available balance again: give it back here, by the method it was paid with.
-    const goalPurchases = await prisma.transaction.groupBy({
-      by: ['paymentMethod'],
-      where: { userId, type: 'expense', isPending: false, note: { startsWith: 'Goal completed: ' } },
-      _sum: { amount: true },
+    res.json({
+      totalIncome: flow('income', false),
+      totalExpenses: flow('expense', false),
+      totalDeposits: by(deposits),
+      totalSavings: savings,
+      completedGoalsAmount: covered,
+      available: balance(),
+      cashBalance: balance('cash'),
+      cardBalance: balance('card'),
+      pendingExpenses: flow('expense', true),
+      pendingIncomes: flow('income', true),
     });
-    const fromSavings = (method?: string) =>
-      goalPurchases.filter((g) => !method || g.paymentMethod === method).reduce((sum, g) => sum + (g._sum.amount ?? 0), 0);
+  }),
+);
 
-    // Available = income - deposits - expenses
-    const available = totalIncome - totalDeposits - totalExpenses + fromSavings();
-
-    // Cash/card breakdown
-    const [cashIncome, cardIncome, cashExpenses, cardExpenses, cashDeposits, cardDeposits, pendingExpensesResult, pendingIncomesResult] =
-      await Promise.all([
-        prisma.transaction.aggregate({
-          where: { userId, type: 'income', paymentMethod: 'cash', isPending: false },
-          _sum: { amount: true },
-        }),
-        prisma.transaction.aggregate({
-          where: { userId, type: 'income', paymentMethod: 'card', isPending: false },
-          _sum: { amount: true },
-        }),
-        prisma.transaction.aggregate({
-          where: { userId, type: 'expense', paymentMethod: 'cash', isPending: false },
-          _sum: { amount: true },
-        }),
-        prisma.transaction.aggregate({
-          where: { userId, type: 'expense', paymentMethod: 'card', isPending: false },
-          _sum: { amount: true },
-        }),
-        prisma.savingsDeposit.aggregate({
-          where: { userId, paymentMethod: 'cash' },
-          _sum: { amount: true },
-        }),
-        prisma.savingsDeposit.aggregate({
-          where: { userId, paymentMethod: 'card' },
-          _sum: { amount: true },
-        }),
-        // Totals for planned (pending) transactions
-        prisma.transaction.aggregate({
-          where: { userId, type: 'expense', isPending: true },
-          _sum: { amount: true },
-        }),
-        prisma.transaction.aggregate({
-          where: { userId, type: 'income', isPending: true },
-          _sum: { amount: true },
-        }),
-      ]);
-
-    const cashBalance =
-      (cashIncome._sum.amount ?? 0) -
-      (cashDeposits._sum.amount ?? 0) -
-      (cashExpenses._sum.amount ?? 0) +
-      fromSavings('cash');
-
-    const cardBalance =
-      (cardIncome._sum.amount ?? 0) -
-      (cardDeposits._sum.amount ?? 0) -
-      (cardExpenses._sum.amount ?? 0) +
-      fromSavings('card');
-
-    res.status(200).json({
-      totalIncome,
-      totalExpenses,
-      totalDeposits,
-      totalSavings,
-      completedGoalsAmount,
-      available,
-      cashBalance,
-      cardBalance,
-      pendingExpenses: pendingExpensesResult._sum.amount ?? 0,
-      pendingIncomes: pendingIncomesResult._sum.amount ?? 0,
-    });
-  } catch (err) {
-    console.error('Failed to compute balance:', err);
-    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
-  }
-});
-
-// GET /api/finance/summary?month=X&year=Y — financial summary for the month
-router.get('/summary', authenticate, async (req: AuthRequest, res: Response) => {
-  try {
-    const { month, year } = req.query;
-
-    if (!month || !year) {
-      res.status(400).json({ error: 'Month and year are required' });
-      return;
-    }
-
-    const m = parseInt(month as string, 10);
-    const y = parseInt(year as string, 10);
-
-    if (isNaN(m) || m < 1 || m > 12) {
-      res.status(400).json({ error: 'Month must be between 1 and 12' });
-      return;
-    }
-
-    const startDate = new Date(y, m - 1, 1);
-    const endDate = new Date(y, m, 1);
+// GET /api/finance/summary?month=&year= — the month's totals, and spending by category for the donut
+router.get(
+  '/summary',
+  authenticate,
+  handle<AuthRequest>(async (req, res) => {
+    const q = parseOr400(monthQuery, req.query, res);
+    if (!q) return;
     const userId = req.user!.userId;
-
-    const [totals, depositsResult] = await Promise.all([
-      prisma.transaction.groupBy({
-        by: ['type'],
-        where: { userId, date: { gte: startDate, lt: endDate }, isPending: false },
-        _sum: { amount: true },
-      }),
-      prisma.savingsDeposit.aggregate({
-        where: { userId, date: { gte: startDate, lt: endDate } },
-        _sum: { amount: true },
-      }),
+    const date = monthRange(q.year, q.month);
+    const [flows, deposits] = await Promise.all([
+      prisma.transaction.groupBy({ by: ['type', 'categoryId'], where: { userId, date, isPending: false }, _sum: { amount: true } }),
+      prisma.savingsDeposit.aggregate({ where: { userId, date }, _sum: { amount: true } }),
     ]);
+    const expenses = flows.filter((f) => f.type === 'expense');
+    const categories = new Map((await prisma.category.findMany({ where: { id: { in: expenses.map((e) => e.categoryId) } } })).map((c) => [c.id, c]));
+    const sum = (type: string) => flows.filter((f) => f.type === type).reduce((s, f) => s + (f._sum.amount ?? 0), 0);
 
-    const totalIncome = totals.find((t) => t.type === 'income')?._sum.amount ?? 0;
-    const totalExpenses = totals.find((t) => t.type === 'expense')?._sum.amount ?? 0;
-    const totalSavings = depositsResult._sum.amount ?? 0;
-
-    // Expenses by category (for the donut chart)
-    const byCategory = await prisma.transaction.groupBy({
-      by: ['categoryId'],
-      where: { userId, type: 'expense', date: { gte: startDate, lt: endDate }, isPending: false },
-      _sum: { amount: true },
-    });
-
-    const categories = await prisma.category.findMany({
-      where: { id: { in: byCategory.map((b) => b.categoryId) } },
-    });
-
-    const byCategoryResult = byCategory.map((item) => {
-      const category = categories.find((c) => c.id === item.categoryId);
-      return {
-        categoryId: item.categoryId,
-        categoryName: category?.name || 'Unknown',
-        categoryIcon: category?.icon || null,
-        categoryColor: category?.color || null,
-        total: item._sum.amount ?? 0,
-        budgetAmount: null,
-        percentUsed: null,
-      };
-    });
-
-    res.status(200).json({
+    const totalIncome = sum('income');
+    const totalExpenses = sum('expense');
+    const totalSavings = deposits._sum.amount ?? 0;
+    res.json({
       totalIncome,
       totalExpenses,
       totalSavings,
       balance: totalIncome - totalExpenses - totalSavings,
-      byCategory: byCategoryResult,
+      byCategory: expenses.map((e) => {
+        const c = categories.get(e.categoryId);
+        return { categoryId: e.categoryId, categoryName: c?.name ?? 'Unknown', categoryIcon: c?.icon ?? null, categoryColor: c?.color ?? null, total: e._sum.amount ?? 0 };
+      }),
     });
-  } catch (err) {
-    console.error('Failed to compute summary:', err);
-    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
+  }),
+);
+
+/** Money in, out and to savings per time bucket, from one read of each table. */
+async function flowsBy(userId: string, date: { gte: Date; lt: Date }, keyOf: (d: Date) => string) {
+  const [transactions, deposits] = await Promise.all([
+    prisma.transaction.findMany({ where: { userId, date, isPending: false }, select: { type: true, amount: true, date: true } }),
+    prisma.savingsDeposit.findMany({ where: { userId, date }, select: { amount: true, date: true } }),
+  ]);
+  const buckets = new Map<string, { income: number; expenses: number; savings: number }>();
+  const bucket = (d: Date) => {
+    const key = keyOf(d);
+    if (!buckets.has(key)) buckets.set(key, { income: 0, expenses: 0, savings: 0 });
+    return buckets.get(key)!;
+  };
+  for (const t of transactions) {
+    if (t.type === 'income') bucket(t.date).income += t.amount;
+    else if (t.type === 'expense') bucket(t.date).expenses += t.amount;
   }
-});
+  for (const d of deposits) bucket(d.date).savings += d.amount;
+  return (key: string) => buckets.get(key) ?? { income: 0, expenses: 0, savings: 0 };
+}
 
-// GET /api/finance/trends?months=6 — trend over the last N months
-router.get('/trends', authenticate, async (req: AuthRequest, res: Response) => {
-  try {
-    const months = parseInt((req.query.months as string) || '6', 10);
-
-    if (isNaN(months) || months < 1 || months > 24) {
-      res.status(400).json({ error: 'Months must be between 1 and 24' });
-      return;
-    }
-
-    const userId = req.user!.userId;
+// GET /api/finance/trends?months=6 — totals for the last N months, oldest first
+router.get(
+  '/trends',
+  authenticate,
+  handle<AuthRequest>(async (req, res) => {
+    const message = 'Months must be between 1 and 24';
+    const q = parseOr400(z.object({ months: z.coerce.number({ error: message }).int(message).min(1, message).max(24, message).default(6) }), req.query, res);
+    if (!q) return;
     const now = new Date();
-    const results = [];
-
-    for (let i = months - 1; i >= 0; i--) {
-      const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const m = date.getMonth() + 1;
-      const y = date.getFullYear();
-      const startDate = new Date(y, m - 1, 1);
-      const endDate = new Date(y, m, 1);
-
-      const [totals, depositsResult] = await Promise.all([
-        prisma.transaction.groupBy({
-          by: ['type'],
-          where: { userId, date: { gte: startDate, lt: endDate }, isPending: false },
-          _sum: { amount: true },
-        }),
-        prisma.savingsDeposit.aggregate({
-          where: { userId, date: { gte: startDate, lt: endDate } },
-          _sum: { amount: true },
-        }),
-      ]);
-
-      const totalIncome = totals.find((t) => t.type === 'income')?._sum.amount ?? 0;
-      const totalExpenses = totals.find((t) => t.type === 'expense')?._sum.amount ?? 0;
-      const totalSavings = depositsResult._sum.amount ?? 0;
-
-      results.push({
-        month: m,
-        year: y,
-        totalIncome,
-        totalExpenses,
-        totalSavings,
-        balance: totalIncome - totalExpenses - totalSavings,
-      });
-    }
-
-    res.status(200).json(results);
-  } catch (err) {
-    console.error('Failed to compute trends:', err);
-    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
-  }
-});
-
-// GET /api/finance/daily?month=X&year=Y — daily breakdown for a month
-router.get('/daily', authenticate, async (req: AuthRequest, res: Response) => {
-  try {
-    const { month, year } = req.query;
-    if (!month || !year) {
-      res.status(400).json({ error: 'Month and year are required' });
-      return;
-    }
-
-    const m = parseInt(month as string, 10);
-    const y = parseInt(year as string, 10);
-    const userId = req.user!.userId;
-    const startDate = new Date(y, m - 1, 1);
-    const endDate = new Date(y, m, 1);
-
-    const [transactions, deposits] = await Promise.all([
-      prisma.transaction.findMany({
-        where: { userId, date: { gte: startDate, lt: endDate }, isPending: false },
-        orderBy: { date: 'asc' },
+    const y = now.getUTCFullYear();
+    const m = now.getUTCMonth() + 1;
+    const at = await flowsBy(req.user!.userId, { gte: monthRange(y, m - q.months + 1).gte, lt: monthRange(y, m).lt }, (d) => d.toISOString().slice(0, 7));
+    res.json(
+      Array.from({ length: q.months }, (_, i) => {
+        const start = monthRange(y, m - q.months + 1 + i).gte;
+        const { income, expenses, savings } = at(start.toISOString().slice(0, 7));
+        return { month: start.getUTCMonth() + 1, year: start.getUTCFullYear(), totalIncome: income, totalExpenses: expenses, totalSavings: savings, balance: income - expenses - savings };
       }),
-      prisma.savingsDeposit.findMany({
-        where: { userId, date: { gte: startDate, lt: endDate } },
-        orderBy: { date: 'asc' },
-      }),
-    ]);
+    );
+  }),
+);
 
-    // Group by day
-    const daysInMonth = new Date(y, m, 0).getDate();
-    const daily = [];
-
-    for (let d = 1; d <= daysInMonth; d++) {
-      const dayStart = new Date(y, m - 1, d);
-      const dayEnd = new Date(y, m - 1, d + 1);
-
-      const dayTxns = transactions.filter(
-        (t) => t.date >= dayStart && t.date < dayEnd
-      );
-      const dayDeposits = deposits.filter(
-        (t) => t.date >= dayStart && t.date < dayEnd
-      );
-
-      const income = dayTxns.filter((t) => t.type === 'income').reduce((s, t) => s + t.amount, 0);
-      const expenses = dayTxns.filter((t) => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
-      const savings = dayDeposits.reduce((s, t) => s + t.amount, 0);
-
-      if (income > 0 || expenses > 0 || savings > 0) {
-        daily.push({ day: d, month: m, year: y, income, expenses, savings });
-      }
-    }
-
-    res.status(200).json(daily);
-  } catch (err) {
-    console.error('Failed to compute daily data:', err);
-    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
-  }
-});
+// GET /api/finance/daily?month=&year= — the days of a month that had any money moving
+router.get(
+  '/daily',
+  authenticate,
+  handle<AuthRequest>(async (req, res) => {
+    const q = parseOr400(monthQuery, req.query, res);
+    if (!q) return;
+    const range = monthRange(q.year, q.month);
+    const at = await flowsBy(req.user!.userId, range, (d) => String(d.getUTCDate()));
+    const days = Math.round((range.lt.getTime() - range.gte.getTime()) / 86_400_000);
+    res.json(
+      Array.from({ length: days }, (_, i) => ({ day: i + 1, ...q, ...at(String(i + 1)) })).filter((d) => d.income > 0 || d.expenses > 0 || d.savings > 0),
+    );
+  }),
+);
 
 export default router;

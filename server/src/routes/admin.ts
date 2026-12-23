@@ -1,138 +1,85 @@
-import { Router, Response } from 'express';
-import { prisma } from '../db';
+import { Router } from 'express';
 import bcrypt from 'bcrypt';
+import { prisma } from '../db';
 import { authenticate, requireAdmin, AuthRequest } from '../middleware/auth';
-import { ensureUserSubcategories } from './categories';
+import { handle, parseOr400, z } from '../lib/http';
+import { isUniqueViolation, passwordField, usernameField } from '../lib/users';
 
 const router = Router();
 
 // Every admin route requires authentication + the admin role
 router.use(authenticate, requireAdmin);
 
-// ─── USERS ───
+const select = { id: true, username: true, role: true, createdAt: true } as const;
+const role = z.enum(['admin', 'user'], { error: 'Role must be "admin" or "user"' });
 
-// GET /api/admin/users — list all users
-router.get('/users', async (_req: AuthRequest, res: Response) => {
-  try {
-    const users = await prisma.user.findMany({
-      select: { id: true, username: true, role: true, createdAt: true },
-      orderBy: { createdAt: 'asc' },
-    });
-    res.status(200).json(users);
-  } catch (err) {
-    console.error('Failed to list users:', err);
-    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
-  }
-});
+const isLastAdmin = async (id: string) =>
+  (await prisma.user.count({ where: { role: 'admin', id: { not: id } } })) === 0 && (await prisma.user.count({ where: { role: 'admin', id } })) === 1;
 
-// POST /api/admin/users — create a new user + copy the default subcategories
-router.post('/users', async (req: AuthRequest, res: Response) => {
-  try {
-    const { username, password, role } = req.body;
+// GET /api/admin/users
+router.get(
+  '/users',
+  handle<AuthRequest>(async (_req, res) => {
+    res.json(await prisma.user.findMany({ select, orderBy: { createdAt: 'asc' } }));
+  }),
+);
 
-    if (!username || !password) {
-      res.status(400).json({ error: 'Username and password are required' });
-      return;
-    }
-
-    const exists = await prisma.user.findUnique({ where: { username } });
-    if (exists) {
+// POST /api/admin/users
+router.post(
+  '/users',
+  handle<AuthRequest>(async (req, res) => {
+    const body = parseOr400(z.object({ username: usernameField, password: passwordField, role: role.default('user') }), req.body, res);
+    if (!body) return;
+    try {
+      const user = await prisma.user.create({ data: { username: body.username, passwordHash: await bcrypt.hash(body.password, 10), role: body.role }, select });
+      res.status(201).json(user);
+    } catch (err) {
+      if (!isUniqueViolation(err)) throw err;
       res.status(400).json({ error: 'That username is already taken' });
-      return;
     }
-
-    const passwordHash = await bcrypt.hash(password, 10);
-    const user = await prisma.user.create({
-      data: { username, passwordHash, role: role || 'user' },
-      select: { id: true, username: true, role: true, createdAt: true },
-    });
-
-    // Copy the template subcategories for the new user
-    await ensureUserSubcategories(user.id);
-
-    res.status(201).json(user);
-  } catch (err) {
-    console.error('Failed to create user:', err);
-    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
-  }
-});
+  }),
+);
 
 // PUT /api/admin/users/:id — change role or password
-router.put('/users/:id', async (req: AuthRequest, res: Response) => {
-  try {
+router.put(
+  '/users/:id',
+  handle<AuthRequest>(async (req, res) => {
+    const body = parseOr400(z.object({ role: role.optional(), password: passwordField.optional() }), req.body, res);
+    if (!body) return;
     const { id } = req.params;
-    const { role, password } = req.body;
-
-    const user = await prisma.user.findUnique({ where: { id } });
-    if (!user) {
+    if (!(await prisma.user.count({ where: { id } }))) {
       res.status(404).json({ error: 'User not found' });
       return;
     }
-
-    const updateData: { role?: string; passwordHash?: string } = {};
-    if (role) updateData.role = role;
-    if (password) updateData.passwordHash = await bcrypt.hash(password, 10);
-
+    if (body.role === 'user' && (await isLastAdmin(id))) {
+      res.status(400).json({ error: 'That’s the only admin. Make someone else admin first.' });
+      return;
+    }
     const updated = await prisma.user.update({
       where: { id },
-      data: updateData,
-      select: { id: true, username: true, role: true, createdAt: true },
+      data: { role: body.role, ...(body.password && { passwordHash: await bcrypt.hash(body.password, 10) }) },
+      select,
     });
-    res.status(200).json(updated);
-  } catch (err) {
-    console.error('Failed to update user:', err);
-    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
-  }
-});
+    res.json(updated);
+  }),
+);
 
-// DELETE /api/admin/users/:id — delete a user (you can't delete yourself)
-router.delete('/users/:id', async (req: AuthRequest, res: Response) => {
-  try {
+// DELETE /api/admin/users/:id — everything the user owns goes with them (database cascades)
+router.delete(
+  '/users/:id',
+  handle<AuthRequest>(async (req, res) => {
     const { id } = req.params;
-
     if (id === req.user!.userId) {
       res.status(400).json({ error: "You can't delete your own account" });
       return;
     }
-
-    const user = await prisma.user.findUnique({ where: { id } });
-    if (!user) {
+    const { count } = await prisma.user.deleteMany({ where: { id } });
+    if (!count) {
       res.status(404).json({ error: 'User not found' });
       return;
     }
-
-    // Delete all data that belongs to the user
-    await prisma.transaction.deleteMany({ where: { userId: id } });
-    await prisma.savingsDeposit.deleteMany({ where: { userId: id } });
-    await prisma.monthlyBudget.deleteMany({ where: { userId: id } });
-    await prisma.savingGoal.deleteMany({ where: { userId: id } });
-    await prisma.subcategory.deleteMany({ where: { userId: id } });
-    await prisma.user.delete({ where: { id } });
-
-    res.status(200).json({ message: 'User deleted' });
-  } catch (err) {
-    console.error('Failed to delete user:', err);
-    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
-  }
-});
-
-// ─── DATA ───
-
-// DELETE /api/admin/data/transactions — delete all of the current user's transactions
-router.delete('/data/transactions', async (req: AuthRequest, res: Response) => {
-  try {
-    const { confirm } = req.body;
-    if (confirm !== 'CONFIRM') {
-      res.status(400).json({ error: 'Type "CONFIRM" to do this' });
-      return;
-    }
-
-    const result = await prisma.transaction.deleteMany({ where: { userId: req.user!.userId } });
-    res.status(200).json({ message: `${result.count} transactions deleted` });
-  } catch (err) {
-    console.error('Failed to delete transactions:', err);
-    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
-  }
-});
+    res.json({ message: 'User deleted' });
+  }),
+);
 
 export default router;

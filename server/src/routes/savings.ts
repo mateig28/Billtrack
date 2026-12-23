@@ -1,112 +1,63 @@
-import { Router, Response } from 'express';
+import { Router } from 'express';
 import { prisma } from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
+import { amountField, dateField, pageQuery, paymentMethodField } from '../lib/fields';
+import { handle, parseOr400, z } from '../lib/http';
 
 const router = Router();
 
-// GET /api/finance/savings-deposits — list the user's savings deposits
-router.get('/savings-deposits', authenticate, async (req: AuthRequest, res: Response) => {
-  try {
-    const userId = req.user!.userId;
-    const { page = '1', limit = '20' } = req.query;
-
-    const pageNum = parseInt(page as string, 10) || 1;
-    const limitNum = parseInt(limit as string, 10) || 20;
-    const skip = (pageNum - 1) * limitNum;
-
-    const [deposits, total] = await Promise.all([
-      prisma.savingsDeposit.findMany({
-        where: { userId },
-        orderBy: { date: 'desc' },
-        skip,
-        take: limitNum,
-      }),
-      prisma.savingsDeposit.count({ where: { userId } }),
+// GET /api/finance/savings-deposits?page=&limit=
+router.get(
+  '/savings-deposits',
+  authenticate,
+  handle<AuthRequest>(async (req, res) => {
+    const { page, limit } = pageQuery.parse(req.query);
+    const where = { userId: req.user!.userId };
+    const [data, total] = await Promise.all([
+      prisma.savingsDeposit.findMany({ where, orderBy: [{ date: 'desc' }, { createdAt: 'desc' }, { id: 'asc' }], skip: (page - 1) * limit, take: limit }),
+      prisma.savingsDeposit.count({ where }),
     ]);
+    res.json({ data, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } });
+  }),
+);
 
-    res.status(200).json({
-      data: deposits,
-      pagination: {
-        page: pageNum,
-        limit: limitNum,
-        total,
-        totalPages: Math.ceil(total / limitNum),
-      },
-    });
-  } catch (err) {
-    console.error('Failed to list deposits:', err);
-    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
-  }
+const depositSchema = z.object({
+  amount: amountField(),
+  paymentMethod: paymentMethodField,
+  note: z.string().trim().max(200, 'Keep the note under 200 characters').nullish(),
+  date: dateField().optional(),
+  /** Optional: earmark the deposit for one of the user's goals */
+  goalId: z.string().nullish(),
 });
 
-// POST /api/finance/savings-deposits — add a new deposit
-router.post('/savings-deposits', authenticate, async (req: AuthRequest, res: Response) => {
-  try {
-    const { amount, paymentMethod, note, date, goalId } = req.body;
+// POST /api/finance/savings-deposits
+router.post(
+  '/savings-deposits',
+  authenticate,
+  handle<AuthRequest>(async (req, res) => {
+    const body = parseOr400(depositSchema, req.body, res);
+    if (!body) return;
     const userId = req.user!.userId;
-
-    if (!amount || typeof amount !== 'number' || amount <= 0) {
-      res.status(400).json({ error: 'Amount must be a positive number' });
+    if (body.goalId && !(await prisma.savingGoal.count({ where: { id: body.goalId, userId } }))) {
+      res.status(404).json({ error: 'Goal not found' });
       return;
     }
+    res.status(201).json(await prisma.savingsDeposit.create({ data: { ...body, goalId: body.goalId || null, note: body.note || null, userId } }));
+  }),
+);
 
-    if (!paymentMethod || !['cash', 'card'].includes(paymentMethod)) {
-      res.status(400).json({ error: 'Payment method must be "cash" or "card"' });
-      return;
-    }
-
-    // Optional: earmark the deposit for one of the user's goals
-    let ownedGoalId: string | null = null;
-    if (typeof goalId === 'string' && goalId) {
-      const goal = await prisma.savingGoal.findFirst({ where: { id: goalId, userId }, select: { id: true } });
-      if (!goal) {
-        res.status(404).json({ error: 'Goal not found' });
-        return;
-      }
-      ownedGoalId = goal.id;
-    }
-
-    const deposit = await prisma.savingsDeposit.create({
-      data: {
-        goalId: ownedGoalId,
-        amount,
-        paymentMethod,
-        note: note || null,
-        date: date ? new Date(date) : new Date(),
-        userId,
-      },
-    });
-
-    res.status(201).json(deposit);
-  } catch (err) {
-    console.error('Failed to create deposit:', err);
-    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
-  }
-});
-
-// DELETE /api/finance/savings-deposits/:id — delete a deposit
-router.delete('/savings-deposits/:id', authenticate, async (req: AuthRequest, res: Response) => {
-  try {
-    const { id } = req.params;
-    const userId = req.user!.userId;
-
-    const existing = await prisma.savingsDeposit.findUnique({ where: { id } });
-    if (!existing) {
+// DELETE /api/finance/savings-deposits/:id
+router.delete(
+  '/savings-deposits/:id',
+  authenticate,
+  handle<AuthRequest>(async (req, res) => {
+    const { count } = await prisma.savingsDeposit.deleteMany({ where: { id: req.params.id, userId: req.user!.userId } });
+    if (!count) {
       res.status(404).json({ error: 'Deposit not found' });
       return;
     }
-
-    if (existing.userId !== userId) {
-      res.status(403).json({ error: "You don't have permission to delete this deposit" });
-      return;
-    }
-
-    await prisma.savingsDeposit.delete({ where: { id } });
-    res.status(200).json({ message: 'Deposit deleted' });
-  } catch (err) {
-    console.error('Failed to delete deposit:', err);
-    res.status(500).json({ error: 'Something went wrong on our side. Try again.' });
-  }
-});
+    res.json({ message: 'Deposit deleted' });
+  }),
+);
 
 export default router;

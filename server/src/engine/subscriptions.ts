@@ -21,8 +21,8 @@ const CADENCES: { name: Cadence; days: number; slack: number; perYear: number }[
   { name: 'yearly', days: 365, slack: 10, perYear: 1 },
 ];
 
-// Regular habits, not subscriptions: a weekly shop or a Friday coffee shouldn't show up.
-const HABITS = ['Groceries', 'Eating Out', 'Food Delivery', 'Transport'];
+// Rent is a fixed cost, and a weekly shop or a Friday coffee is a habit: neither is a subscription.
+const NOT_SUBSCRIPTIONS = ['Rent & Bills', 'Groceries', 'Eating Out', 'Food Delivery', 'Transport'];
 
 export interface Detected {
   key: string;
@@ -41,7 +41,7 @@ export interface Detected {
 export function detectSubscriptions(charges: Charge[], exclude: Set<string>, now = new Date()): Detected[] {
   const groups = new Map<string, Charge[]>();
   for (const c of charges) {
-    if (!c.key || exclude.has(c.key) || HABITS.includes(c.category)) continue;
+    if (!c.key || exclude.has(c.key) || NOT_SUBSCRIPTIONS.includes(c.category)) continue;
     groups.set(c.key, [...(groups.get(c.key) ?? []), c]);
   }
   const found: Detected[] = [];

@@ -38,7 +38,8 @@ export function buildInsights(d: InsightData, dismissed: Set<string>): Insight[]
   const monthDays = new Date(Date.UTC(d.now.getUTCFullYear(), d.now.getUTCMonth() + 1, 0)).getUTCDate();
   const fmt = (n: number, dec?: 0 | 2) => money(n, d.currency, dec);
   const out: (Insight & { rank: number })[] = [];
-  const add = (rank: number, insight: Insight) => out.push({ rank, ...insight });
+  // Ids are remembered when a card is dismissed, so they have to fit the 200 characters we store.
+  const add = (rank: number, insight: Insight) => out.push({ rank, ...insight, id: insight.id.slice(0, 200) });
 
   for (const item of d.wishlist.ready.slice(0, 1)) {
     add(1, { id: `ready:${item.name}`, tone: 'neutral', title: 'Still want it?', body: `The wait on ${item.name} (${fmt(item.price)}) is over. Decide with a cool head.`, cta: { label: 'Decide', to: '/wishlist' } });
@@ -55,7 +56,7 @@ export function buildInsights(d: InsightData, dismissed: Set<string>): Insight[]
 
   const goal = d.goals.find((g) => g.saved < g.target);
   if (goal && d.recentIncome && !d.savedSinceIncome) {
-    const amount = Math.min(Math.round(goal.target - goal.saved), Math.max(5, Math.round((d.recentIncome.amount * 0.2) / 5) * 5));
+    const amount = Math.min(round2(goal.target - goal.saved), Math.max(5, Math.round((d.recentIncome.amount * 0.2) / 5) * 5));
     add(3, { id: `payday:${d.recentIncome.date.toISOString().slice(0, 10)}`, tone: 'positive', title: 'Money just came in', body: `Move ${fmt(amount)} to ${goal.name} before it finds other plans?`, cta: { label: `Move ${fmt(amount)}`, deposit: { goalId: goal.id, amount } } });
   }
 

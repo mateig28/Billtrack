@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction, RequestHandler } from 'express';
 import { z, ZodType } from 'zod';
 
-export const SERVER_ERROR = 'Something went wrong on our side. Try again.';
+const SERVER_ERROR = 'Something went wrong on our side. Try again.';
 
 /** Parse `data` with a zod schema; on failure send 400 with the first friendly message and return null. */
 export function parseOr400<T>(schema: ZodType<T>, data: unknown, res: Response): T | null {
@@ -24,7 +24,7 @@ export function handle<Req extends Request = Request>(fn: (req: Req, res: Respon
   };
 }
 
-export function clientIp(req: Request): string {
+function clientIp(req: Request): string {
   const fwd = req.headers['x-forwarded-for'];
   const first = Array.isArray(fwd) ? fwd[0] : fwd?.split(',')[0];
   return (first ?? req.socket.remoteAddress ?? 'unknown').trim();

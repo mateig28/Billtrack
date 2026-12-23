@@ -10,7 +10,7 @@ import { getMonthlyStats, getTypicalMonth } from '../engine/stats';
 import { fill, type Placeholders } from './fill';
 
 /** Word for word the chips the demo shows (client/src/components/future/chat/Suggestions.tsx). */
-export const DEMO_QUESTIONS = [
+const DEMO_QUESTIONS = [
   'Was the sneaker splurge worth it?',
   "What's my biggest money leak?",
   'How do I get the laptop by summer?',

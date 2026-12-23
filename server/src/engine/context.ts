@@ -4,21 +4,22 @@ import { addDays, nextMonthlyDate, todayUtcNoon } from '../lib/dates';
 import { merchantKey } from '../import/normalize';
 import { materializeDueThrottled, occurrencesUntil } from '../recurring/engine';
 import { dailyBaseline, projectBalance, lowestPoint, safeToSpend, HORIZON, type FlowEvent } from './forecast';
-import { calculateGoalProgress } from './goals';
+import { calculateGoalProgress, GOAL_PURCHASE, goalPurchases, splitSavings } from './goals';
 import { round2 } from './math';
 import { getTypicalMonth } from './stats';
 import { detectSubscriptions, priceIncrease, type Charge } from './subscriptions';
 
 /** The same "available" figure Home shows: money in, minus money out and money moved to savings. */
-export async function getAvailable(userId: string): Promise<number> {
+async function getAvailable(userId: string): Promise<number> {
   const [totals, deposits, bought] = await Promise.all([
     prisma.transaction.groupBy({ by: ['type'], where: { userId, isPending: false }, _sum: { amount: true } }),
     prisma.savingsDeposit.aggregate({ where: { userId }, _sum: { amount: true } }),
     // A goal purchase comes out of savings, so it isn't taken from the available money twice.
-    prisma.transaction.aggregate({ where: { userId, type: 'expense', isPending: false, note: { startsWith: 'Goal completed: ' } }, _sum: { amount: true } }),
+    prisma.transaction.aggregate({ where: { userId, ...goalPurchases }, _sum: { amount: true } }),
   ]);
   const sum = (type: string) => totals.find((t) => t.type === type)?._sum.amount ?? 0;
-  return round2(sum('income') - (deposits._sum.amount ?? 0) - sum('expense') + (bought._sum.amount ?? 0));
+  const saved = deposits._sum.amount ?? 0;
+  return round2(sum('income') - saved - sum('expense') + splitSavings(saved, bought._sum.amount ?? 0).covered);
 }
 
 /** The next 90 days: today's balance, known money in and out, and everyday spending. */
@@ -40,7 +41,7 @@ export async function loadForecast(userId: string, now = new Date()) {
         date: { gte: since },
         recurringRuleId: null,
         source: { not: 'recurring' },
-        OR: [{ note: null }, { NOT: { note: { startsWith: 'Goal completed: ' } } }],
+        OR: [{ note: null }, { NOT: { note: { startsWith: GOAL_PURCHASE } } }],
       },
       select: { date: true, type: true, amount: true, merchant: true, categoryId: true, category: { select: { name: true } } },
     }),
