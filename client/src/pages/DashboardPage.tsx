@@ -1,17 +1,20 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Plus, Sparkles } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { AddSheet } from '@/components/shell/AddSheet';
 import { formatDate } from '@/lib/format';
 import { HeroBalance } from '@/components/home/HeroBalance';
-import { SpendingDonut } from '@/components/home/SpendingDonut';
 import { GoalsCard } from '@/components/home/GoalsCard';
 import { RecentCard } from '@/components/home/RecentCard';
 import { UpcomingCard } from '@/components/home/UpcomingCard';
 import { InsightsCarousel } from '@/components/home/InsightsCarousel';
 import { RoastHomeCard } from '@/components/roast/RoastHomeCard';
 import { useHomeData, type HomeData } from '@/components/home/useHomeData';
+
+// The chart library is big and sits below the balance, so it must not hold the balance up.
+const SpendingDonut = lazy(() => import('@/components/home/SpendingDonut').then((m) => ({ default: m.SpendingDonut })));
 
 function greetingFor(hour: number): string {
   if (hour < 5) return 'Up late';
@@ -86,7 +89,11 @@ export function DashboardPage() {
 
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-5 lg:items-start lg:gap-6">
         <div className="flex flex-col gap-4 lg:col-span-3 lg:gap-6">
-          {!isBrandNew && <SpendingDonut summary={data.summary} monthName={monthName} onRetry={reload} />}
+          {!isBrandNew && (
+            <Suspense fallback={<Skeleton className="h-96 w-full rounded-lg" />}>
+              <SpendingDonut summary={data.summary} monthName={monthName} onRetry={reload} />
+            </Suspense>
+          )}
           {!isBrandNew && <RecentCard recent={data.recent} onRetry={reload} />}
           {isBrandNew && <UpcomingCard planned={data.planned} />}
         </div>
