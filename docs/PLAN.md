@@ -80,7 +80,7 @@ Cut from the end of Run 5 first, in this order: **Roast → Insights → Subscri
 
 **Who it's for:** adults 18–25, university students and first-jobbers: part-time or first full-time pay, family support, scholarships, side hustles, rent to split, a Revolut card. Global, any currency. **18+ only** (sign-up confirmation saved as `ageConfirmedAt` + required birth year), because the Gemini API terms require users to be 18+ and forbid apps likely to be used by minors. Content stays appropriate for 13+ (hackathon rule).
 
-*Changed 22 Dec from the original 16–22 audience. Run specs in §6 were written for the old audience and persona; where they differ, this section wins.*
+*Changed 22 Dec from the original, younger audience. The run specs in §6 now describe the current persona; the Status Log keeps the history.*
 
 **The three problems we solve (use this structure everywhere — README, video, Devpost):**
 1. **"I never log anything."** → Zero-effort input: **CSV Import with AI categorization**, **Snap & Track** (photo → transactions), **Recurring** money that logs itself.
@@ -107,7 +107,7 @@ Quiet luxury meets fintech: deep forest greens, ivory whites, soft mint accents,
 
 ### 3.3 Color tokens (`client/src/styles/tokens.css`)
 
-Dark is default (`:root`), light via `[data-theme="light"]` on `<html>`.
+`tokens.css` is the source of truth; the dark surfaces were later neutralised to charcoal (`--bg` is `#0B0D0C`). Dark is default (`:root`), light via `[data-theme="light"]` on `<html>`.
 
 | Token | Dark | Light | Use |
 |---|---|---|---|
@@ -203,7 +203,7 @@ model User {
   displayName         String?
   currency            String    @default("EUR")
   birthYear           Int?
-  monthlyIncome       Float?            // typical money in per month (allowance + job)
+  monthlyIncome       Float?            // typical money in per month (pay + family support)
   payday              Int?              // day of month money usually arrives
   hourlyRate          Float?            // optional, for Impulse Guard "hours of work"
   cooldownHours       Int       @default(48)
@@ -340,12 +340,12 @@ The teammate must record a demo of the ORIGINAL app (Billtrack, Romanian, purple
 
 **T1.3 — English everywhere**
 - Translate every UI string, toast, error message, validation message, page title, date/number format, code comment, identifier and log line to English. Search the codebase for Romanian (diacritics `ăâîșțĂÂÎȘȚ` and common words: `și`, `pentru`, `tranzacț`, `cheltuiel`, `venit`, `economi`, `buget`, `lună`, `sumă`, `categorie`, `eroare`) until nothing is left.
-- Replace the seeded category tree with an English one aimed at young people:
-  - Expense: Groceries · Eating Out · Food Delivery · Transport · Shopping · Clothes & Sneakers · Tech & Gaming · Subscriptions · Entertainment · Education · Health & Fitness · Personal Care · Gifts · Travel · Other.
-  - Income: Allowance · Part-time Job · Side Hustle · Gifts · Refunds · Other Income.
+- Replace the seeded category tree with an English one aimed at students and first-jobbers:
+  - Expense: Groceries · Eating Out · Food Delivery · Transport · Shopping · Clothes & Sneakers · Tech & Gaming · Subscriptions · Entertainment · Rent & Bills · Education · Health & Fitness · Personal Care · Gifts · Travel · Other.
+  - Income: Part-time Job · Family Support · Scholarship · Side Hustle · Gifts · Refunds · Other Income.
   - Savings: keep the existing savings type, rename labels to English.
   - Each with a lucide icon name and a chart color token.
-- Write an idempotent script (`server/src/scripts/migrate-categories.ts`) that maps existing Romanian categories/subcategories in the DB to the new English ones (rename where a match exists, create the rest), so the production DB is consistent.
+- Write an idempotent one-off script (run on 21 and 22 Dec, since removed; see git history) that maps existing Romanian categories/subcategories in the DB to the new English ones (rename where a match exists, create the rest), so the production DB is consistent.
 - **Done when:** grep for Romanian finds nothing in `client/`, `server/`, `api/`, `prisma/`; production DB categories are English.
 
 **T1.4 — Design system foundation**
@@ -353,7 +353,7 @@ The teammate must record a demo of the ORIGINAL app (Billtrack, Romanian, purple
 - Theme handling: `data-theme` on `<html>`, default dark, persisted in `localStorage` (`vireo-theme`), applied before first paint via inline script in `index.html` (no flash).
 - Build the core UI components from §3.6 with a hidden `/dev/ui` route showing all of them in both themes (useful for screenshots and QA; hide from nav).
 - Generate icons from `brand/` with `scripts/generate-icons.mjs`; set favicon, `<title>Vireo</title>`, meta description, Open Graph image (1200×630 generated from the lockup on `--bg`), `theme-color` meta for both schemes.
-- PWA: `vite-plugin-pwa` with manifest (name "Vireo", short_name "Vireo", background/theme `#07120D`, display standalone, icons) and a minimal auto-update service worker (network-first for API, cache-first for static assets).
+- PWA: `vite-plugin-pwa` with manifest (name "Vireo", short_name "Vireo", background/theme `#0B0D0C`, display standalone, icons) and a minimal auto-update service worker (network-first for API, cache-first for static assets).
 - **Done when:** `/dev/ui` renders all components correctly in both themes at 375px and 1280px; Lighthouse "installable" check passes.
 
 **T1.5 — App shell**
@@ -388,7 +388,7 @@ Claude Code then writes it to `.env` and runs `vercel env add GEMINI_API_KEY` fo
 **T2.3 — Onboarding `/onboarding`** (after sign-up; skippable per step, progress dots)
 1. "What should we call you?" — display name.
 2. "Your money" — currency (EUR, USD, GBP, RON, CHF, PLN, + searchable list via `Intl.supportedValuesOf('currency')`), birth year.
-3. "Money in" — typical monthly money in + payday (day of month). Creates a recurring **Allowance / Income** rule automatically (origin `onboarding`).
+3. "Money in" — typical monthly money in + payday (day of month). Creates a recurring income rule automatically (origin `onboarding`).
 4. "One thing you're saving for" — name + target amount + optional deadline → creates a goal. Theme preference preview (dark/light).
 - **Done when:** completing onboarding lands on Home with the income rule and the goal visible.
 
@@ -404,10 +404,10 @@ Claude Code then writes it to `.env` and runs `vercel env add GEMINI_API_KEY` fo
 **T2.5 — Demo mode ("Try the demo")** — this is how judges will see Vireo
 - `POST /api/demo/start` creates a **fresh, isolated demo user** (`demo_<random>`, `isDemo=true`, `demoExpiresAt = now + 24h`) by cloning a scenario generator — so judges never see each other's edits. On each call, also delete expired demo users (cascade).
 - **Scenario generator** (`server/src/demo/alex.ts`), all dates **relative to today**:
-  - Profile: Alex, EUR, born 2009, monthly income ~€450, payday 1st, hourly rate €8, cooldown 48h, onboarding done.
-  - 6 months of history (~350 transactions): groceries, eating out, **lots of food delivery** (Uber Eats/Glovo/Wolt-style fictional names like "QuickBite", "Glovio"… use generic or fictional merchant names), transport card top-ups, sneakers splurge in month −2, Steam-like game purchases ("GameVault"), café shifts income every Saturday, allowance on the 1st, birthday gifts in month −3, a concert ticket, school supplies in September-like month.
-  - Recurring: allowance €200 monthly (income), Spotify-like "Tunely" €5.99 monthly, phone plan €10 monthly, gym €19.99 monthly, cloud storage €2.99 monthly (detectable but **not** yet tracked, so the Subscriptions detector finds it), streaming "FlixBox" €8.99 monthly (not tracked).
-  - Goals: Laptop €900 (€380 saved), Summer trip €400 (€120 saved).
+  - Profile: Alex, 20, a second-year student in a shared flat, EUR, monthly income ~€850, payday 1st, hourly rate €8, cooldown 48h, onboarding done.
+  - 6 months of history (~350 transactions): groceries, eating out, **lots of food delivery** (Uber Eats/Glovo/Wolt-style fictional names like "QuickBite", "Glovio"… use generic or fictional merchant names), transport card top-ups, sneakers splurge in month −2, Steam-like game purchases ("GameVault"), barista shifts, family support on the 1st, a small scholarship, a rent share, birthday gifts in month −3, a concert ticket, course supplies in a September-like month.
+  - Recurring: family support and a scholarship (income), rent and bills, Spotify-like "Tunely" €5.99 monthly, phone plan €10 monthly, gym €19.99 monthly, cloud storage €2.99 monthly (detectable but **not** yet tracked, so the Subscriptions detector finds it), streaming "FlixBox" €8.99 monthly (not tracked).
+  - Goals: Laptop €900 (€380 saved), Erasmus trip €600 (€150 saved).
   - Budgets for current month: Eating Out €60 (at ~85%), Food Delivery €40 (over), Shopping €80.
   - Wishlist (when Run 5 exists): "Air Max sneakers" €129 cooling (31h left), "Mechanical keyboard" €79 ready to decide, one skipped item (€45) for the "saved" counter.
   - Future You chat: empty, with suggested questions.
@@ -470,7 +470,7 @@ Flow:
 - Unit tests for the math (vitest).
 
 **T4.2 — Future You** (`/future`, tab "Future You") — the emotional centerpiece
-- Header: "Meet you at **25**." Age slider 20–35 (default 25; uses birth year).
+- Header: "Meet you at **30**." Age slider 25–40 (default 30; uses birth year).
 - Two big cards side by side (stacked on mobile), Fraunces numbers with count-up:
   - **"Current you"**: keeps today's habits — saves the current net monthly amount, cash-like growth 2%/yr.
   - **"Upgraded you"**: trims selected discretionary categories by X% (default: top 2 discretionary categories at 30%) and invests the difference at an **assumed** annual return (default 5%, slider 0–8%, labelled "assumed, not guaranteed").
@@ -485,11 +485,11 @@ Flow:
 - Result: final amount, total contributed vs growth (stacked bars), "time to goal" for each active goal under the scenario. "Apply to a goal" sets that goal's suggested monthly contribution.
 
 **T4.4 — Talk to Future You** (chat panel on the Future You tab; full-screen sheet on mobile)
-- Persona system prompt: the user at the selected age; warm, funny, honest, speaks from "experience" grounded in **real numbers fetched through tools**; short answers (≤120 words), concrete, no lectures, no specific investment products, ages 13+ appropriate; if the user expresses distress, respond kindly and suggest talking to someone they trust.
+- Persona system prompt: the user at the selected age; warm, funny, honest, speaks from "experience" grounded in **real numbers fetched through tools**; short answers (≤120 words), concrete, no lectures, no specific investment products, content suitable for ages 13+; if the user expresses distress, respond kindly and suggest talking to someone they trust.
 - Doubles as the **AI money coach**: answers data questions ("How much did I spend on food in November?", "What's my biggest money leak?").
 - AI SDK tool calling (`tool()` with zod input schemas, max 4 steps per turn) with tools: `get_spending_summary(period, group_by)`, `get_top_merchants(period, limit)`, `get_monthly_trend(months)`, `get_balance_and_forecast(days)` (uses Run 5 forecast if present, else balance only), `get_goals()`, `get_recurring()`, `get_wishlist()`, `simulate_savings(monthly, years, annual_return)`.
 - Persist last 50 messages (`ChatMessage`), send last 12 as context. "New conversation" button.
-- Suggested question chips: "Was the sneaker splurge worth it?", "What's my biggest money leak?", "How do I get the laptop by summer?", "What do you wish I knew at 17?", "Can I afford a €120 concert ticket?"
+- Suggested question chips: "Was the sneaker splurge worth it?", "What's my biggest money leak?", "How do I get the laptop by summer?", "What do you wish I knew at 20?", "Can I afford a €120 concert ticket?"
 - Streaming responses if easy with the SDK; otherwise a typing indicator.
 - Demo: answers to the 5 suggested questions are pre-generated and cached (`demo:chat:<n>`) in Run 6 so judges get instant answers; free-typed questions call the model live.
 - **Done when:** in the demo, each suggested question returns a grounded answer citing Alex's real numbers; rate-limit state is friendly.
@@ -507,7 +507,7 @@ Flow:
 
 **T5.2 — Impulse Guard** (`/wishlist`)
 - Add item sheet: name, price, emoji picker (small curated set), optional link, optional "why I want it".
-- Item card: cooldown progress ring with time left ("31h to go"), **price in effort** ("= 16 hours of café shifts" using hourly rate, else "= 1.2 weeks of your money in"), goal impact ("Pushes Laptop back 9 days"), Can-I-afford verdict chip.
+- Item card: cooldown progress ring with time left ("31h to go"), **price in effort** ("= 16 hours of work" using hourly rate, else "= 1.2 weeks of your money in"), goal impact ("Pushes Laptop back 9 days"), Can-I-afford verdict chip.
 - When cooldown ends → status `ready`, badge on the Wishlist tab and Home: "Still want it?" → **Buy it** (creates an expense; optional category) or **Let it go** (counts as saved) → celebratory micro-animation + copy from §3.8.
 - Header stat: **"Saved by Impulse Guard: €174 across 3 items."**
 - Cooldown length from settings.
@@ -615,7 +615,7 @@ For each item check phone (375–430px) **and** laptop, **dark and light**:
 
 ## 9. Status Log (Claude Code updates this — newest at the top)
 
-**Current run:** judge login + 18–25 repositioning done (22 Dec) · **Next:** owner feedback, then re-run T6.6 and tag `v2.0.0`, 🟡 M7, 🟡 M8
+**Current run:** full audit (23 Dec) · **Next:** owner feedback, then re-run T6.6 and tag `v2.0.0`, 🟡 M7, 🟡 M8
 
 ### Checklist
 - Run 1: [x] T1.0 · [x] T1.1 · [x] T1.2 · [x] T1.3 · [x] T1.4 · [x] T1.5 · [x] M2 key received
@@ -626,6 +626,7 @@ For each item check phone (375–430px) **and** laptop, **dark and light**:
 - Run 6: [x] T6.1 · [x] T6.2 · [x] T6.3 · [x] T6.4 · [x] T6.5 · [ ] T6.6 (passed 22 Dec; repeat after feedback, then tag) · [ ] M7 · [ ] M8
 
 ### Log
+- 2026-12-23 · Full audit · commits 85dcc68…86aa374 + docs · Fresh-eyes review of every route, page and script. Fixed: month-end drift and double posting of repeating payments, lost interval on pause, planned spending in budgets, goal purchases beyond savings, three different amount parsers, sign-out on any network error, offline data shared between accounts, bank formats, receipt discounts, yen decimals. All request bodies validated with zod, other people's rows are 404, admin role read from the database. Additive SQL applied to production and dev (`prisma/sql/2026-12-23-audit.sql`: `RecurringRule.anchorDay` + 9 indexes); use `prisma db execute`, not `db push`, because `dev` still has the unused `SavingGoal.monthlyContribution`. Removed unused components, one-off migration scripts and `railway.toml`; logo chunk 88 → 12 kB. New `scripts/smoke-api.mjs`, `smoke-ai-errors.mjs`, `scripts/README.md`. Verified: 65 unit tests, lint clean, 8 smoke scripts pass on production, age gate and AI failures (429/503/invalid) pass locally. Unused columns left in place: `SavingGoal.linkedSubcategoryId`, `MerchantRule.subcategoryId`.
 - 2026-12-22 · Stricter age gate · Birth year is now required to finish onboarding (no skipping; the server refuses to complete setup without an adult year, and it can't be cleared in Settings). New nullable `User.ageConfirmedAt`, set at sign-up (additive change pushed to production and dev; `baseline` untouched). Accounts without it, or finished setup without a birth year, are asked once on `/confirm-age`; demo accounts are exempt. New `scripts/smoke-agegate.mjs` (local only, dev schema) passes locally; the other five smoke scripts pass on production. The 2 real accounts on production will be asked once. Production needs `connect_timeout=60` on the URL for Prisma CLI when Neon is slow to answer.
 - 2026-12-22 · Audience change + judge login · commits d52cc58…2861af1 · **Judge login:** view-only `judge` account (old seed's `guest` role: no add button, no Admin) with a copy of the demo data, added to the `baseline` schema by a one-off script kept outside the repo, data only; `demo` got a new password (told in chat only). Both log in on both baseline URLs. README has three Before → After pairs. **18–25:** required "I'm 18 or older" tick (server-checked), under-18 birth years refused with a block in onboarding (birth year itself stays optional), "adults 18+" on landing and auth pages, Alex is 20 (rent, bills, family support, scholarship, barista, Erasmus trip), Future You defaults to 30, Allowance → Family Support plus Scholarship and Rent & Bills (migrated on dev and production; `baseline` not migrated). Rent and bills are left out of roast jokes. Verified on production with all five smoke scripts, `npm run demo:warm` (11/11) and by reading the demo answers. Gemini billing unchanged.
 - 2026-12-22 · Run 6 · commits 5ac9981…cc5b287 + smoke-final · M6 skipped at the owner's request (the teammate only makes the video). Quality pass (Lighthouse mobile: Landing 94, Home 97 performance; accessibility and best practices 100), route error screens, 404. README, docs/submission/ and 10 gallery screenshots (scripts/capture-submission.mjs retakes them). Decision, changes T6.2: the demo's first answers are reviewed text shipped in server/src/demo with live numbers filled in, not cached AI output, because a live warm-up saved a roast with a false claim; typed questions and "Roast me again" still use the model. `npm run demo:warm` now only checks (11/11 ready on production). Verified on production with scripts/smoke-final.mjs (demo + brand-new account, deleted afterwards), smoke.mjs, smoke-planning.mjs, smoke-smart.mjs, smoke-future.mjs. Cut: README has one Before→After pair and no public login for the original app until the `judge` account exists (needs the old app's admin login). `v2.0.0` not tagged yet.

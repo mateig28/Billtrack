@@ -73,8 +73,17 @@
 - **Goal order** now sticks.
 - **Money put aside for a goal** counts toward that goal first.
 - **Budgets** can only be changed by the person who made them.
+- **Repeating payments** keep their real day (the 31st stays the 31st) and never post twice.
+- **Amounts** can be typed your way, "1,234.50" or "1.234,50", and look right in every currency.
+- **A bad connection** no longer signs you out, and signing out clears offline data.
+- **Budgets** count what you spent, not what you planned.
+- **Imports** read more bank formats, and receipt discounts come off the right item.
 - **Seeded accounts** no longer ship with guessable passwords.
 
 ## 👋 Removed
 
 - **The read-only guest account** — everyone gets a full account now.
+
+## 🔩 Under the hood
+
+- 65 automated tests on the money maths, a script that tries to reach other people's data (and fails), and a rehearsal of every AI feature with the AI down.
