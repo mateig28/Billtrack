@@ -10,11 +10,21 @@
     "build": "npm --prefix client run build && npm run prisma:generate && npm --prefix server run build",
     "start": "npm --prefix server run start",
     "seed": "npm --prefix server run seed",
+    "test": "npm --prefix server test",
+    "lint": "npm --prefix client run lint",
+    "smoke:final": "node scripts/smoke-final.mjs",
+    "smoke:api": "node scripts/smoke-api.mjs",
+    "smoke:pages": "node scripts/smoke.mjs",
+    "smoke:shell": "node scripts/smoke-shell.mjs",
+    "smoke:smart": "node scripts/smoke-smart.mjs",
+    "smoke:future": "node scripts/smoke-future.mjs",
+    "smoke:planning": "node scripts/smoke-planning.mjs",
+    "smoke:agegate": "node scripts/smoke-agegate.mjs",
+    "smoke:ai-errors": "node scripts/smoke-ai-errors.mjs",
     "icons": "node scripts/generate-icons.mjs",
     "demo:warm": "node scripts/demo-warm.mjs",
     "prisma:generate": "prisma generate --schema ./prisma/schema.prisma",
-    "prisma:push": "prisma db push --schema ./prisma/schema.prisma",
-    "prisma:migrate": "prisma migrate dev --schema ./prisma/schema.prisma"
+    "prisma:push": "prisma db push --schema ./prisma/schema.prisma"
   },
   "devDependencies": {
     "concurrently": "^8.2.2",
