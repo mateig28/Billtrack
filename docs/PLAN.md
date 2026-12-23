@@ -614,7 +614,7 @@ For each item check phone (375–430px) **and** laptop, **dark and light**:
 
 ## 9. Status Log (Claude Code updates this — newest at the top)
 
-**Current run:** full audit (23 Dec) · **Next:** owner feedback, then re-run T6.6 and tag `v2.0.0`, 🟡 M7, 🟡 M8
+**Current run:** T6.6 passed and `v2.0.0` tagged (23 Dec); no more changes planned · **Next:** 🟡 M7, 🟡 M8
 
 ### Checklist
 - Run 1: [x] T1.0 · [x] T1.1 · [x] T1.2 · [x] T1.3 · [x] T1.4 · [x] T1.5 · [x] M2 key received
@@ -622,9 +622,10 @@ For each item check phone (375–430px) **and** laptop, **dark and light**:
 - Run 3: [x] T3.1 · [x] T3.2 · [x] T3.3 · [x] T3.4
 - Run 4: [x] T4.1 · [x] T4.2 · [x] T4.3 · [x] T4.4
 - Run 5: [x] T5.1 · [x] T5.2 · [x] T5.3 · [x] T5.4 · [x] T5.5 · [ ] 🧊 Freeze
-- Run 6: [x] T6.1 · [x] T6.2 · [x] T6.3 · [x] T6.4 · [x] T6.5 · [ ] T6.6 (passed 22 Dec; repeat after feedback, then tag) · [ ] M7 · [ ] M8
+- Run 6: [x] T6.1 · [x] T6.2 · [x] T6.3 · [x] T6.4 · [x] T6.5 · [x] T6.6 · [ ] M7 · [ ] M8
 
 ### Log
+- 2026-12-23 · T6.6 final verification, `v2.0.0` · Production at faecb37, fresh browser sessions: the judge's path (landing, demo, sign-up, age check, onboarding, import, Snap, Future You, forecast, wishlist, delete account), 11 app pages and 3 public pages in both themes at 375 and 1280, permissions and money maths, recurring, subscriptions, roast, all five suggested questions, all pass. Extra checks: demo to Home in 1.6 s, a free-typed AI question answered with the right total (16 s), currency change reaches Home, Budgets, Reports and Activity, `judge` login works on the old version. 66 unit tests pass. No blockers, no code changes. The tag sits on this log commit; the app code is identical to faecb37.
 - 2026-12-23 · Audit leftovers · Security headers in `vercel.json` (content security policy, no framing, no sniffing; the inline theme script is allowed by hash and `server/src/lib/csp.test.ts` guards it). Removed `cors` and `@types/cors`, the unused `prisma:migrate` scripts and two unused variables from `.env.example`. Added `npm test`, `npm run lint` and `npm run smoke:*`. Compatible security updates in all three lockfiles; what `npm audit` still lists is install and build tooling (`tar` via bcrypt 5, `glob` via vite-plugin-pwa) and needs major upgrades, left for after the hackathon.
 - 2026-12-23 · Full audit · commits 85dcc68…86aa374 + docs · Fresh-eyes review of every route, page and script. Fixed: month-end drift and double posting of repeating payments, lost interval on pause, planned spending in budgets, goal purchases beyond savings, three different amount parsers, sign-out on any network error, offline data shared between accounts, bank formats, receipt discounts, yen decimals. All request bodies validated with zod, other people's rows are 404, admin role read from the database. Additive SQL applied to production and dev (`prisma/sql/2026-12-23-audit.sql`: `RecurringRule.anchorDay` + 9 indexes); use `prisma db execute`, not `db push`, because `dev` still has the unused `SavingGoal.monthlyContribution`. Removed unused components, one-off migration scripts and `railway.toml`; logo chunk 88 → 12 kB. New `scripts/smoke-api.mjs`, `smoke-ai-errors.mjs`, `scripts/README.md`. Verified: 65 unit tests, lint clean, 8 smoke scripts pass on production, age gate and AI failures (429/503/invalid) pass locally. Unused columns left in place: `SavingGoal.linkedSubcategoryId`, `MerchantRule.subcategoryId`.
 - 2026-12-22 · Stricter age gate · Birth year is now required to finish onboarding (no skipping; the server refuses to complete setup without an adult year, and it can't be cleared in Settings). New nullable `User.ageConfirmedAt`, set at sign-up (additive change pushed to production and dev; `baseline` untouched). Accounts without it, or finished setup without a birth year, are asked once on `/confirm-age`; demo accounts are exempt. New `scripts/smoke-agegate.mjs` (local only, dev schema) passes locally; the other five smoke scripts pass on production. The 2 real accounts on production will be asked once. Production needs `connect_timeout=60` on the URL for Prisma CLI when Neon is slow to answer.
