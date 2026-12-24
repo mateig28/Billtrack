@@ -28,7 +28,7 @@ Everything between the two: https://github.com/mateig28/Billtrack/compare/checkp
   npx uselineage --since 2026-12-21T19:00+07:00
   ```
   Say yes to reading Claude Code sessions, type `Vireo` if it asks for a title, look through the preview, then press `u` and Enter to upload. Keep the start time exactly as written: the same start updates the same link, so the final report replaces the 24 December test. Don't add `--new`, which makes a separate report.
-- [ ] Open the report in an incognito window and check that it loads and its GitHub checks passed. Lineage report link: **FILL IN**
+- [ ] Open the report in an incognito window and check that it loads and says **This week on GitHub: Verified**. If it says GitHub was busy, wait 10 minutes and reload. "Partly verified" at the top is expected: the work from before the week reached GitHub in one push. Lineage report link: **FILL IN**
 - [ ] Video from the teammate is uploaded and public or unlisted. Video link: **FILL IN**
 - [ ] The video link plays in an incognito window.
 
