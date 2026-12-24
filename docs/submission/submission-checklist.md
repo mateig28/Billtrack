@@ -21,8 +21,14 @@ Everything between the two: https://github.com/mateig28/Billtrack/compare/checkp
 ## 2. Before you open Devpost
 
 - [x] Final release tagged `v2.1.0` and checked on the live site (23 December).
-- [ ] **Turn live AI back on** (it was switched off on 23 December with `AI_LIVE=off`). Steps: [AI-SWITCH.md](../AI-SWITCH.md). Do this before recording the video and before submitting, or typed questions and Snap won't work for judges.
-- [ ] **By 11:00** run the Lineage report (PLAN.md, step M7). Its GitHub checks can take up to an hour. Lineage report link: **FILL IN**
+- [x] Live AI is back on (24 December) and checked with new questions, photos and files. If it ever needs switching off: [AI-SWITCH.md](../AI-SWITCH.md).
+- [ ] **Saturday 26 December, after 12:00 (feature freeze), once every commit is pushed:** run the final Lineage report. Sunday 11:00 is the latest safe moment, because its GitHub checks can take up to an hour. Open PowerShell and run these two lines:
+  ```
+  cd C:\Users\matei\Desktop\BILLTRACK
+  npx uselineage --since 2026-12-21T19:00+07:00
+  ```
+  Say yes to reading Claude Code sessions, type `Vireo` if it asks for a title, look through the preview, then press `u` and Enter to upload. Keep the start time exactly as written: the same start updates the same link, so the final report replaces the 24 December test. Don't add `--new`, which makes a separate report.
+- [ ] Open the report in an incognito window and check that it loads and its GitHub checks passed. Lineage report link: **FILL IN**
 - [ ] Video from the teammate is uploaded and public or unlisted. Video link: **FILL IN**
 - [ ] The video link plays in an incognito window.
 

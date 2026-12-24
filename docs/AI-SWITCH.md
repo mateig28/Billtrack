@@ -2,6 +2,8 @@
 
 `AI_LIVE` is an environment variable on Vercel (production). It takes effect with the next deployment.
 
+**Now: on** (since 24 December 2026).
+
 - `off`: no request goes to Gemini. Typed questions to Future You and Snap say the AI helper is offline, import falls back to simple rules and picking columns by hand, and "Roast me again" uses the hand-written lines.
 - `on` (or not set): live AI as usual.
 
