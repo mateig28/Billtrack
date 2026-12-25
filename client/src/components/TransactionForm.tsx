@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { AlertCircle, CalendarClock, Repeat } from 'lucide-react';
+import { AlertCircle, CalendarClock, Mic, Repeat } from 'lucide-react';
 import api, { apiErrorMessage } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { categoryEnabled, sortCategories } from '@/lib/personalize';
@@ -7,6 +7,7 @@ import { useToast } from '@/context/ToastContext';
 import type { Category, Transaction } from '@/types';
 import { MAX_AMOUNT, parseAmount } from '@/lib/amount';
 import { currencySymbol, getCurrentCurrency } from '@/lib/format';
+import { SPEAK_EVENT } from '@/lib/events';
 import { CategoryIcon, categoryTint } from '@/lib/categories';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -26,6 +27,8 @@ interface Props {
   onCancelEdit?: () => void;
   presetCategoryId?: string;
   presetType?: TxnType;
+  /** YYYY-MM-DD to start from (e.g. a calendar day). A future one starts as planned. */
+  presetDate?: string;
 }
 
 /** "2026-12-05" → "5th". */
@@ -43,6 +46,7 @@ export function TransactionForm({
   onCancelEdit,
   presetCategoryId,
   presetType,
+  presetDate,
 }: Props) {
   const { showToast } = useToast();
   const edit = (editTransaction ?? null) as ActivityTransaction | null;
@@ -55,9 +59,9 @@ export function TransactionForm({
   const [subcategoryId, setSubcategoryId] = useState(edit?.subcategoryId ?? '');
   const [merchant, setMerchant] = useState(edit?.merchant ?? '');
   const [note, setNote] = useState(edit?.note ?? '');
-  const [date, setDate] = useState(edit ? toDateInput(new Date(edit.date)) : toDateInput());
+  const [date, setDate] = useState(edit ? toDateInput(new Date(edit.date)) : (presetDate ?? toDateInput()));
   const [paymentMethod, setPaymentMethod] = useState<'card' | 'cash'>(edit?.paymentMethod ?? 'card');
-  const [isPending, setIsPending] = useState(edit?.isPending ?? false);
+  const [isPending, setIsPending] = useState(edit?.isPending ?? (!!presetDate && presetDate > toDateInput()));
   const [repeatMonthly, setRepeatMonthly] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<{ amount?: string; category?: string; date?: string; form?: string }>({});
@@ -204,6 +208,11 @@ export function TransactionForm({
           <p id="txn-amount-error" role="alert" className="text-caption text-negative">
             {errors.amount}
           </p>
+        )}
+        {!isEditing && !lockedCategory && (
+          <Button type="button" variant="ghost" size="sm" className="h-11" onClick={() => window.dispatchEvent(new Event(SPEAK_EVENT))}>
+            <Mic strokeWidth={1.75} /> Say it instead
+          </Button>
         )}
       </div>
 
