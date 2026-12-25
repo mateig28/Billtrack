@@ -36,7 +36,8 @@
     "smoke:calendar": "node scripts/smoke-calendar.mjs",
     "smoke:report": "node scripts/smoke-report.mjs",
     "smoke:a11y": "node scripts/smoke-a11y.mjs",
-    "smoke:taps": "node scripts/smoke-taps.mjs"
+    "smoke:taps": "node scripts/smoke-taps.mjs",
+    "smoke:claims": "node scripts/smoke-claims.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

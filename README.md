@@ -24,11 +24,27 @@
 
 The demo gives you your own copy of **Alex**, a fictional 20-year-old second-year student in a shared flat, with four friends and a year and a half of money life: a summer job, a chaotic first year, a balance of almost nothing one November, an internship, and a second year that is going a lot better. Poke at anything. It resets after 24 hours and nobody else sees your changes.
 
-**On this page:** [Where it started → What we shipped](#where-it-started--what-we-shipped) · [Features](#features) · [Architecture](#architecture) · [AI and your data](#how-ai-is-used-and-what-it-sees) · [Privacy](#privacy) · [Accessibility and speed](#accessibility-speed-and-tests) · [Run it locally](#run-it-locally) · [Team](#team) · [How we built it](#how-we-built-it)
+**On this page:** [Where it started → What we shipped](#where-it-started--what-we-shipped) · [Features](#features) · [Architecture](#architecture) · [AI and your data](#how-ai-is-used-and-what-it-sees) · [Privacy](#privacy) · [Accessibility and speed](#accessibility-speed-and-tests) · [Run it locally](#run-it-locally) · [Team](#team) · [How we built it](#how-we-built-it) · [What we learned](#what-we-learned)
 
 ## Where it started → What we shipped
 
-Vireo used to be **Billtrack**, a personal budgeting app in Romanian where every transaction was typed in by hand and only an admin could create accounts.
+Vireo used to be **Billtrack**, a personal budgeting app in Romanian where every transaction was typed in by hand and only an admin could create accounts. One week later:
+
+| | Before: Billtrack | After: Vireo |
+|---|---|---|
+| **Language and currency** | Romanian only, RON only | English, any currency |
+| **Who can use it** | Only people an admin made an account for | Any adult can sign up. Built for students 18–25, with an age check |
+| **Logging a payment** | One form, typed by hand | A photo, a sentence, a bank file or a repeating payment. Or by hand |
+| **AI** | None | Reads receipts, sorts imports, understands sentences, chats as Future You |
+| **Friends** | You, alone | Friends, groups, split bills, IOUs and confirmed settle-ups |
+| **Accessibility** | 67 serious issues on 5 screens, zoom blocked | 0 serious issues in 120 scans |
+| **On a phone** | A phone-width web page | An app you can install, with push and a real desktop layout |
+| **Trying it** | Ask the admin | One tap, no sign-up, your own private demo |
+| **Automated tests** | None | 207 unit tests, plus browser checks run on the live site |
+
+See for yourself: [the last commit before kickoff](https://github.com/mateig28/Billtrack/commit/452f367ea4cf763536ce58960b3f777d4ce5b961) · [the old app, still live](#try-the-old-app) · [every change since](https://github.com/mateig28/Billtrack/compare/checkpoint-baseline...v2.2.3)
+
+<sub>Accessibility: axe, WCAG 2.2 AA rules, 25 December 2026. Old app: English copy, five screens, phone, dark theme. Vireo: 30 screens and sheets on phone and desktop in both themes.</sub>
 
 <table>
   <tr>
@@ -57,7 +73,7 @@ Vireo used to be **Billtrack**, a personal budgeting app in Romanian where every
 |---|---|
 | `judge` | `checkpoint2026` |
 
-It is a view-only account with sample data, on an English copy of the baseline so you can read it. The untouched Romanian original lives on the [`baseline-demo`](https://github.com/mateig28/Billtrack/tree/baseline-demo) branch. Details in [docs/BASELINE.md](docs/BASELINE.md).
+It is a shared account with sample data, on an English copy of the baseline so you can read it. The untouched Romanian original lives on the [`baseline-demo`](https://github.com/mateig28/Billtrack/tree/baseline-demo) branch. Details in [docs/BASELINE.md](docs/BASELINE.md).
 
 ## Features
 
@@ -230,11 +246,11 @@ How AI was used to build Vireo is in the [AI disclosure](docs/submission/ai-disc
 
 ## Accessibility, speed and tests
 
-Measured on the live site on 25 December 2026 (v2.2.1; later releases changed the address and some wording). The method and the full list are in [docs/AUDIT-2.2.1.md](docs/AUDIT-2.2.1.md).
+Measured on the live site on 25 December 2026. Speed and load are from v2.2.1; later releases changed the address and some wording. The method and the full list are in [docs/AUDIT-2.2.1.md](docs/AUDIT-2.2.1.md), and [docs/submission/claims-check.md](docs/submission/claims-check.md) shows how each patch note was tested.
 
 | Check | Result |
 |---|---|
-| axe, WCAG 2.2 AA rules: 30 screens and sheets × phone and desktop × dark and light | 120 of 120 with no serious issue (63 serious elements before) |
+| axe, WCAG 2.2 AA rules: 30 screens and sheets × phone and desktop × dark and light | 120 of 120 with no serious issue (our v2.2.0 still had 63) |
 | Lighthouse performance, phone, cold load | Landing 99, Home 99 (one run each, so give or take a few points) |
 | Fourteen people opening the demo in quick waves | 112 requests, none failed; typical demo start 0.8 s, slowest 2.3 s |
 | 15 everyday jobs, counted by a test | Each starts within two taps of Home |
@@ -272,11 +288,44 @@ Every check and helper script is listed in [scripts/README.md](scripts/README.md
 
 ## Team
 
-> 🚧 **PLACEHOLDER — text to come.** Who we are and who did what.
+Two people, and our first hackathon.
+
+- **Matei Gabriel Galis** ([@mateig28](https://github.com/mateig28)) — team lead. Product decisions, the build plans, directing Claude Code, hosting and database, audits, submission.
+- **Adrian Mihai Marcu** ([@adimarq3](https://github.com/adimarq3)) — creative direction. Feature and UI co-design, the story film, testing on real phones.
+
+**Claude Code** wrote the code under our direction. **Claude** (chat) helped us plan and review. The full version is in [docs/TEAM.md](docs/TEAM.md).
 
 ## How we built it
 
-> 🚧 **PLACEHOLDER — text to come.** How the week went.
+1. **A plan before any code.** We picked our own unfinished app and wrote the plan before kickoff, without a single commit, so the baseline stayed honest.
+2. **21–24 December: Billtrack becomes Vireo.** Six long Claude Code runs from [docs/PLAN.md](docs/PLAN.md): English, a new design, the demo, import, Snap & Track, Future You, the forecast and the setup.
+3. **25 December: money with friends.** [docs/PLAN-2.md](docs/PLAN-2.md) added friends, splits, IOUs, Speak it, challenges, auto-save, notifications, the calendar and the PDF report.
+4. **Fresh-eyes audits.** After each phase, a new session that hadn't written the code looked for bugs, security holes, accessibility problems and slow screens.
+5. **The film.** Claude Code made the motion graphics and recorded the app. Adrian generated the sketch story on his own computer with ComfyUI and a Pika workflow, then edited everything in DaVinci Resolve.
+
+<p align="center">
+  <img src="docs/behind-the-scenes/comfyui-story-pipeline.jpg" width="800" alt="The ComfyUI workflow that turned character and storyboard references into sketch clips"><br>
+  <sub>Behind the scenes: from character and storyboard references to sketch clips in ComfyUI</sub>
+</p>
+
+## What we learned
+
+**Matei**
+
+- Agents do their best work from a detailed plan. Writing a spec for an AI engineer means saying what “done” looks like, not only what to build.
+- A fresh session finds what the one that wrote the code can't see.
+- Change a live database only by adding to it, read the SQL first, and test on a separate branch.
+- A green deploy on Vercel doesn't prove the app works. Check the live site after every push.
+- Read the AI provider's terms early. Gemini's API is for adults, and that moved Vireo from teens to 18–25.
+
+**Adrian**
+
+- How to set up a ComfyUI and Pika pipeline on his own computer, from reference drawings to finished clips.
+- DaVinci Resolve, from zero to a finished edit with music and mixed sound.
+
+**Both of us**
+
+- How to ship under a deadline: cut early, freeze features, and leave time to check.
 
 ## What's next
 

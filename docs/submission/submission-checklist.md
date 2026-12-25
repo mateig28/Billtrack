@@ -34,52 +34,7 @@ Everything between the two: https://github.com/mateig28/Billtrack/compare/checkp
 
 ## 3. Devpost form
 
-Field names on Devpost may differ slightly; match them by meaning.
-
-**Project name**
-```
-Vireo
-```
-
-**Tagline / elevator pitch**
-```
-Built for students and first-jobbers: Vireo logs your spending for you, shows where it's heading, and introduces you to the person your habits are building.
-```
-
-**About the project**
-Paste everything in [devpost-description.md](devpost-description.md) below its first heading.
-
-**Built with**
-```
-typescript, react, vite, tailwindcss, shadcn-ui, recharts, express, node.js, prisma, postgresql, neon, vercel, vercel-ai-sdk, gemini, zod, pdfkit, web-push, playwright, vitest
-```
-
-**Try it out — live app**
-```
-https://usevireo.vercel.app
-```
-
-**Try it out — code repository**
-```
-https://github.com/mateig28/Billtrack
-```
-
-**Pre-kickoff commit** (if asked again)
-```
-https://github.com/mateig28/Billtrack/commit/452f367ea4cf763536ce58960b3f777d4ce5b961
-```
-
-**The "before" version** (if there is a field for it, otherwise it is already in the description)
-```
-https://billtrack-git-baseline-demo-en-mateig28s-projects.vercel.app
-Login: judge / checkpoint2026
-```
-
-**Patch notes** (release v2.2.3)
-Paste [patch-notes.md](patch-notes.md). If there is no separate field, add it under the description.
-
-**AI disclosure** (if asked)
-Paste [ai-disclosure.md](ai-disclosure.md).
+Every field is ready to copy, in order, in **[DEVPOST-FIELDS.md](DEVPOST-FIELDS.md)**: name, tagline, description, patch notes, tags, links, team, AI disclosure and music credit. Only the two links below are missing.
 
 **Video demo link:** **FILL IN**
 
@@ -108,9 +63,9 @@ Paste [ai-disclosure.md](ai-disclosure.md).
 
 If Devpost limits the number of images, start with 1, 15, 16, 3, 8, 18, 17, 2.
 
-**Team members:** add the teammate. Their Devpost username: **FILL IN**
+**Team members:** add Adrian Mihai Marcu (@adimarq3 on GitHub). Devpost username: **FILL IN**
 
-**Category:** tick **Best Beginner Update**.
+**Prizes:** tick **Best Beginner Update** and **Best Patch Notes** if Devpost lets you choose.
 
 ## 4. Submit, then check
 

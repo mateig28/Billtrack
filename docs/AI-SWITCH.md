@@ -7,7 +7,7 @@
 - `off`: no request goes to Gemini. Typed questions to Future You and Snap say the AI helper is offline, import falls back to simple rules and picking columns by hand, and "Roast me again" uses the hand-written lines.
 - `on` (or not set): live AI as usual.
 
-The demo's ready answers (the five suggested questions, the first roasts, the sample statement and receipt) and everything that isn't AI work either way.
+The demo's ready answers (the seven suggested questions, the first roasts, the sample statement and receipt) and everything that isn't AI work either way.
 
 ## Turn it back on
 

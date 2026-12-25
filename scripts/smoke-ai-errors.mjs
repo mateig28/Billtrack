@@ -40,6 +40,16 @@ try {
     call('POST', '/import/detect', { headers: ['Alpha', 'Beta', 'Gamma'], rows: [['2026-12-01', 'Corner shop', '-4.20']] }),
     call('POST', '/import/categorize', { items: [{ merchantKey: 'qa unknown shop', type: 'expense', samples: ['QA UNKNOWN SHOP'] }] }),
   ]);
+  const vee = (await call('POST', '/social/buddy')).data;
+  const debt = (await call('POST', '/social/debts', { direction: 'owes_me', other: vee.userId, amount: 12, reason: 'Coffee' })).data;
+  const [nudge, voice, pdf] = await Promise.all([
+    call('POST', `/social/debts/${debt.id}/nudge-draft`, { tone: 'funny' }),
+    call('POST', '/voice/parse', { text: 'Coffee 3.50 and bus ticket 2', today: date }),
+    fetch(`${base}/api/reports/monthly.pdf?month=${Number(date.slice(5, 7))}&year=${date.slice(0, 4)}`, { headers: { Authorization: `Bearer ${token}` } }),
+  ]);
+  check(nudge.status === 200 && JSON.stringify(nudge.data).includes('Coffee'), 'nudge: a hand-written line instead', nudge);
+  check(voice.status === 200 && voice.data.items.length === 2, 'speak it: the simple reader finds both items', voice);
+  check(pdf.status === 200 && (await pdf.text()).startsWith('%PDF-'), 'monthly report: made with the template note', pdf.status);
   check(friendly(chat), 'chat: friendly message', chat);
   check(roast.status === 200 && JSON.stringify(roast.data).length > 80, 'roast: written from the template instead', roast);
   check(friendly(snap), 'snap: friendly message (the page then offers the form)', snap);

@@ -1,6 +1,7 @@
 # Changelog
 
 All notable changes to Vireo (formerly Billtrack) are listed here, written for the people who use it.
+In a hurry? The [patch notes](docs/submission/patch-notes.md) sum up the whole week.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [2.2.3] — Clearer words
@@ -147,7 +148,9 @@ The final Checkpoint release. It lists everything new since the original Billtra
 - **Activity that finds things** — search by shop, note or category, filter with chips, see each day's total, and open any transaction for the full story.
 - **Adding money moves is faster** — amount first in big type, categories as a tap-able grid, and the shop name saved with it.
 - **Budgets that talk back** — each budget tells you if you're on track, getting close or over, and spots spending with no budget watching it.
-- **Goals with a plan** — see how much a month gets you there, put money towards a specific goal, reorder them and celebrate when one is fully funded.
+- **Your own budgets** — everyone sets their own, and nobody else can change them. Before, only an admin could set a budget.
+- **Goals with a plan** — set a target date, see how much a month gets you there, put money towards a specific goal, reorder them and celebrate when one is fully funded.
+- **Shop names** — each payment keeps the shop's name, so you can find it later. The old app only had a note.
 - **Reports that read at a glance** — money in vs out, where it went and your daily rhythm, compared with last month.
 - **Settings in one tidy place** — profile, theme, Impulse Guard cooldown, your own subcategories and your account.
 - **Vireo speaks English** — every screen, button, message and error is now in English, with amounts and dates formatted the international way.
@@ -158,11 +161,7 @@ The final Checkpoint release. It lists everything new since the original Billtra
 - **No more blank screens** — if a page trips, you get a reload card and the menu keeps working, including right after Vireo updates.
 - **A real "page not found"** — wrong links now say so instead of quietly dropping you on Home.
 - **Buying a finished goal** — the price now comes out of your savings only, not out of your available balance a second time.
-- **Shop names stick** — the merchant you type when adding a transaction is now saved.
-- **Goal deadlines stick** — the target date you set for a goal is now saved.
-- **Bought goals land in "Other"** — marking a goal as bought no longer files the purchase under a random category.
-- **Your budgets stay yours** — a budget can now only be changed by the person who made it.
-- **Goal order sticks** — reordering your goals now actually saves.
+- **Bought goals land in "Other"** — marking a goal as bought no longer files the purchase under whichever category came first.
 - **Savings land where you meant** — money you put aside for a specific goal now counts toward that goal first.
 - **Safer default accounts** — seeded accounts no longer ship with guessable passwords.
 - **Rent on the 31st stays on the 31st** — a monthly payment that skips to the 28th in February goes back to its real day afterwards, and pausing one no longer forgets "every 2 months".
@@ -179,7 +178,7 @@ The final Checkpoint release. It lists everything new since the original Billtra
 - **Quick month-flipping** — jumping between months fast always ends on the month you picked.
 
 ### Removed
-- **The read-only guest account** — every account is now a full account that manages its own money.
+- **The guest role** — accounts made by an admin could not set budgets. Every account can now do everything with its own money.
 
 ### Under the hood
 - **Tested money maths** — 84 automated tests cover the forecast, goals, repeating payments, imports and currencies.

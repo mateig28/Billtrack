@@ -1,131 +1,122 @@
-# Vireo v2.2.3 — Patch notes
+# Vireo 2.2 — the “Billtrack → Vireo” update
 
-**Billtrack grew up.** Vireo is now the money app for students and first-jobbers (18–25). It was a Romanian-only budgeting app where you typed everything in and an admin made your account. Now it's Vireo: it does the typing, looks ahead, and shows you who you're becoming. Here's everything that changed during Checkpoint week (21–27 December 2026).
+*Version 2.2.3 · built 21–27 December 2026 · [play the new build](https://usevireo.vercel.app) (tap **Try the demo — no sign-up**) · [see the old one](https://billtrack-git-baseline-demo-en-mateig28s-projects.vercel.app) (`judge` / `checkpoint2026`)*
 
-## 🧭 Easier to live with (v2.2.1–2.2.3)
+**TL;DR**
 
-- **A home of its own** — Vireo now lives at usevireo.vercel.app. Old links and invites still work.
-- **A calmer Home** — what you have, what's safe to spend, and the next 7 days. The rest waits until you want it.
-- **Everything in one obvious place** — Activity is where money went, Future is what's next, Goals is goals and habits.
-- **Two taps, tops** — every everyday job starts within two taps of Home. We wrote a test that counts them.
-- **Undo** — deleted the wrong payment, budget, deposit or wish? Bring it back.
-- **First steps** — new accounts get a short checklist that ticks itself off.
-- **Built for more people** — stronger contrast, bigger buttons, and screens that read out properly.
-- **Shared money, double-checked** — corrected loans, simultaneous payments and currency changes now always add up on both sides.
+- **Before:** Billtrack, a Romanian-only budgeting app. You typed in every payment, and only an admin could open your account.
+- **Now:** Vireo, a money app in English for students and first-jobbers (18–25). It logs spending from a photo, a sentence or a bank file, looks 90 days ahead, and keeps track of who owes who.
+- **Try it:** one tap, no sign-up, and you get your own copy of a student's money to poke at.
 
-## 🤝 Money with friends
+## Highlights
 
-- **Split anything** — five ways to divide a bill, or split a payment you already logged.
-- **Groups** — a flat or a trip: who owes whom, the fewest payments to square up, bills that split themselves.
-- **IOUs that remember** — due dates, instalments, part payments, forgiveness.
-- **Settle up and nudge** — record the payment, the other side confirms. Or send a friendly, funny or firm reminder.
-- **No friends on Vireo yet?** Add guests, share your QR, or practise with Vee.
+1. **Logging without the typing.** Snap a receipt, say “Coffee 3.50 and bus ticket 2”, or drop in a bank CSV. *Why it matters: nobody types in six receipts after a night out.*
+2. **Money with friends.** Split bills, run a group for the flat, track IOUs, settle up. *Why it matters: a shared flat means shared bills, and asking for €12 back is awkward.*
+3. **A look ahead.** Your balance for the next 90 days, and a straight answer to “Can I afford it?”. *Why it matters: a scholarship lands once a month, and you need to know if it lasts until the next one.*
+4. **Future You.** See what today's habits add up to by 30, then ask that person about your real numbers. *Why it matters: saving €20 a month feels pointless until you see where it goes.*
+5. **Open to everyone.** A one-tap demo, your own account, any currency, on your phone. *Why it matters: the old app only worked if you knew the admin.*
 
-## 🎙️ Say it, done
+## Added
 
-- **Speak it** — “12 euro pizza with Mara and Leo, I paid.” Check the card, save. Typing the sentence works too. Audio is never stored.
+**Logging**
 
-## 🏆 Keep it going
+- **Snap & Track:** a photo of a receipt or a banking screenshot becomes transactions. Sort one receipt into several categories, item by item.
+- **Speak it:** talk for up to 30 seconds, or type the sentence. It can hold several expenses, income, a split or an IOU. You check the cards before anything is saved.
+- **Statement import:** a CSV from Revolut or almost any bank. Duplicates are skipped, and you can undo the whole import for 24 hours.
+- **Categories that learn:** correct a shop once, and the next import remembers.
+- **Repeating payments:** weekly, monthly or yearly, added on the day.
 
-- **Challenges** — alone or with friends: no-spend weekend, delivery detox, coffee cap, your own.
-- **Streaks and badges** — small wins, on a card you can share.
-- **Auto-save** — paycheck slice, round-ups, a guilty-pleasure tax, month-end sweep. Capped and undoable.
+**Friends**
 
-## 🗓️ Stay ahead
+- **Split a bill 5 ways:** equal, exact amounts, percentages, shares or by item. You can also split a payment you already logged.
+- **Groups:** for a flat or a trip, with the fewest payments to get square and monthly bills that split themselves.
+- **IOUs:** due dates, instalments, part payments and forgiveness.
+- **Settle up:** you record the payment, your friend confirms it.
+- **Nudges:** a friendly, funny or firm reminder, at most once a day per debt.
+- **Adding people:** by handle, friend code, invite link or QR. Friends see what you share with them, never your balance.
+- **Guests and Vee:** keep track with people who aren't on Vireo, or practise with Vee, a test friend who answers by itself.
 
-- **Money calendar** — every day of the month, past and coming, in Future.
-- **Notifications** — an inbox, plus push with quiet hours.
-- **Monthly PDF report** — your month in five pages.
+**Looking ahead**
 
-## 📸 Never type it twice
+- **Forecast:** 90 days of balance, with paydays, big bills and the lowest point marked.
+- **Safe to spend:** one number on Home, after bills and a cushion, until money next comes in.
+- **Can I afford it?** Type a price and see the answer and what it does to your goals.
+- **Money calendar:** every day of the month with its bills, paydays, due dates and challenges.
+- **Forgotten subscriptions:** spots charges that keep coming back, adds up the yearly cost and flags price rises.
+- **Notifications:** an inbox, plus push for the kinds you pick, with quiet hours.
 
-- **Snap & Track** — photograph a receipt or a banking screenshot and it's logged in seconds. Split a receipt by item if you like. Photos are read once and never stored.
-- **Import your bank statement** — drop in a CSV from Revolut or almost any bank. Vireo works out the columns, skips duplicates and top-ups, and sorts it all for you to check.
-- **Categories that learn** — fix a shop once and every future import remembers.
-- **Undo an import** — changed your mind? You have 24 hours.
-- **Repeating payments** — paycheck, scholarship, rent, subscriptions: set once, added on the day.
-- **Make it recurring** — turn any transaction into a repeating one with a tap.
-- **What's coming up** — the next 7 days on Home, the whole month in the calendar, plus what your subscriptions cost per month and per year.
-- **Source badges** — see what was snapped, imported or added by repeat.
+**Looking back**
 
-## 🔭 See what's coming
+- **Search:** every transaction since day one, by shop, note or category.
+- **Reports:** 3, 6 or 12 months or everything, next to the same time a year ago.
+- **Monthly PDF report:** any month so far, in five pages.
+- **Roast my month:** gentle or brutal, on a card you can save.
 
-- **Forecast** — your balance for the next 90 days, with paydays, big bills and the lowest point marked. Home shows what's safe to spend.
-- **Can I afford it?** — type a price, get a straight answer and the effect on your goals. Then plan it, or park it.
-- **Forgotten subscriptions** — Vireo spots charges that keep coming back. Track them or wave them off. Price rises get flagged.
-- **Worth knowing** — short cards on Home when a budget is running out, money lands or a goal slips.
-- **Roast my month** — gentle or brutal, your call. Save the card, share the shame.
-- **Your whole history** — search a shop, a note or a category and get every match since day one, with totals. Or just keep scrolling.
-- **This year vs last year** — Reports puts you next to last month and the same days a year ago, and shows what moved most. 3, 6, 12 months or everything.
-- **A year ago today** — Home tells you when you're keeping more than last year.
+**Saving**
 
-## 🌱 Make saving feel real
+- **Future You and What-if:** pick an age, change the monthly amount, and see when each goal lands.
+- **Ask Future You:** a chat that looks up your own numbers before it answers.
+- **Impulse Guard:** park a want for 1, 2, 3 or 7 days. The price also shows in hours of your work.
+- **Auto-save:** 5 kinds of rules, from “10% of every payday” to round-ups, with a monthly cap and undo. On paper only: Vireo never moves real money.
+- **Challenges:** 8 ready-made or your own, alone or with friends, plus logging streaks and 10 badges.
 
-- **Future You** — pick an age. Meet the current you, and the upgraded one.
-- **Ask Future You** — the chat sits right on Home. Wishlist, goals, price checks and insight cards open it too, with the question ready. One conversation, built on your own numbers, and it remembers last year.
-- **What-if** — play with amounts, years and returns, and see when each goal lands.
-- **Apply to a goal** — like a pace? Your goal's date moves to match.
-- **Impulse Guard** — park a want, sleep on it, then decide. See it in hours of work, and watch the money you kept add up.
-- **Goals you finished** — each one with its date and how long it took.
+**Getting started**
 
-## 🚪 Come on in
+- **Demo:** Alex, a fictional 20-year-old student with 18 months of history. Your copy is private and resets after 24 hours.
+- **Your own account:** a username, a password, and a tick that you're 18 or older.
+- **Setup:** 11 quick steps that create your repeating payments, goals and budgets. You can skip most of them.
+- **Undo:** bring back a payment, budget, deposit or wish you deleted by mistake.
+- **Install it:** add Vireo to your home screen like an app.
+- **Delete my account:** in Settings. It erases your account and your records.
 
-- **Try the demo** — one tap, no sign-up, your own copy of Alex's money: 20, second year, a barista job, a rent share, and a year and a half of history with ups, downs and a comeback. Resets after 24 hours.
-- **A new landing page** that shows what Vireo does before you commit.
-- **Your own account** — no admin needed. Username, password, confirm you're 18+, done.
-- **A setup that listens** — two minutes of tapping, and every answer does something: repeating payments, goals and budgets are ready when you land. Skip what you like.
-- **Home in your order** — tell Vireo what trips you up, and the card that helps moves to the top.
-- **Your tone** — Future You can be gentle, balanced or brutally honest.
-- **Personalize Vireo** — change any answer later in Settings.
-- **Your currency** — every amount follows it.
-- **Delete my account** — one place in Settings erases everything.
-- **Instant demo** — the suggested questions, roasts and sample files answer straight away.
+## Changed
 
-## 🎨 A new look
+- **Name and look:** purple neon is now deep green and ivory, in a dark and a light theme.
+- **Language:** every screen is in English. It was Romanian.
+- **Currency:** pick any currency. It was RON only.
+- **Home:** what you have, what's safe to spend and the next 7 days come first.
+- **Everyday jobs:** splitting a bill, checking a price or getting the PDF start within two taps of Home.
+- **Budgets:** you set your own, and each says if you're on track, close or over. Before, only an admin could set them.
+- **Goals:** each can have a target date and shows how much a month gets you there. You can reorder them.
+- **Payments:** each keeps the shop's name, so you can find it later. The old app only had a note.
+- **Categories:** built for student life, such as Rent & Bills, Food Delivery, Part-time Job and Scholarship.
+- **Accessibility:** bigger buttons, stronger contrast, and you can zoom. Our automated scan of 120 screens finds no serious issue; the same scan of 5 old screens found 67.
 
-- **Billtrack is now Vireo** — forest greens, ivory and mint, a serif for headings, calm cards instead of neon.
-- **Dark and light** — dark by default, one tap to switch, remembered on your device.
-- **Install it like an app** — add it to your home screen.
-- **New navigation** — tabs and a big “+” on your phone, a sidebar on desktop.
-- **One “+” for everything** — by hand, snap or import.
+## Fixed
 
-## ✨ Better than before
+Bugs we found in Billtrack:
 
-- **Home, rebuilt** — balance, safe to spend, this month, goals and latest moves on one screen.
-- **Activity that finds things** — search, filter chips, daily totals.
-- **Faster adding** — amount first, categories in a tap-able grid, shop name saved.
-- **Budgets that talk back** — on track, getting close or over.
-- **Goals with a plan** — how much a month gets you there.
-- **Readable reports** — in vs out, compared fairly: a month that's still running is only held against the same days.
-- **Tidy settings** — profile, theme, cooldown, your own subcategories.
-- **Easier numbers, calmer dark mode.**
-- **Quicker to open, easier to tap** — Home downloads far less before it shows up, bigger touch targets, clearer text, better keyboard and screen-reader support.
-- **Categories for real life** — Rent & Bills, Scholarship, Family Support, Food Delivery, Side Hustle and more. Existing transactions moved over automatically.
-- **Smarter budget suggestions** — one tap, based on your income.
-- **English everywhere.**
-- **Calm when the AI is busy** — you're told plainly and can finish by hand.
+- Buying a finished goal took the money twice: once from savings, once from your balance.
+- That purchase was filed under whichever category came first. It now goes to Other.
+- A dropped connection signed you out. Now you stay signed in.
+- A wrong link silently sent you to Home. Now you get a “not found” page.
 
-## 🔧 Fixed
+Bugs we made this week, and fixed:
 
-- **No more blank screens** — a page that trips offers a reload and keeps the menu working.
-- **Wrong links** get a proper “not found” page.
-- **Bought goals** now come out of savings only, not your balance a second time.
-- **Bought goals land in “Other”** instead of a random category.
-- **Shop names** and **goal deadlines** now actually save.
-- **Goal order** now sticks.
-- **Money put aside for a goal** counts toward that goal first.
-- **Budgets** can only be changed by the person who made them.
-- **Repeating payments** keep their real day (the 31st stays the 31st) and never post twice.
-- **Amounts** can be typed your way, "1,234.50" or "1.234,50", and look right in every currency.
-- **A bad connection** no longer signs you out, and signing out clears offline data.
-- **Budgets** count what you spent, not what you planned.
-- **Imports** read more bank formats, and receipt discounts come off the right item.
-- **Seeded accounts** no longer ship with guessable passwords.
+- A payment on the 31st slid to the 28th after February and stayed there.
+- Correcting an IOU didn't always update both people's balances.
+- Two settle-ups sent at the same second could both count.
+- The demo could fail when many people opened it at once.
 
-## 👋 Removed
+## Removed
 
-- **The read-only guest account** — everyone gets a full account now.
+- **The guest role:** accounts made by an admin could not set budgets. Every account can now do everything with its own money.
+- **The Romanian version:** Vireo is in English only for now.
 
-## 🔩 Under the hood
+## Known limitations
 
-- Stricter browser security rules, updated libraries, more than 200 automated tests, a script that tries to reach other people's data (and fails), an accessibility scan of 120 screens with no serious issues left, and a rehearsal of every AI feature with the AI down.
+- By-item splits with friends are typed by hand. A snapped receipt doesn't feed into one yet.
+- The Revolut button opens your friend's page but doesn't fill in the amount. PayPal's does.
+- Spoken splits are always equal shares. Edit the split afterwards to change that.
+- You can only split with friends who use the same currency. Nothing is converted.
+- The AI runs on a free tier and is sometimes busy. Imports, typed sentences, nudges and roasts then use simpler built-in rules; the chat and photos ask you to try again or finish by hand.
+- In the demo, suggested questions and sample files use answers we prepared, filled in with your copy's live numbers. Questions you type go to the live AI.
+- Push hasn't been confirmed on a real phone yet, and an iPhone needs Vireo on the home screen first. The inbox works either way.
+- We haven't tested with someone who uses a screen reader every day.
+
+## Under the hood
+
+- The money maths is plain code with 207 automated tests. AI reads photos and writes words; it doesn't do the sums.
+- Shared money has one source of truth, so Home, Reports, the forecast and the PDF agree.
+- AI calls run on our server with validation, a cache and backup models.
+- See for yourself: [every change since kickoff](https://github.com/mateig28/Billtrack/compare/checkpoint-baseline...v2.2.3) · [full changelog](https://github.com/mateig28/Billtrack/blob/main/CHANGELOG.md)
