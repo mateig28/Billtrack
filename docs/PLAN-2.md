@@ -285,6 +285,14 @@ All fictional, dates relative to today, consistent with the 18-month story:
 
 ### Log
 <!-- newest first: date · task · commits · decisions · cuts -->
+- **25 Dec · Pre-judging optimisation (v2.2.1).** Commits `eaa0632`…`HEAD`. Findings, tap counts, accessibility and speed: `docs/AUDIT-2.2.1.md`.
+  - Structure: Activity (history, repeating, budgets, reports), Future (forecast, calendar, Future you, wishlist), Goals (goals, challenges, auto-save). Old links still work.
+  - New checks: `smoke:a11y`, `smoke:taps`. Undo for payments, budgets, deposits and wishes (signed ten-minute token, nothing stored).
+  - Reminders run hourly, repeating payments daily; both ran twice on production without doing anything twice.
+  - Database: `server/src/lib/database-url.ts` adds `pgbouncer=true` behind the pooler and caps local connections. Don't remove it: without it the database runs out of memory.
+  - No production schema change.
+  - Left alone: `social/service.ts`, `RuleSheet.tsx` and `routes/social.ts` are long but well tested, so not split this close to the deadline.
+  - Not covered: push on a real device, a real iPhone, a real screen reader.
 - **25 Dec · P2.10 released, `v2.2.0`.** Production schema updated (additive only; `migrate diff` against production is empty), deploy READY, health 200.
   - On production: 11 smoke scripts pass (incl. two-account friends flow and four live voice sentences); demo start 0.7–1.0 s; monthly PDF 1.0–1.6 s first render; Lighthouse mobile performance 96 (landing), 97–100 (Home, warm cache), accessibility 100.
   - Not covered: push delivery to a real device, the screenshot capture script, a real iPhone.

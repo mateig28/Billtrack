@@ -29,6 +29,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Blocked means blocked** — someone you blocked can't nudge you.
 - **Setting a budget** — the button for a category without a limit now says which one it sets.
 - **Wishlist on a computer** — the add button is back.
+- **The demo opens for everyone** — many people starting it at once no longer makes it fail.
 - **Demo answers** — asking Future You about a late friend or your auto-savings answers at once, even when the AI is busy.
 - **Reminders on time** — due dates, quiet hours and your weekly recap are checked every hour, not once a day.
 

@@ -27,7 +27,8 @@ else's data, **medium** = a feature misbehaves, **low** = cosmetic or unlikely.
 | 18 | medium | On a computer the wishlist had no add button once it held items | fixed |
 | 19 | low | In the demo, asking about a late debt or auto-savings used AI quota and could fail | fixed, ready answers |
 | 20 | low | The balance, month ranges and monthly amounts were each worked out in two places | fixed, one helper each |
-| 21 | medium | The local app opened up to 33 direct connections to the small database server that also runs the live site; with heavy tests on top, the live site ran out of database memory for about three minutes on 25 Dec | fixed: the local app is capped at 5. The database size itself is the owner's setting |
+| 21 | high | "Try the demo" could answer with an error when several people opened it: every bulk insert was cached as a new statement on each pooled connection, until the database ran out of memory. Found by load-testing the live site on 25 Dec, which was unreliable for about 25 minutes while this was tracked down | fixed: no statements are kept behind the pooler (4 MB per connection, flat; before 11 MB and growing) |
+| 22 | medium | The local app opened up to 33 connections to the same small server | fixed: five |
 
 ## Screens and tasks
 

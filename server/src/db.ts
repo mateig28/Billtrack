@@ -1,19 +1,10 @@
 import { PrismaClient, type Prisma } from '@prisma/client';
+import { databaseUrl } from './lib/database-url';
 
 // One Prisma client per process (serverless functions reuse it across warm invocations).
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
-/**
- * On a laptop Prisma opens two connections per processor core. The local app shares a small database server
- * with the live one, so it gets a handful. In production the connection pooler keeps count.
- */
-function databaseUrl(): string | undefined {
-  const url = process.env.DATABASE_URL;
-  if (!url || process.env.NODE_ENV === 'production' || url.includes('connection_limit=')) return url;
-  return `${url}${url.includes('?') ? '&' : '?'}connection_limit=5&pool_timeout=30`;
-}
-
-export const prisma = globalForPrisma.prisma ?? new PrismaClient({ datasourceUrl: databaseUrl() });
+export const prisma = globalForPrisma.prisma ?? new PrismaClient({ datasourceUrl: databaseUrl(process.env.DATABASE_URL, process.env.NODE_ENV) });
 
 if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma;
 
