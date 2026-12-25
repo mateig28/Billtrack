@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { AlertCircle, CreditCard, Pause, Play, Trash2 } from 'lucide-react';
 import api, { apiErrorField, apiErrorMessage } from '@/lib/api';
-import { useToast } from '@/context/ToastContext';
+import { showToast } from '@/lib/toast';
 import type { Category } from '@/types';
 import { CategoryIcon, categoryTint } from '@/lib/categories';
 import { cn } from '@/lib/utils';
@@ -71,7 +71,6 @@ export function RuleSheet({ mode, onClose, onChanged }: RuleSheetProps) {
 }
 
 function DeleteConfirm({ rule, onCancel, onDone }: { rule: RecurringRule; onCancel: () => void; onDone: () => void }) {
-  const { showToast } = useToast();
   const [busy, setBusy] = useState(false);
   const remove = async () => {
     setBusy(true);
@@ -116,7 +115,6 @@ function RuleForm({
   onChanged: () => void;
   onDelete: () => void;
 }) {
-  const { showToast } = useToast();
   const isEditing = !!rule;
   const [type, setType] = useState<'income' | 'expense'>(rule?.type ?? 'expense');
   const [name, setName] = useState(rule?.name ?? '');

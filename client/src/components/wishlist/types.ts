@@ -1,4 +1,4 @@
-export type WishStatus = 'cooling' | 'ready' | 'bought' | 'skipped';
+type WishStatus = 'cooling' | 'ready' | 'bought' | 'skipped';
 export type Verdict = 'comfortable' | 'tight' | 'not_yet';
 
 /** A wishlist item as GET /api/wishlist returns it. */

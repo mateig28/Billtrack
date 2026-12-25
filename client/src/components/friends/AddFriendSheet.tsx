@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/input';
 import { Segmented } from '@/components/ui/segmented';
 import { Sheet } from '@/components/ui/sheet';
-import { useToast } from '@/context/ToastContext';
+import { showToast } from '@/lib/toast';
 import api, { apiErrorMessage } from '@/lib/api';
 import { dataChanged } from '@/lib/events';
 import { type Me } from './api';
@@ -14,7 +14,6 @@ import { MyCode } from './MyCode';
 const asRequest = (raw: string) => (/\/add\/|^\s*vr-?[a-z0-9]{4}-?[a-z0-9]{2}\s*$/i.test(raw) ? { code: raw.trim() } : { handle: raw.trim() });
 
 function AddBy({ onDone }: { onDone: () => void }) {
-  const { showToast } = useToast();
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);

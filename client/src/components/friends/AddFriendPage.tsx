@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Logo } from '@/components/ui/logo';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/context/AuthContext';
-import { useToast } from '@/context/ToastContext';
+import { showToast } from '@/lib/toast';
 import api, { apiErrorMessage } from '@/lib/api';
 import { rememberInvite } from './invite';
 
@@ -18,7 +18,6 @@ interface Invite {
 export function AddFriendPage() {
   const code = useParams().code ?? '';
   const { user, isLoading } = useAuth();
-  const { showToast } = useToast();
   const navigate = useNavigate();
   const [invite, setInvite] = useState<Invite | null>(null);
   const [error, setError] = useState<string | null>(null);

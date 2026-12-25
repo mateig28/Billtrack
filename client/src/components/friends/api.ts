@@ -1,7 +1,7 @@
 // Shapes of /api/social and the small hooks that read and change it.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import api, { apiErrorMessage } from '@/lib/api';
-import { useToast } from '@/context/ToastContext';
+import { showToast } from '@/lib/toast';
 import { dataChanged, useDataChanged } from '@/lib/events';
 import type { DebtStatus, Installment, SplitMethod } from './shared';
 
@@ -110,7 +110,7 @@ export interface GroupSummary {
   settled: boolean;
 }
 
-export interface GroupBill {
+interface GroupBill {
   id: string;
   name: string;
   amount: number | null;
@@ -193,7 +193,6 @@ export function useLoad<T>(url: string | null, poll?: number) {
 
 /** Runs one change at a time, toasting the outcome and refreshing every list. Resolves true when it worked. */
 export function useAction() {
-  const { showToast } = useToast();
   const [busy, setBusy] = useState<string | null>(null);
   const run = useCallback(
     async (key: string, work: () => Promise<unknown>, done?: string): Promise<boolean> => {
@@ -210,7 +209,7 @@ export function useAction() {
         setBusy(null);
       }
     },
-    [showToast],
+    [],
   );
   return { busy, run };
 }

@@ -8,7 +8,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Sheet } from '@/components/ui/sheet';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Tip } from '@/components/ui/tip';
-import { useToast } from '@/context/ToastContext';
+import { showToast } from '@/lib/toast';
 import api from '@/lib/api';
 import { dataChanged } from '@/lib/events';
 import { LIVE_MS, useAction, useLoad, type Friends, type Me } from './api';
@@ -56,7 +56,6 @@ function HandlePrompt({ me, onDone }: { me: Me; onDone: () => void }) {
 
 export function FriendsPage() {
   const [params, setParams] = useSearchParams();
-  const { showToast } = useToast();
   const friends = useLoad<Friends>('/social/friends', LIVE_MS);
   const me = useLoad<Me>('/social/me');
   const { run } = useAction();
@@ -110,7 +109,7 @@ export function FriendsPage() {
       showToast(result.message, result.ok ? 'success' : 'error');
       dataChanged();
     });
-  }, [showToast]);
+  }, []);
 
   const openLink = (link: string) => {
     const query = new URL(link, window.location.origin).searchParams;

@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { Field, Input, Textarea } from '@/components/ui/input';
 import { Sheet } from '@/components/ui/sheet';
-import { useToast } from '@/context/ToastContext';
+import { showToast } from '@/lib/toast';
 import api, { apiErrorMessage } from '@/lib/api';
 import { parseAmount } from '@/lib/amount';
 import { formatDate, formatMoney } from '@/lib/format';
@@ -24,7 +24,6 @@ const preset = (tone: Tone, amount: string, reason: string) =>
       : `Reminder: ${amount} for ${reason} is still open. Can you sort it this week?`;
 
 function Nudge({ debt, onSent }: { debt: DebtDetail; onSent: () => void }) {
-  const { showToast } = useToast();
   const me = useLoad<Me>(debt.other.isGuest ? '/social/me' : null);
   const amount = formatMoney(debt.left, debt.currency);
   const [tone, setTone] = useState<Tone>('friendly');

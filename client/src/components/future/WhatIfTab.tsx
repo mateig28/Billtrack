@@ -2,7 +2,7 @@ import { lazy, Suspense, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, Target } from 'lucide-react';
 import api, { apiErrorMessage } from '@/lib/api';
-import { useToast } from '@/context/ToastContext';
+import { showToast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
@@ -38,7 +38,6 @@ interface Props {
 const roundUp = (n: number, unit: number) => Math.ceil(n / unit) * unit;
 
 export function WhatIfTab({ overview, state, onChange, onGoalPlanned }: Props) {
-  const { showToast } = useToast();
   const [saving, setSaving] = useState<string | null>(null);
 
   const defaultMonthly = overview.monthlyNet >= 5 ? Math.round(overview.monthlyNet / 5) * 5 : 50;

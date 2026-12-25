@@ -4,7 +4,7 @@ import { Bell, HandCoins, Receipt, Trophy, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useAuth } from '@/context/AuthContext';
-import { useToast } from '@/context/ToastContext';
+import { showToast } from '@/lib/toast';
 import api from '@/lib/api';
 import { formatMoney } from '@/lib/format';
 import { inviteLink, LIVE_MS, shareText, useAction, useLoad, type Friends, type Me, type Profile } from './api';
@@ -25,7 +25,6 @@ interface Props {
 
 export function PersonView({ party, friends, onBack, onSplit, onIou, onSettle, onDebt, onGroup }: Props) {
   const { user } = useAuth();
-  const { showToast } = useToast();
   const { data, error, reload } = useLoad<Profile>(`/social/people/${party}`, LIVE_MS);
   const me = useLoad<Me>('/social/me');
   const { busy, run } = useAction();

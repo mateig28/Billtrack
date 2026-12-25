@@ -1,4 +1,4 @@
-import { isAdultYear, latestAdultBirthYear, ADULTS_ONLY } from '@/lib/age';
+import { ADULTS_ONLY, futureAge, isAdultYear, latestAdultBirthYear } from '@/lib/age';
 import { MAX_AMOUNT, parseAmount } from '@/lib/amount';
 import { COST_PRESETS, INCOME_PRESETS, perMonth, suggestBudgets, type CostKey, type IncomeKey, type Living, type Logging, type Situation, type Struggle, type Tone } from '@/lib/personalize';
 import type { User } from '@/types';
@@ -17,7 +17,7 @@ export interface ItemDraft {
 }
 export type Items<K extends string> = Partial<Record<K, ItemDraft>>;
 
-export interface GoalDraft {
+interface GoalDraft {
   key: string;
   name: string;
   target: string;
@@ -146,4 +146,49 @@ export function buildPayload(a: Answers, done: Set<StepId>, before: Existing | n
     ...(done.has('goals') && { goals: a.goals.map((g) => ({ name: g.name.trim(), targetAmount: parseAmount(g.target), deadline: g.deadline || null })) }),
     ...(done.has('struggles') && a.budgets && { budgets: suggestBudgets(a.struggles, monthlyIncome(a) || user?.monthlyIncome || 0) }),
   };
+}
+
+/** What every setup screen gets: the answers so far, what's wrong with them, and a way to change them. */
+export interface StepProps {
+  answers: Answers;
+  errors: Errors;
+  set: (patch: Partial<Answers>) => void;
+}
+
+export const toggle = <T,>(list: T[], value: T): T[] => (list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
+
+export function initialAnswers(user: User | null): Answers {
+  const p = user?.preferences;
+  return {
+    displayName: user?.displayName ?? '',
+    birthYear: user?.birthYear ? String(user.birthYear) : '',
+    situation: p?.situation ?? [],
+    living: p?.living ?? null,
+    income: {},
+    costs: {},
+    goals: [],
+    struggles: p?.struggles ?? [],
+    budgets: false,
+    logging: p?.logging ?? null,
+    tone: p?.tone ?? 'balanced',
+    futureAge: futureAge(user),
+    currency: user?.onboardingCompleted ? user.currency : guessCurrency(),
+  };
+}
+
+/** A handle idea from the name: "Sam Rivera" → "sam.rivera". */
+export const handleFrom = (name: string) => {
+  const base = name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '.').slice(0, 20).replace(/^\.+|\.+$/g, '');
+  return base.length >= 3 ? base : '';
+};
+
+/** Which step owns a field the API turned down. */
+export function stepForField(field: string | undefined): StepId | null {
+  if (!field) return null;
+  if (field === 'displayName' || field === 'birthYear') return 'name';
+  if (field.startsWith('income')) return 'income';
+  if (field.startsWith('costs')) return 'costs';
+  if (field.startsWith('goals')) return 'goals';
+  if (field === 'currency') return 'look';
+  return null;
 }

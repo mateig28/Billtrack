@@ -3,7 +3,7 @@ import { Check } from 'lucide-react';
 import { Field, Input } from '@/components/ui/input';
 import api from '@/lib/api';
 
-export const cleanHandle = (raw: string) => raw.replace(/^@/, '').toLowerCase().replace(/\s/g, '');
+const cleanHandle = (raw: string) => raw.replace(/^@/, '').toLowerCase().replace(/\s/g, '');
 
 /** A handle box that says whether it is free while you type. */
 export function HandleInput({ value, onChange, current, error, id = 'handle' }: { value: string; onChange: (v: string) => void; current?: string | null; error?: string; id?: string }) {

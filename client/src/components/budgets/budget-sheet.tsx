@@ -5,7 +5,7 @@ import { Field } from '@/components/ui/input';
 import { CategoryIcon, categoryColor, categoryTint } from '@/lib/categories';
 import { formatMoney, formatMonth } from '@/lib/format';
 import api, { apiErrorMessage } from '@/lib/api';
-import { useToast } from '@/context/ToastContext';
+import { showToast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 import type { BudgetEntry, Category } from '@/types';
 import { MAX_AMOUNT, parseAmount } from '@/lib/amount';
@@ -26,7 +26,6 @@ interface BudgetSheetProps {
 }
 
 export function BudgetSheet({ mode, onClose, available, month, year, spentByCategory, onSaved }: BudgetSheetProps) {
-  const { showToast } = useToast();
   const [categoryId, setCategoryId] = useState<string>('');
   const [amount, setAmount] = useState('');
   const [error, setError] = useState<string | undefined>();

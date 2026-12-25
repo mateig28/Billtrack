@@ -3,7 +3,7 @@ import { Radar } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Money } from '@/components/ui/money';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useToast } from '@/context/ToastContext';
+import { showToast } from '@/lib/toast';
 import api, { apiErrorMessage } from '@/lib/api';
 import { formatMoney } from '@/lib/format';
 import { relativeDay } from './shared';
@@ -20,7 +20,6 @@ interface SuggestedSubscriptionsProps {
 
 /** Charges that keep coming back: track them, or say they aren't subscriptions. */
 export function SuggestedSubscriptions({ state, onRetry, onSorted }: SuggestedSubscriptionsProps) {
-  const { showToast } = useToast();
   const [busy, setBusy] = useState<{ key: string; action: 'track' | 'dismiss' } | null>(null);
 
   if (state.status === 'loading')

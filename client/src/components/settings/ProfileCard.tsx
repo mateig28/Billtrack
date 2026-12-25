@@ -4,7 +4,7 @@ import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { Field, Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/context/AuthContext';
-import { useToast } from '@/context/ToastContext';
+import { showToast } from '@/lib/toast';
 import { apiErrorField, apiErrorMessage } from '@/lib/api';
 import { MAX_AMOUNT, parseAmount } from '@/lib/amount';
 import { currencySymbol } from '@/lib/format';
@@ -74,7 +74,6 @@ function toPatch(f: FormState): ProfilePatch {
 
 export function ProfileCard({ user }: { user: User }) {
   const { updateProfile } = useAuth();
-  const { showToast } = useToast();
   const [form, setForm] = useState<FormState>(() => fromUser(user));
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);

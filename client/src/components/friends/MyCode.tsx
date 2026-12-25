@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Copy, RefreshCw, Share2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useToast } from '@/context/ToastContext';
+import { showToast } from '@/lib/toast';
 import api from '@/lib/api';
 import { copyText, inviteLink, shareText, useAction, type Me } from './api';
 import { ConfirmButton } from './parts';
@@ -24,7 +24,6 @@ function QrImage({ text }: { text: string }) {
 
 /** Friend code, invite link and QR: three ways for someone to add you. */
 export function MyCode({ me, onChange }: { me: Me; onChange: () => void }) {
-  const { showToast } = useToast();
   const { busy, run } = useAction();
   const link = inviteLink(me.code);
   const copy = async (text: string, what: string) => showToast((await copyText(text)) ? `${what} copied.` : 'Couldn’t copy. Press and hold to copy it.');

@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { Field, Input } from '@/components/ui/input';
 import { Sheet } from '@/components/ui/sheet';
-import { useToast } from '@/context/ToastContext';
+import { showToast } from '@/lib/toast';
 import api from '@/lib/api';
 import { parseAmount } from '@/lib/amount';
 import { getCurrentCurrency, formatMoney } from '@/lib/format';
@@ -28,8 +28,7 @@ const METHODS = [
 ] as const;
 
 /** "Pay Mara" shortcuts from the links they chose to share. */
-export function PayButtons({ person, amount }: { person: Person; amount: number }) {
-  const { showToast } = useToast();
+function PayButtons({ person, amount }: { person: Person; amount: number }) {
   const { data } = useLoad<Profile>(person.isGuest ? null : `/social/people/${person.party}`);
   const links = data?.links;
   if (!links || !(links.revolut || links.paypal || links.iban)) return null;

@@ -7,14 +7,13 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Segmented } from '@/components/ui/segmented';
 import { CategoryIcon, categoryColor, categoryTint } from '@/lib/categories';
 import api, { apiErrorMessage } from '@/lib/api';
-import { useToast } from '@/context/ToastContext';
+import { showToast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 import type { Category, Subcategory } from '@/types';
 
 type Mode = { kind: 'idle' } | { kind: 'edit'; sub: Subcategory } | { kind: 'delete'; sub: Subcategory } | { kind: 'add' };
 
 function CategoryRow({ cat, expanded, onToggle, onChanged }: { cat: Category; expanded: boolean; onToggle: () => void; onChanged: () => void }) {
-  const { showToast } = useToast();
   const [mode, setMode] = useState<Mode>({ kind: 'idle' });
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);

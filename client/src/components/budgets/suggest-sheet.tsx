@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { CategoryIcon, categoryColor, categoryTint } from '@/lib/categories';
 import { formatMoney, formatMonth } from '@/lib/format';
 import api, { apiErrorMessage } from '@/lib/api';
-import { useToast } from '@/context/ToastContext';
+import { showToast } from '@/lib/toast';
 import type { Category } from '@/types';
 import { parseAmount } from '@/lib/amount';
 import { MoneyInput } from './money-input';
@@ -39,7 +39,6 @@ interface SuggestSheetProps {
 
 /** "Suggest budgets from my income": splits income into sensible limits for every unbudgeted category. */
 export function SuggestSheet({ open, onOpenChange, available, income, incomeSource, month, year, onSaved }: SuggestSheetProps) {
-  const { showToast } = useToast();
   const suggestable = useMemo(() => available.filter((c) => SUGGESTED_SHARES[c.name]), [available]);
   const [values, setValues] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);

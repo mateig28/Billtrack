@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Money } from '@/components/ui/money';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useToast } from '@/context/ToastContext';
+import { showToast } from '@/lib/toast';
 import api, { apiErrorMessage } from '@/lib/api';
 import { dataChanged } from '@/lib/events';
 import { formatDate } from '@/lib/format';
@@ -21,7 +21,6 @@ const HISTORY_PREVIEW = 4;
 /** Future → Wishlist: park a want, let it cool, then decide. */
 export function WishlistTab() {
   const { state, reload } = useWishlist();
-  const { showToast } = useToast();
   const now = useNow();
   const [addOpen, setAddOpen] = useState(false);
   const [buying, setBuying] = useState<Wish | null>(null);

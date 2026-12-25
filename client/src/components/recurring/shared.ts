@@ -29,26 +29,8 @@ export interface RecurringList {
   monthlyOut: number;
 }
 
-export interface UpcomingItem {
-  ruleId: string;
-  date: string;
-  name: string;
-  merchant: string | null;
-  type: 'income' | 'expense';
-  amount: number;
-  isSubscription: boolean;
-  category: { id: string; name: string; icon: string | null; color: string | null };
-}
-
-export interface UpcomingList {
-  days: number;
-  items: UpcomingItem[];
-  totalIn: number;
-  totalOut: number;
-}
-
 /** Rule dates live at 12:00 UTC, so read them in UTC to get the intended calendar day. */
-export function ruleDate(iso: string, opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }): string {
+function ruleDate(iso: string, opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }): string {
   return formatDate(iso, { ...opts, timeZone: 'UTC' });
 }
 
@@ -78,7 +60,7 @@ export function frequencyLabel(rule: Pick<RecurringRule, 'frequency' | 'interval
 }
 
 /** Whole days from today (local) to a rule date (UTC calendar day). */
-export function daysUntil(iso: string): number {
+function daysUntil(iso: string): number {
   const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
   const target = Date.UTC(y, m - 1, d);
   const now = new Date();

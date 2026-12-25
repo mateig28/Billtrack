@@ -5,7 +5,7 @@ import { Field } from '@/components/ui/input';
 import { Segmented } from '@/components/ui/segmented';
 import { useTheme, type Theme } from '@/lib/theme';
 import { useAuth } from '@/context/AuthContext';
-import { useToast } from '@/context/ToastContext';
+import { showToast } from '@/lib/toast';
 import { apiErrorMessage } from '@/lib/api';
 import { CurrencyPicker } from './CurrencyPicker';
 
@@ -13,7 +13,6 @@ import { CurrencyPicker } from './CurrencyPicker';
 export function LookCard() {
   const { theme, setTheme } = useTheme();
   const { user, updateProfile } = useAuth();
-  const { showToast } = useToast();
   const [saving, setSaving] = useState(false);
 
   const changeCurrency = async (currency: string) => {
@@ -63,7 +62,6 @@ const COOLDOWN_COPY: Record<Cooldown, string> = {
 
 export function ImpulseGuardCard() {
   const { user, updateProfile } = useAuth();
-  const { showToast } = useToast();
   const [saving, setSaving] = useState(false);
   const current = String(user?.cooldownHours ?? 48) as Cooldown;
   const [value, setValue] = useState<Cooldown>(current in COOLDOWN_COPY ? current : '48');

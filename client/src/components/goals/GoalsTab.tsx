@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { AlertTriangle, PiggyBank, Plus, Target } from 'lucide-react';
 import api, { apiErrorMessage } from '@/lib/api';
-import { useToast } from '@/context/ToastContext';
+import { showToast } from '@/lib/toast';
 import { dataChanged, useDataChanged } from '@/lib/events';
 import { formatMoney } from '@/lib/format';
 import { toastWithUndo } from '@/lib/undo';
@@ -11,7 +11,7 @@ import { Money } from '@/components/ui/money';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Segmented } from '@/components/ui/segmented';
-import { ConfirmSheet } from '@/components/budgets/confirm-sheet';
+import { ConfirmSheet } from '@/components/ui/confirm-sheet';
 import type { BalanceSummary, PaginatedDeposits } from '@/types';
 import { AddMoneySheet } from './add-money-sheet';
 import { CompletedGoals } from './CompletedGoals';
@@ -24,7 +24,6 @@ const PAGE_SIZE = 5;
 
 /** Goals → Goals: what you're saving for, what's in the pot, and how it got there. */
 export function GoalsTab() {
-  const { showToast } = useToast();
 
   const [goals, setGoals] = useState<Goal[]>([]);
   const [deposits, setDeposits] = useState<Deposit[]>([]);
@@ -68,7 +67,7 @@ export function GoalsTab() {
     } finally {
       setLoading(false);
     }
-  }, [showToast]);
+  }, []);
 
   useEffect(() => {
     fetchAll();

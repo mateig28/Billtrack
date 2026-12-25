@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Plus, Sparkles, Wallet } from 'lucide-react';
 import api, { apiErrorMessage } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
-import { useToast } from '@/context/ToastContext';
+import { showToast } from '@/lib/toast';
 import { dataChanged, useDataChanged } from '@/lib/events';
 import { formatMoney, formatMonth } from '@/lib/format';
 import { toastWithUndo } from '@/lib/undo';
@@ -19,7 +19,7 @@ import { MonthSwitcher } from '@/components/ui/month-switcher';
 import { BudgetCard, budgetStatus } from '@/components/budgets/budget-card';
 import { BudgetSheet, type BudgetSheetMode } from '@/components/budgets/budget-sheet';
 import { SuggestSheet } from '@/components/budgets/suggest-sheet';
-import { ConfirmSheet } from '@/components/budgets/confirm-sheet';
+import { ConfirmSheet } from '@/components/ui/confirm-sheet';
 import { cn } from '@/lib/utils';
 import type { BudgetEntry, Category, MonthlySummary } from '@/types';
 
@@ -27,7 +27,6 @@ const UNBUDGETED_PREVIEW = 4;
 
 export function BudgetsPage() {
   const { user } = useAuth();
-  const { showToast } = useToast();
   const now = new Date();
   const [month, setMonth] = useState(now.getMonth() + 1);
   const [year, setYear] = useState(now.getFullYear());

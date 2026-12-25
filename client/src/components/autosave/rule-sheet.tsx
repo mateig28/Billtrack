@@ -5,7 +5,7 @@ import { Chip } from '@/components/ui/chip';
 import { Field, Input } from '@/components/ui/input';
 import { Segmented } from '@/components/ui/segmented';
 import { Sheet } from '@/components/ui/sheet';
-import { useToast } from '@/context/ToastContext';
+import { showToast } from '@/lib/toast';
 import { parseAmount } from '@/lib/amount';
 import api, { apiErrorMessage } from '@/lib/api';
 import { dataChanged } from '@/lib/events';
@@ -33,7 +33,6 @@ const SELECT =
 const str = (n: number | null | undefined) => (n == null ? '' : String(n));
 
 export function RuleSheet({ editing, overview, categories, onClose, onSaved }: RuleSheetProps) {
-  const { showToast } = useToast();
   const rule = editing?.rule ?? null;
   const [type, setType] = useState<RuleType>('payday_percent');
   const [goalId, setGoalId] = useState('');

@@ -2,14 +2,13 @@ import { useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { Button, type ButtonProps } from '@/components/ui/button';
 import { useAuth } from '@/context/AuthContext';
-import { useToast } from '@/context/ToastContext';
+import { showToast } from '@/lib/toast';
 import { apiErrorMessage } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
 /** Starts a fresh demo session as Alex. AuthContext navigates on success. */
 function useStartDemo() {
   const { startDemo } = useAuth();
-  const { showToast } = useToast();
   const [starting, setStarting] = useState(false);
 
   const start = async () => {

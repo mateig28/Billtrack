@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/input';
 import { Sheet } from '@/components/ui/sheet';
 import { useAuth } from '@/context/AuthContext';
-import { useToast } from '@/context/ToastContext';
+import { showToast } from '@/lib/toast';
 import api, { apiErrorMessage } from '@/lib/api';
 import { dataChanged } from '@/lib/events';
 import { ReviewCard } from './ReviewCard';
@@ -29,7 +29,6 @@ const base64 = (blob: Blob) =>
 
 export function VoiceSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { user } = useAuth();
-  const { showToast } = useToast();
   const [stage, setStage] = useState<Stage>('start');
   const [text, setText] = useState('');
   const [message, setMessage] = useState('');

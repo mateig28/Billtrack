@@ -9,7 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { MoneyInput } from '@/components/budgets/money-input';
 import { parseAmount } from '@/lib/amount';
 import { formatDelay } from '@/lib/format';
-import { useToast } from '@/context/ToastContext';
+import { showToast } from '@/lib/toast';
 import api, { apiErrorMessage } from '@/lib/api';
 import { dataChanged } from '@/lib/events';
 import { cn } from '@/lib/utils';
@@ -36,7 +36,6 @@ interface Props {
 
 /** "Can I afford it?": ask, get a straight answer, then plan it or sleep on it. */
 export function AffordCard({ forecast, form, onForm }: Props) {
-  const { showToast } = useToast();
   const [categories, setCategories] = useState<Category[]>([]);
   const [result, setResult] = useState<Affordability | null>(null);
   const [error, setError] = useState<string | null>(null);

@@ -3,7 +3,7 @@ import { Sheet } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/input';
 import api, { apiErrorMessage, apiErrorField } from '@/lib/api';
-import { useToast } from '@/context/ToastContext';
+import { showToast } from '@/lib/toast';
 import { MoneyInput } from '@/components/budgets/money-input';
 import { parseAmount } from '@/lib/amount';
 import type { Goal } from './types';
@@ -24,7 +24,6 @@ function toDateInput(d?: string | null) {
 }
 
 export function GoalSheet({ open, goal, onOpenChange, onSaved }: GoalSheetProps) {
-  const { showToast } = useToast();
   const [name, setName] = useState('');
   const [target, setTarget] = useState('');
   const [deadline, setDeadline] = useState('');

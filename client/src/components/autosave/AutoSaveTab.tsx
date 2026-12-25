@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bell, Pause, Pencil, Play, Plus, Target, Trash2, Undo2, Zap } from 'lucide-react';
-import { ConfirmSheet } from '@/components/budgets/confirm-sheet';
+import { ConfirmSheet } from '@/components/ui/confirm-sheet';
 import { SectionError } from '@/components/home/HomeCard';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Money } from '@/components/ui/money';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useToast } from '@/context/ToastContext';
+import { showToast } from '@/lib/toast';
 import api, { apiErrorMessage } from '@/lib/api';
 import { dataChanged, useDataChanged } from '@/lib/events';
 import { formatDate, formatMoney } from '@/lib/format';
@@ -21,7 +21,6 @@ const RUN_LABEL: Record<Run['status'], string> = { applied: 'Set aside', skipped
 const RUNS_PREVIEW = 5;
 
 export function AutoSaveTab() {
-  const { showToast } = useToast();
   const [data, setData] = useState<Overview | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [error, setError] = useState('');

@@ -7,14 +7,13 @@ import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Sheet } from '@/components/ui/sheet';
 import { useAuth } from '@/context/AuthContext';
-import { useToast } from '@/context/ToastContext';
+import { showToast } from '@/lib/toast';
 import { apiErrorMessage } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import type { User } from '@/types';
 
 function DeleteAccountSheet({ open, onOpenChange, username }: { open: boolean; onOpenChange: (o: boolean) => void; username: string }) {
   const { deleteAccount } = useAuth();
-  const { showToast } = useToast();
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
   const matches = typed.trim().toLowerCase() === username.toLowerCase() || typed.trim() === 'DELETE';

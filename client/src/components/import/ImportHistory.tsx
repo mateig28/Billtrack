@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Camera, FileText, RotateCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ConfirmSheet } from '@/components/budgets/confirm-sheet';
+import { ConfirmSheet } from '@/components/ui/confirm-sheet';
 import { formatDate } from '@/lib/format';
 import type { ImportBatch } from './types';
 

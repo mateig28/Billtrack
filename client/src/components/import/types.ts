@@ -3,7 +3,7 @@ import type { Category } from '@/types';
 export const MAX_ROWS = 2000;
 
 export type DateFormat = 'YMD' | 'DMY' | 'MDY';
-export type Preset = 'revolut' | 'generic' | 'debit_credit' | 'ai' | 'unknown';
+type Preset = 'revolut' | 'generic' | 'debit_credit' | 'ai' | 'unknown';
 
 export interface ColumnMapping {
   date: number;
@@ -17,7 +17,7 @@ export interface ColumnMapping {
   fee?: number;
 }
 
-export interface AiErrorInfo {
+interface AiErrorInfo {
   code: string;
   message: string;
 }

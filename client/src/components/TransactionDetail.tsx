@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { CalendarClock, CheckCircle2, ChevronRight, Pencil, Repeat, Trash2 } from 'lucide-react';
 import type { Transaction } from '@/types';
 import api, { apiErrorMessage } from '@/lib/api';
-import { useToast } from '@/context/ToastContext';
+import { showToast } from '@/lib/toast';
 import { Segmented } from '@/components/ui/segmented';
 import { SourceBadge } from '@/components/activity/SourceBadge';
 import { Money } from '@/components/ui/money';
@@ -29,7 +29,6 @@ const FREQ_WORD: Record<Freq, string> = { weekly: 'week', monthly: 'month', year
 
 /** "Make it recurring": pick how often, confirm, done. */
 function MakeRecurring({ transactionId, onCreated }: { transactionId: string; onCreated: (ruleId: string) => void }) {
-  const { showToast } = useToast();
   const [open, setOpen] = useState(false);
   const [frequency, setFrequency] = useState<Freq>('monthly');
   const [saving, setSaving] = useState(false);

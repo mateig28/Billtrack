@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Money } from '@/components/ui/money';
 import { CategoryBubble } from '@/components/activity/TransactionRow';
-import { ConfirmSheet } from '@/components/budgets/confirm-sheet';
+import { ConfirmSheet } from '@/components/ui/confirm-sheet';
 import api from '@/lib/api';
 import type { CommitResult, ImportCategory } from './types';
 

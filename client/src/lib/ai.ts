@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-export type AiErrorCode = 'AI_BUSY' | 'AI_UNAVAILABLE' | 'AI_BAD_OUTPUT';
+type AiErrorCode = 'AI_BUSY' | 'AI_UNAVAILABLE' | 'AI_BAD_OUTPUT';
 
 export interface AiProblem {
   code: AiErrorCode;

@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { Field, Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useToast } from '@/context/ToastContext';
+import { showToast } from '@/lib/toast';
 import api, { apiErrorField, apiErrorMessage } from '@/lib/api';
 import { useLoad, type Me, type PaymentLinks } from './api';
 
@@ -14,7 +14,6 @@ const FIELDS = [
 ] as const;
 
 function Editor({ saved }: { saved: PaymentLinks }) {
-  const { showToast } = useToast();
   const [values, setValues] = useState<PaymentLinks>(saved);
   const [error, setError] = useState<{ field?: string; message: string } | null>(null);
   const [saving, setSaving] = useState(false);

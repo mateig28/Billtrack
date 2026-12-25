@@ -4,7 +4,7 @@ import { TransactionForm } from '@/components/TransactionForm';
 import { Button } from '@/components/ui/button';
 import { Money } from '@/components/ui/money';
 import { Sheet } from '@/components/ui/sheet';
-import { useToast } from '@/context/ToastContext';
+import { showToast } from '@/lib/toast';
 import api, { apiErrorMessage } from '@/lib/api';
 import { dataChanged } from '@/lib/events';
 import { formatDate } from '@/lib/format';
@@ -32,7 +32,6 @@ interface Props {
 
 /** One sheet for a transaction: look, edit, delete (with undo) or add. */
 export function TransactionSheets({ sheet, onSheet, onComplete, completing }: Props) {
-  const { showToast } = useToast();
   const [deleting, setDeleting] = useState(false);
   const close = () => onSheet({ mode: 'closed' });
   const saved = () => {

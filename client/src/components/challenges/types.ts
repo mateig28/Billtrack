@@ -59,7 +59,7 @@ export interface Streak {
   freezeUsed: boolean;
 }
 
-export interface Suggestion {
+interface Suggestion {
   key: string;
   reason: string;
   config: StartConfig;

@@ -3,7 +3,7 @@ import { History } from 'lucide-react';
 import { PageHeader } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/context/AuthContext';
-import { useToast } from '@/context/ToastContext';
+import { showToast } from '@/lib/toast';
 import api, { apiErrorMessage } from '@/lib/api';
 import { aiProblem } from '@/lib/ai';
 import { Stepper } from '@/components/import/Stepper';
@@ -44,7 +44,6 @@ const SORTING_LINES = [
 
 export default function ImportPage() {
   const { isDemo } = useAuth();
-  const { showToast } = useToast();
 
   const [step, setStep] = useState<Step>('upload');
   const [file, setFile] = useState<ParsedFile | null>(null);

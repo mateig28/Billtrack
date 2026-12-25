@@ -2,7 +2,6 @@ import { formatMoney } from '@/lib/format';
 
 /** Chart series colors, in order. Recharts accepts CSS variables in fill/stroke. */
 export const CHART_COLORS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)', 'var(--chart-6)'];
-export const chartColor = (i: number) => CHART_COLORS[i % CHART_COLORS.length];
 
 /** Shared axis/grid props: quiet, no clutter. */
 export const chartAxis = {

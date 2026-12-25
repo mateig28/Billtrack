@@ -3,7 +3,7 @@ import { Toaster as Sonner, type ToasterProps } from 'sonner';
 import { useTheme } from '@/lib/theme';
 import { useIsDesktop } from '@/hooks/use-media-query';
 
-/** App-wide toaster. Use `toast()` from 'sonner' (or the legacy useToast().showToast). */
+/** App-wide toaster. Use `showToast()` from lib/toast, or `toastWithUndo()` from lib/undo. */
 const Toaster = (props: ToasterProps) => {
   const { theme } = useTheme();
   const isDesktop = useIsDesktop();

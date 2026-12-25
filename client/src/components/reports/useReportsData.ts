@@ -13,7 +13,7 @@ export interface TopItem {
   count: number;
 }
 
-export interface MonthTotals {
+interface MonthTotals {
   totalIncome: number;
   totalExpenses: number;
   totalSavings: number;
@@ -35,7 +35,7 @@ export interface MonthReport extends MonthTotals {
 }
 
 export type Range = '3' | '6' | '12' | 'all';
-export interface RangeTotals {
+interface RangeTotals {
   income: number;
   expenses: number;
   savings: number;

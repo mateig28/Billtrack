@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Money } from '@/components/ui/money';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useToast } from '@/context/ToastContext';
+import { showToast } from '@/lib/toast';
 import api, { apiErrorMessage } from '@/lib/api';
 import { dataChanged, useDataChanged } from '@/lib/events';
 import { formatMonth } from '@/lib/format';
@@ -95,7 +95,6 @@ function useMonth({ y, m }: YearMonth) {
 
 /** Activity → History: one month at a time, or everything, searchable and filterable. */
 export function HistoryTab() {
-  const { showToast } = useToast();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
 

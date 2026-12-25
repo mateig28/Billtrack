@@ -1,4 +1,4 @@
-export interface Suggestion {
+interface Suggestion {
   merchantKey: string;
   categoryId: string;
   categoryName: string;
@@ -7,7 +7,7 @@ export interface Suggestion {
   via: 'rule' | 'ai' | 'keywords';
 }
 
-export interface ReceiptItem {
+interface ReceiptItem {
   name: string;
   amount: number;
   suggestion?: Suggestion;
@@ -35,7 +35,7 @@ export interface BankRow {
   suggestion?: Suggestion;
 }
 
-export interface AiNote {
+interface AiNote {
   code: string;
   message: string;
 }

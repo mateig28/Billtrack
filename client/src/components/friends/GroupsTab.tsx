@@ -11,7 +11,7 @@ import { LIVE_MS, useAction, useLoad, type Contact, type GroupSummary, type Pers
 import { GuestAdder, PeopleChips } from './PeoplePicker';
 import { List, Loading, Net, Row } from './parts';
 
-export const EMOJIS = ['🏠', '✈️', '🎉', '🍕', '🚗', '🎓', '🏕️', '👥'];
+const EMOJIS = ['🏠', '✈️', '🎉', '🍕', '🚗', '🎓', '🏕️', '👥'];
 const TYPES = [
   { value: 'flat', label: 'Flat' },
   { value: 'trip', label: 'Trip' },

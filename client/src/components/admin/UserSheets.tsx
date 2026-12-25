@@ -4,7 +4,7 @@ import { Sheet } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/input';
 import { Segmented } from '@/components/ui/segmented';
-import { useToast } from '@/context/ToastContext';
+import { showToast } from '@/lib/toast';
 import api, { apiErrorMessage } from '@/lib/api';
 
 export interface AdminUser {
@@ -23,7 +23,6 @@ const ROLE_OPTIONS = [
 const USERNAME_RE = /^[a-z0-9_]{3,20}$/;
 
 export function CreateUserSheet({ open, onOpenChange, onCreated }: { open: boolean; onOpenChange: (o: boolean) => void; onCreated: () => void }) {
-  const { showToast } = useToast();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<Role>('user');
@@ -121,7 +120,6 @@ export function ManageUserSheet({
   onOpenChange: (o: boolean) => void;
   onChanged: () => void;
 }) {
-  const { showToast } = useToast();
   const [role, setRole] = useState<Role>((user?.role as Role) ?? 'user');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | undefined>();

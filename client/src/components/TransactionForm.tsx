@@ -3,7 +3,7 @@ import { AlertCircle, CalendarClock, Mic, Repeat } from 'lucide-react';
 import api, { apiErrorMessage } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { categoryEnabled, sortCategories } from '@/lib/personalize';
-import { useToast } from '@/context/ToastContext';
+import { showToast } from '@/lib/toast';
 import type { Category, Transaction } from '@/types';
 import { MAX_AMOUNT, parseAmount } from '@/lib/amount';
 import { currencySymbol, getCurrentCurrency } from '@/lib/format';
@@ -48,7 +48,6 @@ export function TransactionForm({
   presetType,
   presetDate,
 }: Props) {
-  const { showToast } = useToast();
   const edit = (editTransaction ?? null) as ActivityTransaction | null;
   const isEditing = !!edit;
   const lockedCategory = !!presetCategoryId && !isEditing;
