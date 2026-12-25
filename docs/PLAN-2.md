@@ -268,7 +268,7 @@ All fictional, dates relative to today, consistent with the 18-month story:
 
 ## 13. Status Log (Claude Code updates this — newest at the top)
 
-**Current:** released as `v2.2.0` (25 Dec) · **Next:** fixes only, then submission
+**Current:** released as `v2.2.1` (25 Dec) · **Next:** fixes only, then submission
 
 ### Checklist
 - [x] P2.0 Foundations

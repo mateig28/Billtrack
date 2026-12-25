@@ -71,5 +71,15 @@ Lighthouse, phone, cold load, on production. One run each, so read a few points 
 | | Before | After |
 |---|---|---|
 | Landing | 97 | 99 |
-| Home | 91 | 98 |
+| Home | 91 | 99 |
 | Home blocking time | 293 ms | 0 ms |
+
+Fourteen people opening the demo in quick waves: 112 requests, none failed, demo start 0.8 s in the middle and 2.3 s at worst. API reads
+take a few milliseconds to a few dozen longer than before, the price of not running out of memory.
+
+## Final checks on production
+
+- After the last server change: the judge path on a phone (18 screens and the PDF) and a new account that skips the setup, picks a handle and
+  adds @vireo.buddy, with no console errors; plus the friends, import, voice, report, onboarding and final scripts.
+- Just before it, with the same screens: the other scripts, and the accessibility scan (120 of 120, 0 serious).
+- Not covered: push on a real device, a real iPhone, a real screen reader.
