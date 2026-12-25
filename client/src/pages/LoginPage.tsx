@@ -8,6 +8,8 @@ import { Field, Input } from '@/components/ui/input';
 import { AuthShell, OrDivider } from '@/components/auth/AuthShell';
 import { PasswordInput } from '@/components/auth/PasswordInput';
 import { DemoButton } from '@/components/auth/DemoButton';
+import { sendPendingInvite } from '@/components/friends/invite';
+import { useToast } from '@/context/ToastContext';
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -15,6 +17,7 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const { showToast } = useToast();
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -26,6 +29,8 @@ export function LoginPage() {
     setIsLoading(true);
     try {
       await login(username.trim(), password);
+      // Came here from an invite link: send that request now.
+      void sendPendingInvite().then((sent) => sent && showToast(sent.message, sent.ok ? 'success' : 'error'));
     } catch (err) {
       setError(apiErrorMessage(err, "Couldn't sign you in. Give it another go."));
       setIsLoading(false);

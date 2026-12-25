@@ -8,6 +8,7 @@ import { Field, Input } from '@/components/ui/input';
 import { AuthShell, OrDivider } from '@/components/auth/AuthShell';
 import { PasswordInput } from '@/components/auth/PasswordInput';
 import { DemoButton } from '@/components/auth/DemoButton';
+import { pendingInvite } from '@/components/friends/invite';
 
 type Errors = Partial<Record<'username' | 'password' | 'confirm' | 'adult' | 'form', string>>;
 
@@ -33,6 +34,7 @@ export default function SignupPage() {
   const [errors, setErrors] = useState<Errors>({});
   const [isLoading, setIsLoading] = useState(false);
 
+  const invite = pendingInvite();
   const clear = (key: keyof Errors) => setErrors((e) => (e[key] || e.form ? { ...e, [key]: undefined, form: undefined } : e));
 
   const handleSubmit = async (e: FormEvent) => {
@@ -59,7 +61,7 @@ export default function SignupPage() {
   return (
     <AuthShell
       title="Make it yours"
-      subtitle="Thirty seconds now. A lot less typing later."
+      subtitle={invite ? `${invite.name} invited you. Make an account and we’ll send them your friend request.` : 'Thirty seconds now. A lot less typing later.'}
       footer={
         <>
           Already have an account?{' '}

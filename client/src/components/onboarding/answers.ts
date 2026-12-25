@@ -41,7 +41,7 @@ export interface Answers {
   currency: string;
 }
 
-export const STEPS = ['name', 'situation', 'living', 'income', 'costs', 'goals', 'struggles', 'logging', 'tone', 'look'] as const;
+export const STEPS = ['name', 'handle', 'situation', 'living', 'income', 'costs', 'goals', 'struggles', 'logging', 'tone', 'look'] as const;
 export type StepId = (typeof STEPS)[number];
 export type Errors = Record<string, string>;
 

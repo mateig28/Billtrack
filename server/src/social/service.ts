@@ -1,11 +1,12 @@
 // Every change to friends' money goes through here: routes, voice logging, recurring group bills, the demo and bots.
 import type { Debt, Payment, Prisma } from '@prisma/client';
 import { prisma } from '../db';
-import { allocatePayment, netByParty, planInstallments, readInstallments, remaining, splitAmount, SplitError, type Allocation, type SplitInput, type SplitMethod } from '../engine/shared';
+import { allocatePayment, netByParty, planInstallments, readInstallments, remaining, simplifyDebts, splitAmount, standings, SplitError, type Allocation, type SplitInput, type SplitMethod } from '../engine/shared';
 import { round2 } from '../engine/math';
 import { atNoon, todayUtcNoon } from '../lib/dates';
 import { notify } from '../notifications/notify';
 import { guestIdOf, guestParty, isGuest } from './constants';
+import { publicHandle } from './rules';
 import { bookExpense, ledgerUsers, transferRow, unbookExpense } from './ledger';
 
 /** A mistake the person can fix; `status` is the HTTP code a route should answer with. */
@@ -39,7 +40,7 @@ export async function partyInfo(parties: string[]): Promise<Map<string, PartyInf
     prisma.guest.findMany({ where: { id: { in: unique.filter(isGuest).map(guestIdOf) } }, select: { id: true, name: true } }),
   ]);
   return new Map<string, PartyInfo>([
-    ...users.map((u): [string, PartyInfo] => [u.id, { party: u.id, name: u.displayName || (u.handle ? `@${u.handle}` : 'A friend'), handle: u.handle, isGuest: false, isBot: u.isBot }]),
+    ...users.map((u): [string, PartyInfo] => [u.id, { party: u.id, name: u.displayName || (u.handle ? `@${publicHandle(u.handle)}` : 'A friend'), handle: publicHandle(u.handle), isGuest: false, isBot: u.isBot }]),
     ...guests.map((g): [string, PartyInfo] => [guestParty(g.id), { party: guestParty(g.id), name: g.name, handle: null, isGuest: true, isBot: false }]),
   ]);
 }
@@ -68,6 +69,9 @@ async function checkParties(actorId: string, parties: string[], groupId?: string
     if (!members.some((m) => m.party === actorId)) throw new SocialError('That group isn’t yours', 404);
     for (const m of members) allowed.add(m.party);
   }
+  // Sharing a group with someone doesn't undo a block.
+  const blocks = await prisma.friendship.findMany({ where: { status: 'blocked', OR: [{ requesterId: actorId }, { addresseeId: actorId }] }, select: { requesterId: true, addresseeId: true } });
+  for (const b of blocks) allowed.delete(b.requesterId === actorId ? b.addresseeId : b.requesterId);
   if (parties.some((p) => !allowed.has(p))) throw new SocialError('You can only share money with your friends and guests');
   const others = await prisma.user.findMany({ where: { id: { in: parties.filter((p) => !isGuest(p)) }, isBot: false }, select: { id: true, currency: true, displayName: true } });
   const odd = others.find((u) => u.currency !== actor.currency);
@@ -95,6 +99,12 @@ export interface ExpenseInput {
 async function writeExpense(actorId: string, input: ExpenseInput) {
   if (input.payer !== actorId && !input.parties.includes(actorId)) throw new SocialError('You need to be part of this one');
   const { currency } = await checkParties(actorId, [...new Set([input.payer, ...input.parties])], input.groupId);
+  // Outside a group, you can't put two people who don't know each other in debt to one another.
+  if (input.payer !== actorId && !input.groupId && !isGuest(input.payer)) {
+    const others = await ledgerUsers(input.parties.filter((p) => p !== actorId && p !== input.payer));
+    const theirs = new Set(await friendIds(input.payer));
+    if ([...others].some((p) => !theirs.has(p))) throw new SocialError('Everyone has to be friends with whoever paid. Make a group instead.');
+  }
   const category = await prisma.category.findUnique({ where: { id: input.categoryId }, select: { type: true } });
   if (category?.type !== 'expense') throw new SocialError('Pick a spending category');
   if (input.sourceTxId) {
@@ -152,8 +162,12 @@ async function assertNothingPaid(where: Prisma.DebtWhereInput) {
   const debts = await prisma.debt.findMany({ where, select: { id: true, paid: true, debtor: true, creditor: true } });
   if (debts.some((d) => d.paid > 0)) throw new SocialError('Money has already been paid towards this, so it can’t be changed. Add a new one for the difference.');
   const ids = new Set(debts.map((d) => d.id));
-  const pending = await prisma.payment.findMany({ where: { status: 'pending', fromParty: { in: debts.map((d) => d.debtor) } }, select: { allocations: true } });
-  if (pending.some((p) => (p.allocations as unknown as Allocation[]).some((a) => ids.has(a.debtId)))) throw new SocialError('A payment for this is waiting to be confirmed. Sort that out first.');
+  if (await hasPendingPayment(debts.flatMap((d) => [d.debtor, d.creditor]), ids)) throw new SocialError('A payment for this is waiting to be confirmed. Sort that out first.');
+}
+
+async function hasPendingPayment(parties: string[], debtIds: Set<string>): Promise<boolean> {
+  const pending = await prisma.payment.findMany({ where: { status: 'pending', fromParty: { in: parties } }, select: { allocations: true } });
+  return pending.some((p) => (p.allocations as unknown as Allocation[]).some((a) => debtIds.has(a.debtId)));
 }
 
 async function ownExpense(actorId: string, id: string) {
@@ -166,6 +180,8 @@ async function ownExpense(actorId: string, id: string) {
 export async function updateExpense(actorId: string, id: string, input: ExpenseInput) {
   const before = await ownExpense(actorId, id);
   await assertNothingPaid({ expenseId: id });
+  // The transaction it was split from is the creator's own payment, so the payer has to stay.
+  if (before.sourceTxId && input.payer !== before.payer) throw new SocialError('This was split from your own payment, so you stay the payer. Delete it to start over.');
   const { data, shares, currency } = await writeExpense(actorId, { ...input, sourceTxId: null });
   await unbookExpense(before);
   await prisma.$transaction([prisma.debt.deleteMany({ where: { expenseId: id } }), prisma.expenseShare.deleteMany({ where: { expenseId: id } })]);
@@ -193,6 +209,7 @@ export async function deleteExpense(actorId: string, id: string) {
 export async function respondToShare(userId: string, expenseId: string, accept: boolean, note?: string) {
   const share = await prisma.expenseShare.findUnique({ where: { expenseId_party: { expenseId, party: userId } }, include: { expense: true } });
   if (!share) throw new SocialError('We couldn’t find that split', 404);
+  if (!accept && (await prisma.debt.count({ where: { expenseId, debtor: userId, paid: { gt: 0 } } }))) throw new SocialError('You’ve already paid towards this one, so it can’t be disputed');
   const disputeNote = accept ? null : note?.trim() || 'Something looks off';
   await prisma.expenseShare.update({ where: { id: share.id }, data: { status: accept ? 'accepted' : 'disputed', disputeNote, respondedAt: new Date() } });
   await prisma.debt.updateMany({ where: { expenseId, debtor: userId }, data: { disputeNote } });
@@ -253,6 +270,7 @@ export async function forgiveDebt(userId: string, id: string) {
   if (debt.creditor !== userId) throw new SocialError('Only the person who is owed can forgive it', 403);
   const left = remaining(debt);
   if (left <= 0) throw new SocialError('There’s nothing left to forgive');
+  if (await hasPendingPayment([debt.debtor, debt.creditor], new Set([id]))) throw new SocialError('A payment for this is waiting to be confirmed. Sort that out first.');
   await prisma.debt.update({ where: { id }, data: { forgiven: round2(debt.forgiven + left), disputeNote: null } });
   await tell(debt.debtor, 'settle_confirmed', { title: `${await nameOf(userId)} let you off`, body: `${money(left, debt.currency)} for ${debt.reason} is forgiven.`, link: '/friends?tab=debts' });
 }
@@ -272,6 +290,24 @@ export async function deleteDebt(userId: string, id: string) {
   if (debt.createdById !== userId) throw new SocialError('Only the person who added it can delete it', 403);
   await assertNothingPaid({ id });
   await prisma.$transaction([prisma.debt.delete({ where: { id } }), prisma.transaction.deleteMany({ where: { sharedRef: `debt:${id}` } })]);
+}
+
+/**
+ * Swaps a group's open debts for the fewest payments that leave everyone's balance the same.
+ * Only done when the requested payment is one of those, and nothing is disputed or in flight.
+ */
+async function applySimplification(actorId: string, groupId: string, from: string, to: string, amount: number): Promise<boolean> {
+  const open = (await prisma.debt.findMany({ where: { groupId } })).filter((d) => remaining(d) > 0);
+  const transfers = simplifyDebts(standings(open));
+  if (!transfers.some((t) => t.from === from && t.to === to && amount <= t.amount + 0.001)) return false;
+  if (open.some((d) => d.disputeNote)) throw new SocialError('Sort out the disputed item in this group first');
+  if (await hasPendingPayment(open.flatMap((d) => [d.debtor, d.creditor]), new Set(open.map((d) => d.id)))) throw new SocialError('A payment in this group is still waiting to be confirmed');
+  const group = await prisma.group.findUniqueOrThrow({ where: { id: groupId }, select: { name: true } });
+  await prisma.$transaction([
+    ...open.map((d) => prisma.debt.update({ where: { id: d.id }, data: { paid: round2(d.amount - d.forgiven) } })),
+    prisma.debt.createMany({ data: transfers.map((t) => ({ creditor: t.to, debtor: t.from, amount: t.amount, currency: open[0].currency, reason: `${group.name}, simplified`, groupId, createdById: actorId, reminder: 'none' })) }),
+  ]);
+  return true;
 }
 
 async function applyAllocations(allocations: Allocation[]) {
@@ -296,12 +332,15 @@ export interface PaymentInput {
 export async function recordPayment(actorId: string, input: PaymentInput): Promise<Payment> {
   const { from, to } = input;
   if (from === to || (actorId !== from && actorId !== to)) throw new SocialError('You need to be one side of the payment', 403);
-  const debts = await prisma.debt.findMany({
-    where: { OR: [{ creditor: from, debtor: to }, { creditor: to, debtor: from }], ...(input.groupId && { groupId: input.groupId }) },
-  });
+  const between = () =>
+    prisma.debt.findMany({ where: { OR: [{ creditor: from, debtor: to }, { creditor: to, debtor: from }], ...(input.groupId && { groupId: input.groupId }) } });
+  let debts = await between();
   const pending = await prisma.payment.findMany({ where: { status: 'pending', OR: [{ fromParty: from, toParty: to }, { fromParty: to, toParty: from }] } });
   if (pending.length) throw new SocialError('A payment between you two is still waiting to be confirmed');
   const amount = round2(input.amount);
+  // A "simplified" group payment can be between two people with no debt of their own: rewrite the group's debts first.
+  const direct = netByParty(debts.filter((d) => !d.disputeNote), from)[to] ?? 0;
+  if (input.groupId && !input.debtId && amount > 0 && -direct < amount - 0.001 && (await applySimplification(actorId, input.groupId, from, to, amount))) debts = await between();
   let allocations: Allocation[];
   if (input.debtId) {
     const debt = debts.find((d) => d.id === input.debtId && d.debtor === from && d.creditor === to);
@@ -346,6 +385,9 @@ export async function confirmPayment(userId: string, paymentId: string, { system
     await prisma.transaction.createMany({
       data: [await transferRow('transfer_in', { userId: payment.toParty, amount: payment.amount, date: todayUtcNoon(), currency: payment.currency, note: `${await nameOf(payment.fromParty)} paid you back`, sharedRef: `pay:${payment.id}` })],
     });
+  }
+  if (payment.createdById === payment.toParty && !isGuest(payment.fromParty)) {
+    await tell(payment.fromParty, 'settle_confirmed', { title: `${await nameOf(payment.toParty)} marked ${money(payment.amount, payment.currency)} as received`, body: 'Your balance is up to date.', link: '/friends?tab=feed', dedupeKey: `paid:${payment.id}` });
   }
   if (payment.createdById === payment.fromParty && payment.fromParty !== payment.toParty) {
     await tell(payment.fromParty, 'settle_confirmed', { title: `${await nameOf(payment.toParty)} got your ${money(payment.amount, payment.currency)}`, body: 'Settled. Nice one.', link: '/friends', dedupeKey: `paid:${payment.id}` });

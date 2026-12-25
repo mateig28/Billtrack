@@ -21,6 +21,7 @@ export function toPublicUser(u: User) {
     username: u.username,
     role: u.role,
     displayName: u.displayName,
+    handle: u.handle?.split('~')[0] ?? null,
     currency: u.currency,
     birthYear: u.birthYear,
     ageConfirmedAt: u.ageConfirmedAt,

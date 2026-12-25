@@ -27,6 +27,9 @@ import { OptionCard } from '@/components/onboarding/OptionCard';
 import { SetupSummary } from '@/components/onboarding/SetupSummary';
 import { ThemeChoice } from '@/components/onboarding/ThemeChoice';
 import { RangeField } from '@/components/future/RangeField';
+import { HandleInput } from '@/components/friends/HandleForm';
+import { sendPendingInvite } from '@/components/friends/invite';
+import { useToast } from '@/context/ToastContext';
 
 type Option<T> = { value: T; icon: LucideIcon; label: string; hint?: string };
 
@@ -93,6 +96,12 @@ function initialAnswers(user: User | null): Answers {
   };
 }
 
+/** A handle idea from the name: "Sam Rivera" → "sam.rivera". */
+const handleFrom = (name: string) => {
+  const base = name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '.').slice(0, 20).replace(/^\.+|\.+$/g, '');
+  return base.length >= 3 ? base : '';
+};
+
 /** Which step owns a field the API turned down. */
 function stepForField(field: string | undefined): StepId | null {
   if (!field) return null;
@@ -124,6 +133,27 @@ export default function OnboardingPage() {
   const [existing, setExisting] = useState<Existing | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [pickCurrency, setPickCurrency] = useState(false);
+  const { showToast } = useToast();
+  /** The handle is saved on its own step, so a taken one can be fixed there and then. */
+  const [handle, setHandle] = useState('');
+  const [savedHandle, setSavedHandle] = useState<string | null>(null);
+  const [handleError, setHandleError] = useState<string | undefined>();
+  const [savingHandle, setSavingHandle] = useState(false);
+  useEffect(() => {
+    api
+      .get<{ handle: string | null }>('/social/me')
+      .then(({ data }) => {
+        setSavedHandle(data.handle);
+        if (data.handle) setHandle(data.handle);
+      })
+      .catch(() => undefined);
+  }, []);
+
+  // Someone who arrived through an invite link: their friend request goes out once setup is saved.
+  useEffect(() => {
+    if (!result) return;
+    void sendPendingInvite().then((sent) => sent && showToast(sent.message, sent.ok ? 'success' : 'error'));
+  }, [result, showToast]);
 
   /** Only the newest answer may fill the form: a slow one must never undo what was typed since. */
   const latestLoad = useRef(0);
@@ -191,6 +221,20 @@ export default function OnboardingPage() {
     if (confirm) next.add(step);
     else next.delete(step);
     setDone(next);
+    if (step === 'name' && !handle) setHandle(handleFrom(answers.displayName));
+    if (step === 'handle' && confirm && handle && handle !== savedHandle) {
+      setSavingHandle(true);
+      setHandleError(undefined);
+      api
+        .put('/social/handle', { handle })
+        .then(() => {
+          setSavedHandle(handle);
+          goTo(index + 1);
+        })
+        .catch((err) => setHandleError(apiErrorMessage(err, 'We couldn’t save that. Try again, or skip for now.')))
+        .finally(() => setSavingHandle(false));
+      return;
+    }
     if (isLast) void submit(next);
     else goTo(index + 1);
   };
@@ -207,7 +251,7 @@ export default function OnboardingPage() {
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!submitting && !(step === 'name' && underage)) advance(true);
+    if (!submitting && !savingHandle && !(step === 'name' && underage)) advance(true);
   };
 
   const toggle = <T,>(list: T[], value: T) => (list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
@@ -274,8 +318,25 @@ export default function OnboardingPage() {
         </div>
       ),
     },
-    situation: {
+    handle: {
       eyebrow: name ? `Nice to meet you, ${name}` : 'About you',
+      title: 'Pick your handle',
+      subtitle: 'It’s how friends find you when there’s a bill to split.',
+      body: (
+        <HandleInput
+          id="onb-handle"
+          value={handle}
+          current={savedHandle}
+          error={handleError}
+          onChange={(v) => {
+            setHandle(v);
+            setHandleError(undefined);
+          }}
+        />
+      ),
+    },
+    situation: {
+      eyebrow: 'About you',
       title: 'What’s your situation?',
       subtitle: 'Pick all that fit. You’ll only see the income categories that make sense for you.',
       body: (
@@ -537,7 +598,7 @@ export default function OnboardingPage() {
                       Skip
                     </Button>
                   )}
-                  <Button type="submit" loading={submitting} disabled={step === 'name' && underage} className="min-w-32">
+                  <Button type="submit" loading={submitting || savingHandle} disabled={step === 'name' && underage} className="min-w-32">
                     {isLast ? (
                       <>
                         Finish <PartyPopper />
