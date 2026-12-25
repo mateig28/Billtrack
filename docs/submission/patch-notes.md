@@ -1,6 +1,16 @@
-# Vireo v2.2.0 — Patch notes
+# Vireo v2.2.1 — Patch notes
 
 **Billtrack grew up.** Vireo is now the money app for students and first-jobbers (18–25). It was a Romanian-only budgeting app where you typed everything in and an admin made your account. Now it's Vireo: it does the typing, looks ahead, and shows you who you're becoming. Here's everything that changed during Checkpoint week (21–27 December 2026).
+
+## 🧭 Easier to live with (v2.2.1)
+
+- **A calmer Home** — what you have, what's safe to spend, and the next 7 days. The rest waits until you want it.
+- **Everything in one obvious place** — Activity is where money went, Future is what's next, Goals is goals and habits.
+- **Two taps, tops** — every everyday job starts within two taps of Home. We wrote a test that counts them.
+- **Undo** — deleted the wrong payment, budget, deposit or wish? Bring it back.
+- **First steps** — new accounts get a short checklist that ticks itself off.
+- **Built for more people** — stronger contrast, bigger buttons, and screens that read out properly.
+- **Shared money, double-checked** — corrected loans, simultaneous payments and currency changes now always add up on both sides.
 
 ## 🤝 Money with friends
 
@@ -22,7 +32,7 @@
 
 ## 🗓️ Stay ahead
 
-- **Money calendar** — every day of the month, past and coming.
+- **Money calendar** — every day of the month, past and coming, in Future.
 - **Notifications** — an inbox, plus push with quiet hours.
 - **Monthly PDF report** — your month in five pages.
 
@@ -34,7 +44,7 @@
 - **Undo an import** — changed your mind? You have 24 hours.
 - **Repeating payments** — paycheck, scholarship, rent, subscriptions: set once, added on the day.
 - **Make it recurring** — turn any transaction into a repeating one with a tap.
-- **What's coming up** — the next 30 days of money, plus what your subscriptions cost per month and per year.
+- **What's coming up** — the next 7 days on Home, the whole month in the calendar, plus what your subscriptions cost per month and per year.
 - **Source badges** — see what was snapped, imported or added by repeat.
 
 ## 🔭 See what's coming
@@ -51,7 +61,7 @@
 ## 🌱 Make saving feel real
 
 - **Future You** — pick an age. Meet the current you, and the upgraded one.
-- **Ask Future You** — the chat now sits right under your balance on Home. Wishlist, goals, price checks and insight cards open it too, with the question ready. One conversation, built on your own numbers, and it remembers last year.
+- **Ask Future You** — the chat sits right on Home. Wishlist, goals, price checks and insight cards open it too, with the question ready. One conversation, built on your own numbers, and it remembers last year.
 - **What-if** — play with amounts, years and returns, and see when each goal lands.
 - **Apply to a goal** — like a pace? Your goal's date moves to match.
 - **Impulse Guard** — park a want, sleep on it, then decide. See it in hours of work, and watch the money you kept add up.
@@ -117,4 +127,4 @@
 
 ## 🔩 Under the hood
 
-- Stricter browser security rules, updated libraries, 188 automated tests, a script that tries to reach other people's data (and fails), and a rehearsal of every AI feature with the AI down.
+- Stricter browser security rules, updated libraries, 200 automated tests, a script that tries to reach other people's data (and fails), an accessibility scan of 120 screens with no serious issues left, and a rehearsal of every AI feature with the AI down.

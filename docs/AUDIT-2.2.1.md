@@ -22,3 +22,50 @@ else's data, **medium** = a feature misbehaves, **low** = cosmetic or unlikely.
 | 13 | low | A challenge invite could show a demo account's internal handle suffix | fixed |
 | 14 | low | Friend codes came from a predictable random source | fixed |
 | 15 | low | Buying a wishlist item marked it bought before the expense was saved | fixed, one transaction |
+| 16 | medium | Six data hooks subscribed twice to "something changed", so every edit fetched the same data twice | fixed |
+| 17 | medium | Setup, auto-save and goal purchases failed after 2 s when the database was busy | fixed: they wait up to 10 s |
+| 18 | medium | On a computer the wishlist had no add button once it held items | fixed |
+| 19 | low | In the demo, asking about a late debt or auto-savings used AI quota and could fail | fixed, ready answers |
+| 20 | low | The balance, month ranges and monthly amounts were each worked out in two places | fixed, one helper each |
+
+## Screens and tasks
+
+Structure: **Home** what do I have · **Activity** where did it go (history, repeating, budgets, reports) · **Friends** · **Future**
+what's next (forecast, calendar, Future you, wishlist) · **Goals** goals, challenges, auto-save.
+
+Taps from Home on a phone until you can do the job; typing and saving not counted. "After" is measured by `npm run smoke:taps`,
+"before" is counted from the v2.2.0 source.
+
+| Job | Before | After |
+|---|---|---|
+| Add an expense | 2 | 2 |
+| Speak an expense | 2 | 2 (or hold +) |
+| Split a bill | 2 | 2 |
+| Write down a loan | 3 | 2 |
+| See who owes me | 1 | 1 |
+| Nudge a late friend | 1, then Nudge | 1, then Nudge |
+| Settle up | 2 | 2 |
+| Can I afford this? | 2 | 1 |
+| Start a challenge | 3 | 2 |
+| Set an auto-save rule | 3 | 2 |
+| Last month's spending on food | 3 | 2 |
+| Monthly PDF | 2, then the PDF button | 1, then the PDF button |
+| Add a friend | 2 | 2 |
+| Change currency | 2, then scroll and save | 2, saves on tap |
+| Change theme | 1, then the switch | 1, then the switch |
+
+## Accessibility
+
+axe with the WCAG 2.2 AA rules, 30 screens and sheets × phone and desktop × dark and light: **63 serious elements before, 0 after**.
+Fixed: light-theme contrast, names that didn't match their visible text, small close buttons, focus on each setup question.
+Automated checks don't replace a session with a real screen reader, which hasn't been done.
+
+## Performance
+
+Lighthouse, phone, cold load, on production. One run each, so read a few points either way as noise.
+
+| | Before | After |
+|---|---|---|
+| Landing | 97 | 99 |
+| Home | 91 | 98 |
+| Home blocking time | 293 ms | 0 ms |

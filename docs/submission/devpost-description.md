@@ -56,7 +56,7 @@ https://billtrack-git-baseline-demo-en-mateig28s-projects.vercel.app
 ### Make saving feel real
 
 - **Future You:** your habits projected to an age you pick, next to an upgraded you.
-- **Ask Future You, from anywhere:** a chat right under your balance on Home that looks up your own numbers before answering. Wishlist items, goals, price checks and insight cards open the same conversation with the question already typed. It remembers far enough to tell you if you're doing better than in first year.
+- **Ask Future You, from anywhere:** a chat on Home that looks up your own numbers before answering. Wishlist items, goals, price checks and insight cards open the same conversation with the question already typed. It remembers far enough to tell you if you're doing better than in first year.
 - **What-if:** monthly amounts, years and returns, linked to your goals.
 - **Impulse Guard:** a cooldown for wants, with the price shown in hours of work.
 
@@ -68,15 +68,17 @@ https://billtrack-git-baseline-demo-en-mateig28s-projects.vercel.app
 
 ### Ready for anyone
 
+Every everyday job starts within two taps of Home, deletes can be undone, and an automated scan (axe, WCAG 2.2 AA) finds no serious accessibility issue on any screen in either theme.
+
 A new name and design (dark and light), a phone-first layout you can install, a landing page, a no-sign-up demo, self-serve accounts, any currency, account deletion, and English everywhere. Vireo is for adults 18+.
 
 ## How we built it
 
 - React 19, TypeScript, Vite, Tailwind CSS v4 and shadcn/ui on the front.
-- Express and Prisma on PostgreSQL (Neon), hosted on Vercel with daily scheduled jobs for repeating payments, auto-saves and reminders. Web Push for notifications, PDFKit for the report.
+- Express and Prisma on PostgreSQL (Neon), hosted on Vercel with scheduled jobs: repeating payments daily, reminders and auto-saves hourly. Web Push for notifications, PDFKit for the report.
 - Gemini through the Vercel AI SDK, with structured output checked by zod, a cache, a rate limiter and a chain of fallback models.
 - The money maths (forecast, goals, subscriptions, insights) is plain code with unit tests. AI reads photos and statements and writes words; it does not do the arithmetic.
-- The code was written by Claude Code under the owner's direction, with parallel sub-agents for independent screens, and checked with Playwright on phone and desktop widths in both themes.
+- The code was written by Claude Code under the owner's direction, with parallel sub-agents for independent screens, and checked with Playwright on phone and desktop widths in both themes, including a test that counts taps.
 
 ## Challenges
 

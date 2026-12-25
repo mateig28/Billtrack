@@ -32,6 +32,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Demo answers** — asking Future You about a late friend or your auto-savings answers at once, even when the AI is busy.
 - **Reminders on time** — due dates, quiet hours and your weekly recap are checked every hour, not once a day.
 
+### Under the hood
+- One source for your balance, month comparisons and monthly amounts, so Home, Reports, the forecast and the PDF can't disagree.
+- Reminders run every hour; repeating payments once a day. Both are safe to run twice.
+- An accessibility scan of 120 screens in both themes, and a test that counts the taps for 15 everyday jobs.
+- About 1,000 lines of leftovers removed.
+
 ## [2.2.0] — Money with friends
 
 ### Added

@@ -55,6 +55,7 @@ Vireo used to be **Billtrack**, a family budgeting app where every transaction w
 - **Challenges, streaks and badges** — alone or with friends.
 - **Auto-save rules** — paycheck slice, round-ups, delivery tax, month-end sweep; capped and undoable.
 - **Money calendar, notifications (with web push) and a monthly PDF report.**
+- **Two taps to anything** — split, settle, check a price or get last month's report. Deleted something by mistake? Undo.
 
 ### “I never log anything.”
 
@@ -75,7 +76,7 @@ Vireo used to be **Billtrack**, a family budgeting app where every transaction w
 ### “Saving feels pointless.”
 
 - **Future You** — pick an age and see what today's habits add up to, next to an upgraded you.
-- **Ask Future You** — a chat right under your balance, and one tap away from any wishlist item, goal, price check or insight. Short answers built on your own numbers.
+- **Ask Future You** — a chat on Home, and one tap away from any wishlist item, goal, price check or insight. Short answers built on your own numbers.
 - **What-if** — play with monthly amounts and years, and see when each goal lands.
 - **Impulse Guard** — park a want, sleep on it, then decide. See the price in hours of work.
 
@@ -157,7 +158,7 @@ The money maths is plain code with unit tests, not AI. Part of it is shared with
 | Data | PostgreSQL (Neon), Prisma |
 | AI | Vercel AI SDK with Google Gemini |
 | Hosting | Vercel (static, serverless function, cron) |
-| Testing | Vitest, Playwright |
+| Testing | Vitest, Playwright, axe |
 
 ## How AI is used, and what it sees
 
@@ -209,11 +210,12 @@ npm run dev                 # http://localhost:5173
 In `.env`, set `DATABASE_URL`, `JWT_SECRET`, `SEED_ADMIN_PASSWORD`, `SEED_GUEST_PASSWORD` (12+ characters each) and, for AI, `GEMINI_API_KEY`.
 
 ```bash
-npm test                    # money engine tests
+npm test                    # unit tests, mostly the money maths
 npm run lint
 npm run build               # type-check and production build
 npx playwright install chromium
 npm run smoke:planning      # browser check against the running app
+npm run smoke:a11y          # accessibility scan of every screen
 ```
 
 Every check and helper script is listed in [scripts/README.md](scripts/README.md).

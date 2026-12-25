@@ -23,9 +23,9 @@
 - **Voice:** “This is Vireo. One tap and you're Alex: twenty, second year, a barista job, rent to split.”
 
 ### 3 · 0:16–0:36 · Home, and Future You right there
-- **Clicks:** Home. Pause on the balance and **Safe to spend** → in the **Ask Future You** card tap **What's my biggest money leak?** → the chat opens with the answer → close it.
+- **Clicks:** Home. Pause on the balance, **Safe to spend** and **Next 7 days** → scroll a little → in the **Ask Future You** card tap **What's my biggest money leak?** → the chat opens with the answer → close it.
 - **On screen:** “Ask Future You”
-- **Voice:** “Home says what's safe to spend. And right under it: ask Future You. That's Alex at thirty, answering from Alex's real numbers. Still food delivery, but way down since first year.”
+- **Voice:** “Home says what's safe to spend and what's coming this week. And then: ask Future You. That's Alex at thirty, answering from Alex's real numbers. Still food delivery, but way down since first year.”
 
 ### 4 · 0:36–0:47 · Snap a receipt
 - **Clicks:** **+** → **Snap a receipt** → **Try with a sample receipt** → show the result → **Save expense**.
@@ -38,32 +38,32 @@
 - **Voice:** “Or drop in a bank statement. Duplicates skipped, everything sorted. Undo if you change your mind.”
 
 ### 6 · 1:00–1:08 · Subscriptions
-- **Clicks:** on the success screen tap **Review** (or **Activity** → **Subscriptions**) → **Track it** on FlixBox.
+- **Clicks:** on the success screen tap **Review** (or **Activity** → **Repeating** → **Subscriptions**) → **Track it** on FlixBox.
 - **On screen:** “Forgotten subscriptions”
 - **Voice:** “Vireo catches the subscriptions you forgot, and notices when one gets pricier.”
 
 ### 7 · 1:08–1:22 · A year and a half of Alex
-- **Clicks:** avatar → **Reports** → **All** on the trend → scroll to **Biggest moves by category** → **Last year** → avatar → **Goals**, scroll to **Completed**.
+- **Clicks:** Home → **Full report** → **All** on the trend → scroll to **Biggest moves by category** → **Last year** → **Goals**, scroll to **Completed**.
 - **On screen:** “18 months, one story”
 - **Voice:** “A summer job. A messy first year, nearly broke one November. An internship. Three goals reached. Vireo shows how far you've come, not just this month.”
 
 ### 8 · 1:22–1:35 · Forecast
-- **Clicks:** **Future** → **Forecast** tab → show the chart → in **Can I afford it?** type `120` → **Check it**.
+- **Clicks:** **Future** (opens on **Forecast**) → show the chart → in **Can I afford it?** type `120` → **Check it**.
 - **On screen:** “Can I afford it?”
 - **Voice:** “Then ninety days ahead. A hundred and twenty euro concert ticket? A straight answer, and what it does to the laptop fund.”
 
 ### 9 · 1:35–1:44 · Impulse Guard
-- **Clicks:** **Wishlist** → on **Mechanical keyboard** tap **Let it go**. Hold on the celebration and the saved total.
+- **Clicks:** **Future** → **Wishlist** → on **Mechanical keyboard** tap **Let it go**. Hold on the celebration and the saved total.
 - **On screen:** “Sleep on it”
 - **Voice:** “Wants wait here. Let one go, and that money counts as saved.”
 
 ### 10 · 1:44–1:57 · Future You and What-if
-- **Clicks:** **Future** → **Future You** tab → drag the **Age** slider → show current vs upgraded → **What-if** tab → tap **Skip one delivery a week**.
+- **Clicks:** **Future** → **Future you** tab → drag the **Age** slider → show current vs upgraded → **What if…** → tap **Skip one delivery a week**.
 - **On screen:** “Small changes, real dates”
 - **Voice:** “Same habits, or slightly better ones? Skip one delivery a week and watch the goals get closer.”
 
 ### 11 · 1:57–2:03 · Roast
-- **Clicks:** **Home** → **Roast me** → **Brutal 🔥** → **Roast me**.
+- **Clicks:** **Home** → scroll down → **More of your month** → **Roast me** → **Brutal 🔥** → **Roast me**.
 - **On screen:** “Roast my month”
 - **Voice:** “And if you can take it, get roasted.”
 
@@ -83,15 +83,15 @@ Record this one separately, in a new incognito window: **Create account** with a
 - **On screen:** “Money that grows with you.” and `billtrack-ten.vercel.app`
 - **Voice:** “Vireo. Money that grows with you.”
 
-## Money with friends (v2.2.0 add-on, about 40 s)
+## Money with friends (about 40 s)
 
 Insert after shot 4 and trim shots 7, 10 and 13 to stay near 2:45. Use a fresh demo.
 
 - **Speak it:** **+** → **Speak it** → **Try a sample** → show the split card → **Save**. Voice: “Or just say it. Pizza with Mara and Leo, split three ways.”
-- **Friends:** **Friends** → **Debts** → open Leo's overdue **Concert tickets** → **Nudge**. Voice: “Leo's three days late. One polite nudge.”
+- **Friends:** **Home** → **Next 7 days** → **Leo Brandt pays you** → **Nudge**. Voice: “Leo's three days late. One polite nudge.”
 - **Groups:** **Friends** → **Groups** → **Flat 4B** → show balances and settle up. Voice: “The flat keeps score, so nobody has to.”
-- **Challenge:** **Home** → the challenge card (**No-spend weekend** with Mara). Voice: “Saving is easier with company.”
-- **Calendar:** **Activity** → **Calendar** → tap a coming day. Voice: “And nothing sneaks up on you.”
+- **Challenge:** **Goals** → **Challenges** → **No-spend weekend** with Mara. Voice: “Saving is easier with company.”
+- **Calendar:** **Future** → **Calendar** → tap a coming day. Voice: “And nothing sneaks up on you.”
 
 ## 30-second fallback
 

@@ -12,17 +12,17 @@ https://github.com/mateig28/Billtrack/commit/452f367ea4cf763536ce58960b3f777d4ce
 
 Tag with the same commit: `checkpoint-baseline` — https://github.com/mateig28/Billtrack/tree/checkpoint-baseline
 
-**Final release:** `v2.1.0` — https://github.com/mateig28/Billtrack/tree/v2.1.0
+**Final release:** `v2.2.1` — https://github.com/mateig28/Billtrack/tree/v2.2.1
 
-Everything between the two: https://github.com/mateig28/Billtrack/compare/checkpoint-baseline...v2.1.0
+Everything between the two: https://github.com/mateig28/Billtrack/compare/checkpoint-baseline...v2.2.1
 
-(`v2.0.0` is an earlier build from the same week. Leave it as it is, and always link `v2.1.0`.)
+(`v2.0.0`, `v2.1.0` and `v2.2.0` are earlier builds from the same week. Leave them as they are, and always link `v2.2.1`.)
 
 ## 2. Before you open Devpost
 
-- [x] Final release tagged `v2.1.0` and checked on the live site (23 December).
+- [x] Final release tagged `v2.2.1` and checked on the live site (25 December).
 - [x] Live AI is back on (24 December) and checked with new questions, photos and files. If it ever needs switching off: [AI-SWITCH.md](../AI-SWITCH.md).
-- [ ] **Saturday 26 December, after 12:00 (feature freeze), once every commit is pushed:** run the final Lineage report. Sunday 11:00 is the latest safe moment, because its GitHub checks can take up to an hour. Open PowerShell and run these two lines:
+- [ ] **Saturday 26 December, after 22:00 (feature freeze), once every commit is pushed:** run the final Lineage report. Sunday 11:00 is the latest safe moment, because its GitHub checks can take up to an hour. Open PowerShell and run these two lines:
   ```
   cd C:\Users\matei\Desktop\BILLTRACK
   npx uselineage --since 2026-12-21T19:00+07:00
@@ -75,7 +75,7 @@ https://billtrack-git-baseline-demo-en-mateig28s-projects.vercel.app
 Login: judge / checkpoint2026
 ```
 
-**Patch notes** (release v2.1.0)
+**Patch notes** (release v2.2.1)
 Paste [patch-notes.md](patch-notes.md). If there is no separate field, add it under the description.
 
 **AI disclosure** (if asked)
@@ -101,6 +101,12 @@ Paste [ai-disclosure.md](ai-disclosure.md).
 12. `02-home.png` — Home on desktop
 13. `10-home-light.png` — Light theme
 14. `01-landing.png` — Try the demo, no sign-up
+15. `15-friends.png` — Who owes who, sorted
+16. `16-voice.png` — Say it, check it, save it
+17. `17-challenges.png` — Saving is easier with company
+18. `18-calendar.png` — Every day of the month, past and coming
+
+If Devpost limits the number of images, start with 1, 15, 16, 3, 8, 18, 17, 2.
 
 **Team members:** add the teammate. Their Devpost username: **FILL IN**
 
@@ -110,7 +116,7 @@ Paste [ai-disclosure.md](ai-disclosure.md).
 
 - [ ] Press **Submit**.
 - [ ] Open the submission page in an incognito window.
-- [ ] Every link opens: live app, repository, pre-kickoff commit, release v2.1.0, old version, video, Lineage report.
+- [ ] Every link opens: live app, repository, pre-kickoff commit, release v2.2.1, old version, video, Lineage report.
 - [ ] "Try the demo" works from the live link.
 - [ ] The old version accepts the `judge` login.
 - [ ] Keep the `baseline-demo` deployments online until at least 30 December, and don't clear the Claude Code history on the computer before the 27th.
