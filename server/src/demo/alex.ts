@@ -1,10 +1,11 @@
 // Writes the "Alex" demo account: a fictional 20-year-old second-year student in a shared flat, with about
 // 18 months of history (see history.ts). Every visitor gets their own copy, so it has to be quick: ids are made
-// here and everything goes in with bulk inserts, three round trips in all.
+// here and everything goes in with bulk inserts, side by side.
 import crypto from 'crypto';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../db';
 import { categoryIds, requireCategory } from '../lib/category-lookup';
+import { insertInBatches } from '../lib/batch';
 import { atNoon, todayUtcNoon } from '../lib/dates';
 import { purgeSocial } from '../social/service';
 import { createAlexFriends, seedAlexInbox } from './friends';
@@ -112,15 +113,13 @@ export async function createAlexDemo(now = new Date()) {
       }),
       prisma.monthlyBudget.createMany({ data: budgets }),
       prisma.wishlistItem.createMany({ data: wishes.map((w) => ({ ...w, userId, transactionId: w.status === 'bought' ? headphones : null })) }),
-      prisma.savingsDeposit.createMany({
-        data: goals.flatMap((g) => g.deposits.map((d) => ({ userId, goalId: g.id, amount: d.amount, date: atNoon(d.date), paymentMethod: 'card', note: g.name }))),
-      }),
+      insertInBatches(
+        goals.flatMap((g) => g.deposits.map((d) => ({ userId, goalId: g.id, amount: d.amount, date: atNoon(d.date), paymentMethod: 'card', note: g.name }))),
+        (data) => prisma.savingsDeposit.createMany({ data }),
+      ),
     ]);
 
-    // Side by side in chunks: quicker than one very wide insert.
-    const CHUNK = 400;
-    const chunks = Array.from({ length: Math.ceil(transactions.length / CHUNK) }, (_, i) => transactions.slice(i * CHUNK, (i + 1) * CHUNK));
-    await Promise.all(chunks.map((data) => prisma.transaction.createMany({ data })));
+    await insertInBatches(transactions, (data) => prisma.transaction.createMany({ data }));
 
     const friends = await createAlexFriends(userId, (name) => cat('expense', name), user.demoExpiresAt!, now);
     await Promise.all([

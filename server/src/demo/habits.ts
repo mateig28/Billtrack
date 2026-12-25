@@ -3,6 +3,7 @@
 import crypto from 'crypto';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../db';
+import { insertInBatches } from '../lib/batch';
 import { bestStreak, dayKey, earnedBadges, nextSaturday, shiftDay } from '../challenges/evaluate';
 import { addDays, todayUtcNoon, utcNoon } from '../lib/dates';
 import { academicYears, type Tx, type WishStory } from './history';
@@ -109,7 +110,7 @@ export async function createAlexHabits(
   });
 
   await Promise.all([
-    prisma.transaction.createMany({ data: fillers }),
+    insertInBatches(fillers, (data) => prisma.transaction.createMany({ data })),
     prisma.autoRule.createMany({ data: rules }),
     prisma.savingsDeposit.createMany({ data: deposits }),
     prisma.challenge.createMany({ data: challenges }),

@@ -180,7 +180,7 @@ router.delete(
       return;
     }
     await purgeSocial([userId]);
-    await prisma.user.delete({ where: { id: userId } });
+    await prisma.user.deleteMany({ where: { id: userId } });
     res.status(204).end();
   }),
 );

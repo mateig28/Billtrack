@@ -28,6 +28,8 @@ else's data, **medium** = a feature misbehaves, **low** = cosmetic or unlikely.
 | 19 | low | In the demo, asking about a late debt or auto-savings used AI quota and could fail | fixed, ready answers |
 | 20 | low | The balance, month ranges and monthly amounts were each worked out in two places | fixed, one helper each |
 | 21 | high | "Try the demo" could answer with an error when several people opened it: every bulk insert was cached as a new statement on each pooled connection, until the database ran out of memory. Found by load-testing the live site on 25 Dec, which was unreliable for about 25 minutes while this was tracked down | fixed: no statements are kept behind the pooler (4 MB per connection, flat; before 11 MB and growing) |
+| 23 | high | The demo sent several 400-row inserts at once, enough on their own to exhaust a 1 GB database server under load | changed: 100 rows at a time, three side by side (`server/src/lib/batch.ts`) |
+| 24 | medium | Deleting an account failed if a friend deleted theirs at the same moment | fixed |
 | 22 | medium | The local app opened up to 33 connections to the same small server | fixed: five |
 
 ## Screens and tasks

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { prisma } from '../db';
+import { insertInBatches } from '../lib/batch';
 import { authenticate, requireAdult, AuthRequest } from '../middleware/auth';
 import { dateField, MAX_AMOUNT } from '../lib/fields';
 import { handle, parseOr400, rateLimit, z } from '../lib/http';
@@ -216,8 +217,8 @@ router.post(
         const created = await tx.importBatch.create({
           data: { userId, source: body.source, label: body.label, rowCount: body.rowCount, importedCount: 0, duplicateCount: body.duplicateCount },
         });
-        const { count } = await tx.transaction.createMany({
-          data: body.rows.map((r) => ({
+        const count = await insertInBatches(
+          body.rows.map((r) => ({
             userId,
             type: r.type,
             amount: r.amount,
@@ -232,8 +233,8 @@ router.post(
             importBatchId: created.id,
             aiCategorized: r.aiCategorized,
           })),
-          skipDuplicates: true,
-        });
+          (data) => tx.transaction.createMany({ data, skipDuplicates: true }),
+        );
         const skipped = body.rows.length - count;
         const batch = await tx.importBatch.update({ where: { id: created.id }, data: { importedCount: count, duplicateCount: body.duplicateCount + skipped } });
         return { batch, count, skipped };

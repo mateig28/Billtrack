@@ -1,6 +1,7 @@
 // Removes what an account leaves in other people's data. Most shared tables point at "parties" (a user id or
 // "g:<guestId>") rather than a foreign key, so the database can't cascade them: this does it, before the user
-// row itself is deleted.
+// row itself is deleted. Friends can delete their accounts at the same moment, so rows are changed with updateMany
+// and deleteMany, which don't mind when one is already gone.
 import { Prisma } from '@prisma/client';
 import { prisma } from '../db';
 import { guestParty } from './constants';
@@ -80,7 +81,7 @@ async function forgetInItems(goneParty: Set<string>, parties: string[], removed:
   for (const row of rows) {
     if (!Array.isArray(row.items)) continue;
     const items = (row.items as { parties?: string[] }[]).map((i) => ({ ...i, parties: (i.parties ?? []).filter((p) => !goneParty.has(p)) }));
-    await prisma.sharedExpense.update({ where: { id: row.id }, data: { items: json(items) } });
+    await prisma.sharedExpense.updateMany({ where: { id: row.id }, data: { items: json(items) } });
   }
 }
 
@@ -93,7 +94,7 @@ async function leaveGroups(gone: Set<string>, goneParty: Set<string>, ids: strin
   const closing: string[] = [];
   for (const group of owned) {
     const heir = group.members.find((m) => !m.leftAt && real(m.party));
-    if (heir) await prisma.group.update({ where: { id: group.id }, data: { ownerId: heir.party } });
+    if (heir) await prisma.group.updateMany({ where: { id: group.id }, data: { ownerId: heir.party } });
     else closing.push(group.id);
   }
   if (closing.length) {
@@ -111,8 +112,8 @@ async function leaveGroups(gone: Set<string>, goneParty: Set<string>, ids: strin
     const touched = split.length !== (bill.parties as string[]).length || goneParty.has(bill.payer) || gone.has(bill.creatorId);
     if (!touched) continue;
     const creator = gone.has(bill.creatorId) ? bill.payer : bill.creatorId;
-    if (goneParty.has(bill.payer) || split.length < 2 || (gone.has(bill.creatorId) && !real(creator))) await prisma.groupBill.delete({ where: { id: bill.id } });
-    else await prisma.groupBill.update({ where: { id: bill.id }, data: { parties: json(split), creatorId: creator } });
+    if (goneParty.has(bill.payer) || split.length < 2 || (gone.has(bill.creatorId) && !real(creator))) await prisma.groupBill.deleteMany({ where: { id: bill.id } });
+    else await prisma.groupBill.updateMany({ where: { id: bill.id }, data: { parties: json(split), creatorId: creator } });
   }
   await prisma.groupMember.deleteMany({ where: { party: { in: parties } } });
 }
@@ -127,16 +128,16 @@ async function leaveChallenges(gone: Set<string>, ids: string[]) {
     const others = challenge.participants.filter((p) => !gone.has(p.userId));
     const creator = gone.has(challenge.creatorId) ? others.find((p) => !p.user.isBot)?.userId : challenge.creatorId;
     if (!creator) {
-      await prisma.challenge.delete({ where: { id: challenge.id } });
+      await prisma.challenge.deleteMany({ where: { id: challenge.id } });
       continue;
     }
     const config = challenge.config as { snapshots?: Record<string, string[]> };
     const snapshots = config.snapshots && Object.fromEntries(Object.entries(config.snapshots).filter(([id]) => !gone.has(id)));
-    await prisma.challenge.update({ where: { id: challenge.id }, data: { creatorId: creator, config: json(snapshots ? { ...config, snapshots } : config) } });
+    await prisma.challenge.updateMany({ where: { id: challenge.id }, data: { creatorId: creator, config: json(snapshots ? { ...config, snapshots } : config) } });
     for (const p of others) {
       if (!Array.isArray(p.reactions)) continue;
       const kept = (p.reactions as { from: string }[]).filter((r) => !gone.has(r.from));
-      if (kept.length !== p.reactions.length) await prisma.challengeParticipant.update({ where: { id: p.id }, data: { reactions: json(kept) } });
+      if (kept.length !== p.reactions.length) await prisma.challengeParticipant.updateMany({ where: { id: p.id }, data: { reactions: json(kept) } });
     }
   }
 }
