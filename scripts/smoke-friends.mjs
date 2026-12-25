@@ -1,5 +1,5 @@
 // Friends, splits and debts between two throwaway accounts, API only. Deletes both at the end.
-// Usage: [BASE_URL=https://billtrack-ten.vercel.app] node scripts/smoke-friends.mjs
+// Usage: [BASE_URL=https://usevireo.vercel.app] node scripts/smoke-friends.mjs
 const base = (process.env.BASE_URL ?? 'http://localhost:5173').replace(/\/$/, '');
 const problems = [];
 const check = (ok, what, detail) => {

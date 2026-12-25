@@ -1,6 +1,6 @@
 // Walks the demo through every Phase 2 screen at phone, tablet and desktop widths in both themes.
 // Fails on console errors, crashed pages or sideways scrolling. Screenshots go to docs/screenshots/.
-// Usage: [BASE_URL=https://billtrack-ten.vercel.app] node scripts/smoke-phase2-ui.mjs [label]
+// Usage: [BASE_URL=https://usevireo.vercel.app] node scripts/smoke-phase2-ui.mjs [label]
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 

@@ -7,7 +7,7 @@ export type PushOutcome = 'sent' | 'held' | 'skipped' | 'failed';
 
 function vapidDetails() {
   const { VAPID_PUBLIC_KEY: publicKey, VAPID_PRIVATE_KEY: privateKey, VAPID_SUBJECT } = process.env;
-  return publicKey && privateKey ? { publicKey, privateKey, subject: VAPID_SUBJECT || 'https://billtrack-ten.vercel.app' } : null;
+  return publicKey && privateKey ? { publicKey, privateKey, subject: VAPID_SUBJECT || 'https://usevireo.vercel.app' } : null;
 }
 
 export const publicVapidKey = () => vapidDetails()?.publicKey ?? null;

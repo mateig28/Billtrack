@@ -3,6 +3,11 @@
 All notable changes to Vireo (formerly Billtrack) are listed here, written for the people who use it.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.2.2] — A new address
+
+### Changed
+- **usevireo.vercel.app** — Vireo has an address with its own name. Old links, invites and QR codes still work and take you there. If you were signed in, installed the app or had notifications on at the old address, do that once more at the new one.
+
 ## [2.2.1] — Smoother, clearer, steadier
 
 ### Added

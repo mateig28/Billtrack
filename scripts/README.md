@@ -1,7 +1,7 @@
 # Scripts
 
 Run them from the repo root. Browser scripts use Playwright; screenshots land in `docs/screenshots/` (git-ignored).
-`BASE_URL` picks the target and defaults to `http://localhost:5173`. Production is `https://billtrack-ten.vercel.app`.
+`BASE_URL` picks the target and defaults to `http://localhost:5173`. Production is `https://usevireo.vercel.app`.
 In Git Bash on Windows, put `MSYS_NO_PATHCONV=1` in front when passing `PATHS=/…`.
 
 ## Checks

@@ -1,6 +1,6 @@
 // Monthly PDF report: who may fetch it, bad months, a real PDF for an account with data, and an empty one.
 // Makes two throwaway accounts through the normal sign-up and deletes them at the end, so it is safe on any environment.
-// Usage: [BASE_URL=https://billtrack-ten.vercel.app] node scripts/smoke-report.mjs
+// Usage: [BASE_URL=https://usevireo.vercel.app] node scripts/smoke-report.mjs
 import { writeFileSync } from 'node:fs';
 
 const base = (process.env.BASE_URL ?? 'http://localhost:5173').replace(/\/$/, '');

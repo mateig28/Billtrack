@@ -3,7 +3,7 @@
 ## Before you record
 
 - **Phone view:** a real phone, or Chrome → F12 → device toolbar → iPhone 12 Pro (390 × 844). Use dark theme.
-- **Fresh demo:** open https://billtrack-ten.vercel.app in an incognito window. Each demo is a new copy of Alex. To start a take over, close the window and open a new one.
+- **Fresh demo:** open https://usevireo.vercel.app in an incognito window. Each demo is a new copy of Alex. To start a take over, close the window and open a new one.
 - **Before shots:** open https://billtrack-git-baseline-demo-en-mateig28s-projects.vercel.app, log in and record the dashboard and the add form for 10 seconds. `judge` / `checkpoint2026` shows the dashboard but is view-only; for the add form, use the `demo` login the owner gives you.
 - **Don't say balances out loud.** Demo numbers move with the date. Say what the screen does.
 - Record the screen first, voiceover second. Cut all waiting.
@@ -80,7 +80,7 @@ Record this one separately, in a new incognito window: **Create account** with a
 
 ### 14 · 2:26–2:30 · End card
 - **Screen:** Vireo logo.
-- **On screen:** “Money that grows with you.” and `billtrack-ten.vercel.app`
+- **On screen:** “Money that grows with you.” and `usevireo.vercel.app`
 - **Voice:** “Vireo. Money that grows with you.”
 
 ## Money with friends (about 40 s)

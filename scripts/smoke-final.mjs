@@ -1,6 +1,6 @@
 // The judge's path on a live build: landing → Try the demo, then a brand-new account from sign-up through
 // onboarding, import, Snap, Future You and the wishlist. The test account is deleted at the end.
-// Usage: BASE_URL=https://billtrack-ten.vercel.app node scripts/smoke-final.mjs [label]
+// Usage: BASE_URL=https://usevireo.vercel.app node scripts/smoke-final.mjs [label]
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

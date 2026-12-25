@@ -7,7 +7,7 @@
 import { chromium } from 'playwright';
 import { demoLogin } from './demo-login.mjs';
 
-const base = (process.env.BASE_URL ?? 'https://billtrack-ten.vercel.app').replace(/\/$/, '');
+const base = (process.env.BASE_URL ?? 'https://usevireo.vercel.app').replace(/\/$/, '');
 const QUESTIONS = [
   'Was the sneaker splurge worth it?',
   "What's my biggest money leak?",

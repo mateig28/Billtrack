@@ -1,6 +1,6 @@
 // Calendar check, no browser: the month and week endpoints against data made through the normal API.
 // Makes two throwaway accounts and deletes them at the end.
-// Usage: [BASE_URL=https://billtrack-ten.vercel.app] node scripts/smoke-calendar.mjs
+// Usage: [BASE_URL=https://usevireo.vercel.app] node scripts/smoke-calendar.mjs
 const base = (process.env.BASE_URL ?? 'http://localhost:5173').replace(/\/$/, '');
 const problems = [];
 const check = (ok, what, detail) => {

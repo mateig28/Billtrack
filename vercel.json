@@ -1,6 +1,19 @@
 {
   "buildCommand": "npm run build",
   "outputDirectory": "client/dist",
+  "redirects": [
+    {
+      "source": "/((?!sw\\.js$|old-address-sw\\.js$|push-sw\\.js$|workbox-|api/cron/).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "billtrack-ten.vercel.app"
+        }
+      ],
+      "destination": "https://usevireo.vercel.app/$1",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/:path*",

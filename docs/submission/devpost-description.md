@@ -9,7 +9,7 @@ Vireo is the money app for students and first-jobbers (18–25): barista shifts,
 3. **“Saving feels pointless.”** So Vireo introduces you to the person your habits are building.
 4. **“Who owes who?”** So Vireo keeps score with your friends, politely.
 
-Open the live app and tap **Try the demo — no sign-up**. You get your own copy of Alex, a fictional 20-year-old second-year student in a shared flat, with a year and a half of money life: a summer job, a chaotic first year, a balance of almost nothing one November, an internship, and a second year that is going a lot better: https://billtrack-ten.vercel.app
+Open the live app and tap **Try the demo — no sign-up**. You get your own copy of Alex, a fictional 20-year-old second-year student in a shared flat, with a year and a half of money life: a summer job, a chaotic first year, a balance of almost nothing one November, an internship, and a second year that is going a lot better: https://usevireo.vercel.app
 
 ## Where it started
 

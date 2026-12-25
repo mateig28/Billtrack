@@ -1,6 +1,6 @@
 // API check, no browser: who may see what, bad input, and the money maths behind recurring payments, budgets and goals.
 // Makes two throwaway accounts through the normal sign-up and deletes them at the end, so it is safe on any environment.
-// Usage: [BASE_URL=https://billtrack-ten.vercel.app] node scripts/smoke-api.mjs
+// Usage: [BASE_URL=https://usevireo.vercel.app] node scripts/smoke-api.mjs
 const base = (process.env.BASE_URL ?? 'http://localhost:5173').replace(/\/$/, '');
 const problems = [];
 const check = (ok, what, detail) => {

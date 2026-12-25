@@ -1,6 +1,6 @@
 // API check for challenges, streaks and badges, including a two-person challenge and what each side may see.
 // Makes three throwaway accounts through the normal sign-up and deletes them at the end.
-// Usage: [BASE_URL=https://billtrack-ten.vercel.app] node scripts/smoke-challenges.mjs
+// Usage: [BASE_URL=https://usevireo.vercel.app] node scripts/smoke-challenges.mjs
 const base = (process.env.BASE_URL ?? 'http://localhost:5173').replace(/\/$/, '');
 const problems = [];
 const check = (ok, what, detail) => {

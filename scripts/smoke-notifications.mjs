@@ -1,6 +1,6 @@
 // API check for the inbox and push settings: who may see what, preferences, the poll and the test notification.
 // Makes two throwaway accounts through the normal sign-up and deletes them at the end, so it is safe on any environment.
-// Usage: [BASE_URL=https://billtrack-ten.vercel.app] node scripts/smoke-notifications.mjs
+// Usage: [BASE_URL=https://usevireo.vercel.app] node scripts/smoke-notifications.mjs
 const base = (process.env.BASE_URL ?? 'http://localhost:5173').replace(/\/$/, '');
 const problems = [];
 const check = (ok, what, detail) => {

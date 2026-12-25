@@ -1,5 +1,5 @@
 // Devpost gallery and README screenshots, taken from a fresh demo session.
-// Usage: BASE_URL=https://billtrack-ten.vercel.app node scripts/capture-submission.mjs
+// Usage: BASE_URL=https://usevireo.vercel.app node scripts/capture-submission.mjs
 // Retake the landing page phone first (capture-landing.mjs) and deploy it.
 // Writes docs/submission/screenshots/*.png (phone shots in a simple frame, two desktop shots).
 import { chromium } from 'playwright';
@@ -7,7 +7,7 @@ import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { demoLogin } from './demo-login.mjs';
 
-const base = (process.env.BASE_URL ?? 'https://billtrack-ten.vercel.app').replace(/\/$/, '');
+const base = (process.env.BASE_URL ?? 'https://usevireo.vercel.app').replace(/\/$/, '');
 const out = fileURLToPath(new URL('../docs/submission/screenshots/', import.meta.url));
 mkdirSync(out, { recursive: true });
 

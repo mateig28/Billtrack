@@ -14,7 +14,7 @@
 <p align="center">Vireo is for adults 18+.</p>
 
 <p align="center">
-  <a href="https://billtrack-ten.vercel.app"><b>Open Vireo</b></a> → tap <b>“Try the demo — no sign-up”</b>
+  <a href="https://usevireo.vercel.app"><b>Open Vireo</b></a> → tap <b>“Try the demo — no sign-up”</b>
 </p>
 
 > **Pre-Checkpoint baseline:** commit [`452f367`](https://github.com/mateig28/Billtrack/commit/452f367ea4cf763536ce58960b3f777d4ce5b961) (30 Apr 2026) — tag [`checkpoint-baseline`](https://github.com/mateig28/Billtrack/tree/checkpoint-baseline). Everything after it was built during Checkpoint week (21–27 Dec 2026).

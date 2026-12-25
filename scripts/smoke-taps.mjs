@@ -1,5 +1,5 @@
 // Every everyday job is at most two taps from Home, on a phone. Typing and saving come after that.
-// Usage: [BASE_URL=https://billtrack-ten.vercel.app] node scripts/smoke-taps.mjs
+// Usage: [BASE_URL=https://usevireo.vercel.app] node scripts/smoke-taps.mjs
 import { chromium } from 'playwright';
 
 const base = (process.env.BASE_URL ?? 'http://localhost:5173').replace(/\/$/, '');

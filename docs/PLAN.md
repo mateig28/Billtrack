@@ -68,7 +68,7 @@ Cut from the end of Run 5 first, in this order: **Roast → Insights → Subscri
 - Monorepo: `client/` (React 19 + Vite + TypeScript, react-router 7, recharts, lucide-react, axios, plain CSS with variables in `client/src/index.css`), `server/` (Express + Prisma 5 + bcrypt + JWT), `api/index.ts` (Vercel serverless entry wrapping the Express app), `prisma/schema.prisma` (PostgreSQL), `vercel.json`.
 - Database: **Neon Postgres** via Vercel integration (`DATABASE_URL` pooled on Vercel, `DATABASE_URL_UNPOOLED` for local schema pushes). Schema managed with `prisma db push` (no migrations folder — keep it that way for speed).
 - Features at baseline: username/password login (accounts created by an admin only), transactions (income/expense, categories/subcategories, cash/card, planned/pending), dashboard with charts, monthly budgets (admin-only edits), saving goals with priorities, savings deposits, reports, admin panel. **All UI and data in Romanian.** Purple/neon dark theme, DM Sans.
-- Deployed on Vercel project `billtrack` (production alias `billtrack-ten.vercel.app`).
+- Deployed on Vercel project `billtrack` (production address `usevireo.vercel.app` since 25 Dec; `billtrack-ten.vercel.app` redirects to it).
 
 ---
 

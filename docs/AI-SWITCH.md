@@ -25,7 +25,7 @@ From a terminal, in the project folder:
 ```bash
 vercel env rm AI_LIVE production --yes
 printf on | vercel env add AI_LIVE production
-vercel redeploy https://billtrack-ten.vercel.app
+vercel redeploy https://usevireo.vercel.app
 ```
 
 To switch it off again, do the same with `off`.
