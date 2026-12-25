@@ -1,11 +1,7 @@
+import './env';
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcrypt';
-import dotenv from 'dotenv';
-import path from 'path';
 import { CATEGORY_TREE } from './categories';
-
-dotenv.config({ path: path.resolve(process.cwd(), '../.env') });
-dotenv.config();
 
 if ((process.env.DATABASE_URL ?? '').includes('schema=baseline')) {
   throw new Error('Refusing to seed the baseline schema.');

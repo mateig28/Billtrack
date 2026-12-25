@@ -1,6 +1,5 @@
+import './env';
 import express from 'express';
-import dotenv from 'dotenv';
-import path from 'path';
 
 import authRoutes from './routes/auth';
 import transactionRoutes from './routes/transactions';
@@ -31,9 +30,6 @@ import calendarRoutes from './routes/calendar';
 import monthlyReportRoutes from './routes/monthlyReport';
 import undoRoutes from './routes/undo';
 import recurringRoutes, { cronRouter, lazyRecurring } from './routes/recurring';
-
-dotenv.config({ path: path.resolve(process.cwd(), '../.env') });
-dotenv.config();
 
 const app = express();
 

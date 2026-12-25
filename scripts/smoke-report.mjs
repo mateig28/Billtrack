@@ -68,7 +68,9 @@ try {
   if (process.env.SAVE_PDF && isPdf(first)) writeFileSync(process.env.SAVE_PDF, first.buffer);
 
   const again = await a('GET', report);
-  check(isPdf(again) && again.buffer.equals(first.buffer), `the same data gives the cached file (${again.ms} ms)`);
+  // Each server instance keeps its own copy, and production runs several: only locally is it always the same file.
+  const local = /\/\/localhost[:/]/.test(`${base}/`);
+  check(isPdf(again) && (local ? again.buffer.equals(first.buffer) : pages(again.buffer) === 5), `asking again gives the same report (${again.ms} ms)`);
   await a('POST', '/finance/transactions', { type: 'expense', amount: 7, date: today, categoryId: of('expense'), paymentMethod: 'cash' });
   const changed = await a('GET', report);
   check(isPdf(changed) && !changed.buffer.equals(first.buffer), 'new data makes a new file');

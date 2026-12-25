@@ -27,6 +27,7 @@ else's data, **medium** = a feature misbehaves, **low** = cosmetic or unlikely.
 | 18 | medium | On a computer the wishlist had no add button once it held items | fixed |
 | 19 | low | In the demo, asking about a late debt or auto-savings used AI quota and could fail | fixed, ready answers |
 | 20 | low | The balance, month ranges and monthly amounts were each worked out in two places | fixed, one helper each |
+| 21 | medium | The local app opened up to 33 direct connections to the small database server that also runs the live site; with heavy tests on top, the live site ran out of database memory for about three minutes on 25 Dec | fixed: the local app is capped at 5. The database size itself is the owner's setting |
 
 ## Screens and tasks
 
