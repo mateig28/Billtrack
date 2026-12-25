@@ -9,6 +9,7 @@ import { liveStatus } from '../lib/wish-status';
 import { assessPurchase } from '../engine/forecast';
 import { loadForecast, type Forecast } from '../engine/context';
 import { VERDICT_TITLES } from './forecast';
+import { undoToken } from '../lib/undo';
 
 const router = Router();
 
@@ -185,12 +186,14 @@ router.delete(
   '/:id',
   authenticate,
   handle<AuthRequest>(async (req, res) => {
-    const { count } = await prisma.wishlistItem.deleteMany({ where: { id: req.params.id, userId: req.user!.userId } });
-    if (!count) {
+    const where = { id: req.params.id, userId: req.user!.userId };
+    const row = await prisma.wishlistItem.findFirst({ where });
+    const { count } = await prisma.wishlistItem.deleteMany({ where });
+    if (!row || !count) {
       res.status(404).json({ error: 'That item is gone' });
       return;
     }
-    res.status(204).end();
+    res.json({ undo: undoToken({ kind: 'wish', row }) });
   }),
 );
 

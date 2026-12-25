@@ -29,6 +29,7 @@ import autosaveRoutes from './routes/autosave';
 import notificationRoutes from './routes/notifications';
 import calendarRoutes from './routes/calendar';
 import monthlyReportRoutes from './routes/monthlyReport';
+import undoRoutes from './routes/undo';
 import recurringRoutes, { cronRouter, lazyRecurring } from './routes/recurring';
 
 dotenv.config({ path: path.resolve(process.cwd(), '../.env') });
@@ -71,6 +72,7 @@ app.use('/api/autosave', autosaveRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/calendar', calendarRoutes);
 app.use('/api/reports', monthlyReportRoutes);
+app.use('/api/undo', undoRoutes);
 
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true });

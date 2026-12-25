@@ -134,6 +134,20 @@ try {
   check((await b('POST', '/finance/transactions', spend({ categoryId: fun.id, subcategoryId: sub.id }))).status === 400, "another account's subcategory cannot be used");
   check((await b('POST', '/finance/savings-deposits', { amount: 5, paymentMethod: 'card', goalId: goal.id })).status >= 400, "another account's goal cannot receive money");
   check((await b('GET', '/finance/transactions')).data.pagination.total === 0, 'lists only show your own rows');
+
+  // --- Undo ---------------------------------------------------------------------
+  const extra = (await a('POST', '/finance/transactions', spend({ categoryId: fun.id }))).data;
+  const removals = [`/finance/transactions/${extra.id}`, `/finance/budgets/${budget.id}`, `/finance/savings-deposits/${deposit.id}`, `/wishlist/${wishId}`];
+  for (const path of removals) {
+    const before = (await a('GET', '/finance/balance')).data.available;
+    const undo = (await a('DELETE', path)).data?.undo;
+    const stolen = await b('POST', '/undo', { token: undo });
+    const back = await a('POST', '/undo', { token: undo });
+    const again = await a('POST', '/undo', { token: undo });
+    const after = (await a('GET', '/finance/balance')).data.available;
+    check(stolen.status >= 400 && back.status === 201 && again.status === 409 && before === after, `undo restores ${path.split('/').slice(0, -1).join('/')} once, for its owner only`, [stolen.status, back.status, again.status, before, after]);
+  }
+  check((await a('POST', '/undo', { token: 'made-up' })).status >= 400, 'a made-up undo token is refused');
 } catch (err) {
   check(false, `stopped early: ${err.message}`);
 } finally {

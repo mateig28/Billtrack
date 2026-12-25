@@ -3,6 +3,7 @@ import { prisma } from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { amountField, dateField, pageQuery, paymentMethodField } from '../lib/fields';
 import { handle, parseOr400, z } from '../lib/http';
+import { undoToken } from '../lib/undo';
 
 const router = Router();
 
@@ -51,12 +52,14 @@ router.delete(
   '/savings-deposits/:id',
   authenticate,
   handle<AuthRequest>(async (req, res) => {
-    const { count } = await prisma.savingsDeposit.deleteMany({ where: { id: req.params.id, userId: req.user!.userId } });
-    if (!count) {
+    const where = { id: req.params.id, userId: req.user!.userId };
+    const row = await prisma.savingsDeposit.findFirst({ where });
+    const { count } = await prisma.savingsDeposit.deleteMany({ where });
+    if (!row || !count) {
       res.status(404).json({ error: 'Deposit not found' });
       return;
     }
-    res.json({ message: 'Deposit deleted' });
+    res.json({ message: 'Deposit deleted', undo: undoToken({ kind: 'deposit', row }) });
   }),
 );
 

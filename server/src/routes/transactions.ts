@@ -6,6 +6,7 @@ import { amountField, categoryOfType, dateField, monthQuery, ownsSubcategory, pa
 import { handle, parseOr400, z } from '../lib/http';
 import { monthRange } from '../lib/dates';
 import { SHARED_ROW_MESSAGE } from '../social/constants';
+import { undoToken } from '../lib/undo';
 
 const router = Router();
 const include = { category: true, subcategory: true } as const;
@@ -185,12 +186,13 @@ router.delete(
       res.status(409).json({ error: SHARED_ROW_MESSAGE });
       return;
     }
+    const row = await prisma.transaction.findFirst({ where });
     const { count } = await prisma.transaction.deleteMany({ where });
-    if (!count) {
+    if (!row || !count) {
       res.status(404).json(NOT_FOUND);
       return;
     }
-    res.json({ message: 'Transaction deleted' });
+    res.json({ message: 'Transaction deleted', undo: undoToken({ kind: 'transaction', row }) });
   }),
 );
 

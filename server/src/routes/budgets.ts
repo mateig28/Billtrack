@@ -4,6 +4,7 @@ import { authenticate, AuthRequest } from '../middleware/auth';
 import { amountField, categoryOfType, monthQuery } from '../lib/fields';
 import { handle, parseOr400, z } from '../lib/http';
 import { monthRange } from '../lib/dates';
+import { undoToken } from '../lib/undo';
 
 const router = Router();
 const NOT_FOUND = { error: 'Budget not found' };
@@ -77,12 +78,14 @@ router.delete(
   '/budgets/:id',
   authenticate,
   handle<AuthRequest>(async (req, res) => {
-    const { count } = await prisma.monthlyBudget.deleteMany({ where: { id: req.params.id, userId: req.user!.userId } });
-    if (!count) {
+    const where = { id: req.params.id, userId: req.user!.userId };
+    const row = await prisma.monthlyBudget.findFirst({ where });
+    const { count } = await prisma.monthlyBudget.deleteMany({ where });
+    if (!row || !count) {
       res.status(404).json(NOT_FOUND);
       return;
     }
-    res.status(204).end();
+    res.json({ undo: undoToken({ kind: 'budget', row }) });
   }),
 );
 
