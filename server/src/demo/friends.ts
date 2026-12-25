@@ -144,7 +144,7 @@ export async function createAlexFriends(userId: string, cat: (name: string) => s
 
   // What moves Alex's own numbers: the two open shares, the tickets and the loan.
   const open = await prisma.sharedExpense.findMany({ where: { id: { in: [supplies, printing] } }, include: { shares: true } });
-  for (const expense of open) await bookExpense(expense);
+  await Promise.all(open.map(bookExpense));
   const base = (amount: number, date: Date, note: string, sharedRef: string) => ({ userId, amount, date, currency: 'EUR', note, sharedRef });
   await prisma.transaction.createMany({
     data: await Promise.all([

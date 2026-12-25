@@ -1,6 +1,7 @@
 // Loads what the planning math needs for one user.
 import { prisma } from '../db';
 import { addDays, atNoon, nextMonthlyDate, todayUtcNoon } from '../lib/dates';
+import { scheduledSetAsides } from '../autosave';
 import { openDebts } from '../social/service';
 import { nextDue } from './shared';
 import { merchantKey } from '../import/normalize';
@@ -32,7 +33,7 @@ export async function loadForecast(userId: string, now = new Date()) {
   const since = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 3, 1));
 
   const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { currency: true, monthlyIncome: true, payday: true, hourlyRate: true, cooldownHours: true } });
-  const [balance, rules, pending, past, typical, goals, count, debts] = await Promise.all([
+  const [balance, rules, pending, past, typical, goals, count, debts, setAsides] = await Promise.all([
     getAvailable(userId),
     prisma.recurringRule.findMany({ where: { userId, active: true } }),
     prisma.transaction.findMany({ where: { userId, isPending: true, date: { lte: end } }, select: { type: true, amount: true, date: true, note: true, merchant: true } }),
@@ -51,6 +52,7 @@ export async function loadForecast(userId: string, now = new Date()) {
     calculateGoalProgress(userId),
     prisma.transaction.count({ where: { userId } }),
     openDebts(userId),
+    scheduledSetAsides(userId, today, end, now),
   ]);
 
   const dated = debts.flatMap((d) => {
@@ -69,6 +71,7 @@ export async function loadForecast(userId: string, now = new Date()) {
     ...pending.map((p): FlowEvent => ({ date: p.date < today ? today : p.date, amount: p.type === 'income' ? p.amount : -p.amount, name: p.note || p.merchant || 'Planned', kind: 'planned' })),
     // What they owe on a date leaves the balance; an overdue amount is taken as leaving today.
     ...dated.filter((d) => d.debtor === userId).map((d): FlowEvent => ({ date: d.date, amount: -d.amount, name: d.reason, kind: 'debt' })),
+    ...setAsides.map((s): FlowEvent => ({ date: s.date, amount: -s.amount, name: s.name, kind: 'autosave' })),
   ].sort((a, b) => a.date.getTime() - b.date.getTime());
 
   // Older payments typed in by hand that a repeating rule now covers must not be counted twice.

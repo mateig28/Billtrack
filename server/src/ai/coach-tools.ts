@@ -11,6 +11,7 @@ import { getMonthlyStats } from '../engine/stats';
 import { debtStatus, nextDue, remaining } from '../engine/shared';
 import { friendBalances, openDebts, partyInfo } from '../social/service';
 import { monthlyAmount } from '../recurring/engine';
+import { loadCalendar } from '../calendar/load';
 
 const periodSchema = z
   .string()
@@ -221,6 +222,18 @@ export function coachTools(userId: string) {
           prisma.savingGoal.findMany({ where: { userId }, select: { id: true, name: true } }),
         ]);
         return rules.map((r) => ({ type: r.type, settings: r.config, goal: goals.find((g) => g.id === r.goalId)?.name ?? null, active: r.active, set_aside_last_3_months: round2(r.runs.reduce((s, x) => s + x.amount, 0)) }));
+      },
+    }),
+    get_calendar: tool({
+      description: 'What happened or is due day by day between two dates: spending, bills, paydays, debt due dates, challenges, auto-saves. At most 45 days.',
+      inputSchema: z.object({ from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }),
+      execute: async ({ from, to }) => {
+        const start = new Date(`${from}T12:00:00Z`);
+        const end = new Date(`${to}T12:00:00Z`);
+        const span = (end.getTime() - start.getTime()) / 86_400_000;
+        if (!(span >= 0 && span <= 45)) return { error: 'Ask for up to 45 days, starting before the end.' };
+        const { days } = await loadCalendar(userId, start, end);
+        return days.filter((d) => d.items.length).map((d) => ({ date: d.date, forecast_balance: d.balance, items: d.items.map((i) => ({ what: i.title, amount: i.amount, kind: i.marker })) }));
       },
     }),
     get_wishlist: tool({

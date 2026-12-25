@@ -35,7 +35,6 @@ export async function createAlexHabits(
     logged.add(dayKey(date));
     fillers.push({ userId, type: 'expense', amount: 1.2, categoryId: cat('Groceries'), merchant: 'Corner Shop', note: 'Water & gum', date, paymentMethod: 'card', source: 'manual' });
   }
-  // The day before the streak stays empty, so it reads as exactly that long.
 
   const laptop = goals.find((g) => g.name === 'Laptop');
   const erasmus = goals.find((g) => g.name === 'Erasmus trip');
@@ -52,7 +51,7 @@ export async function createAlexHabits(
   };
   const ran = (ruleId: string, goalId: string, periodKey: string, amount: number, date: Date, note: string, goal: string) => {
     const depositId = id();
-    deposits.push({ id: depositId, userId, goalId, amount, date, paymentMethod: 'card', note: `Auto-save: ${note} → ${goal}` });
+    deposits.push({ id: depositId, userId, goalId, amount, date, paymentMethod: 'cash', note: `Auto-save: ${note} → ${goal}` });
     runs.push({ ruleId, userId, periodKey, amount, depositId, status: 'applied', note, createdAt: date });
   };
 

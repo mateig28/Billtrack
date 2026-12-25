@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '@/lib/api';
-import { Camera, Compass, Sprout, type LucideIcon } from 'lucide-react';
+import { Camera, Compass, HandCoins, Mic, Sprout, Trophy, Users, type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Logo } from '@/components/ui/logo';
 import { BrandGlow, PublicTopBar } from '@/components/auth/AuthShell';
@@ -104,6 +104,38 @@ function Problems() {
   );
 }
 
+const FRIENDS: { icon: LucideIcon; title: string; text: string }[] = [
+  { icon: Users, title: 'Split anything', text: 'Dinner, rent, the trip. Five ways to divide it, and the fewest payments to square up.' },
+  { icon: HandCoins, title: 'Get paid back', text: 'IOUs with due dates and instalments, plus a polite nudge when memories fade.' },
+  { icon: Mic, title: 'Just say it', text: '“12 euro pizza with Mara and Leo, I paid.” Check the card, save, done.' },
+  { icon: Trophy, title: 'Challenge each other', text: 'No-spend weekends and delivery detoxes are easier with company.' },
+];
+
+function Friends() {
+  return (
+    <section aria-labelledby="friends-title" className="mx-auto w-full max-w-6xl px-5 pb-20 sm:px-8 lg:pb-28">
+      <div className="mb-10 flex flex-col items-center text-center">
+        <p className="label-caps text-brand-soft">Money with friends</p>
+        <h2 id="friends-title" className="font-display-tight mt-3 max-w-2xl text-balance text-3xl text-text sm:text-4xl">
+          Split it, keep the friendship.
+        </h2>
+        <p className="mt-3 max-w-lg text-pretty text-text-2">Friends see what you share with them, never your balance or your spending.</p>
+      </div>
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {FRIENDS.map(({ icon: Icon, title, text }) => (
+          <li key={title} className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-6">
+            <span className="inline-flex size-11 items-center justify-center rounded-md bg-brand-tint text-brand-soft">
+              <Icon className="size-5" strokeWidth={1.75} aria-hidden="true" />
+            </span>
+            <h3 className="font-display-tight text-lg text-text">{title}</h3>
+            <p className="text-sm leading-relaxed text-text-2">{text}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function ClosingCta() {
   return (
     <section className="mx-auto w-full max-w-6xl px-5 pb-16 sm:px-8">
@@ -113,7 +145,7 @@ function ClosingCta() {
           <Logo variant="mark" className="mb-5 h-12" title="Vireo" />
           <h2 className="font-display-tight max-w-xl text-balance text-2xl text-text sm:text-3xl">Poke around Alex's money first.</h2>
           <p className="mt-3 max-w-md text-pretty text-sm text-text-2 sm:text-base">
-            Alex is a second-year student. Six months of fictional money, ready to explore. No email, no card.
+            Alex is a second-year student. A flat, four friends and a year and a half of fictional money, ready to explore. No email, no card.
           </p>
           <DemoButton className="mt-7 w-full max-w-xs sm:w-auto sm:max-w-none" />
         </div>
@@ -140,6 +172,7 @@ export default function WelcomePage() {
       <main className="relative z-10">
         <Hero />
         <Problems />
+        <Friends />
         <ClosingCta />
       </main>
       <footer className="relative z-10 border-t border-border">

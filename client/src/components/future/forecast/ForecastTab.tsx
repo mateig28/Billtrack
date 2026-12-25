@@ -75,6 +75,7 @@ export function ForecastTab({ form, onForm }: { form: AffordForm; onForm: (patch
           </p>
         </Card>
         <ComingUp events={data.events} />
+        <FromFriends items={data.expectedIn ?? []} />
       </div>
     </div>
   );
@@ -115,6 +116,28 @@ function Stat({ label, value, note, tone }: { label: string; value: number; note
       </dd>
       <dd className="text-xs text-text-3">{note}</dd>
     </div>
+  );
+}
+
+/** Money friends owe: likely, but not counted until it arrives. */
+function FromFriends({ items }: { items: NonNullable<Forecast['expectedIn']> }) {
+  if (!items.length) return null;
+  return (
+    <Card>
+      <CardTitle>Expected from friends</CardTitle>
+      <p className="text-caption text-text-3">Likely, but not in the numbers above until it lands.</p>
+      <ul className="flex flex-col divide-y divide-border">
+        {items.map((e, i) => (
+          <li key={`${e.date}-${e.name}-${i}`} className="flex items-center justify-between gap-3 py-2.5">
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate text-sm font-medium text-text">{e.name}</span>
+              <span className="text-caption text-text-3">{day(e.date)}</span>
+            </span>
+            <Money amount={e.amount} kind="income" className="text-sm font-semibold" />
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 

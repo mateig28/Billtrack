@@ -29,6 +29,7 @@ export interface Forecast {
   dailySpend: number;
   dailyIncome: number;
   monthlyNet: number;
+  expectedIn?: { date: string; name: string; amount: number }[];
   enoughData: boolean;
 }
 

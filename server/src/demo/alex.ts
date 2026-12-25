@@ -123,8 +123,10 @@ export async function createAlexDemo(now = new Date()) {
     await Promise.all(chunks.map((data) => prisma.transaction.createMany({ data })));
 
     const friends = await createAlexFriends(userId, (name) => cat('expense', name), user.demoExpiresAt!, now);
-    await seedAlexInbox(userId, friends, now);
-    await createAlexHabits(userId, (name) => cat('expense', name), goals, history, wishes, friends.party.mara, now);
+    await Promise.all([
+      seedAlexInbox(userId, friends, now),
+      createAlexHabits(userId, (name) => cat('expense', name), goals, history, wishes, friends.party.mara, now),
+    ]);
     return { user, transactionCount: transactions.length };
   } catch (err) {
     await prisma.user.delete({ where: { id: user.id } }).catch(() => undefined);

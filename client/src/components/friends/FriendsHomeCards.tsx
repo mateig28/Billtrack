@@ -50,7 +50,7 @@ export function FriendsHomeCards() {
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-sm font-medium text-text">{d.direction === 'i_owe' ? `Pay ${d.name}` : `${d.name} pays you`}</span>
                     <span className={cn('truncate text-caption', d.overdue ? 'text-negative' : 'text-text-3')}>
-                      {d.overdue ? 'Overdue since' : 'Due'} {relativeDay(d.date)} · {d.reason}
+                      {d.overdue ? 'Was due' : 'Due'} {relativeDay(d.date)} · {d.reason}
                     </span>
                   </span>
                   <span className="tabular text-sm font-semibold text-text">{formatMoney(d.amount, d.currency)}</span>

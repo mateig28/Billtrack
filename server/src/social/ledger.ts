@@ -5,7 +5,18 @@ import { prisma } from '../db';
 import { round2 } from '../engine/math';
 import { FRIENDS_CATEGORY, isGuest } from './constants';
 
-export async function friendsCategoryId(type: 'income' | 'expense'): Promise<string> {
+// The two rows never change once made, so each server instance asks once.
+const categoryIds = new Map<string, Promise<string>>();
+export function friendsCategoryId(type: 'income' | 'expense'): Promise<string> {
+  let id = categoryIds.get(type);
+  if (!id) {
+    id = findOrCreate(type);
+    categoryIds.set(type, id);
+    id.catch(() => categoryIds.delete(type));
+  }
+  return id;
+}
+async function findOrCreate(type: 'income' | 'expense'): Promise<string> {
   const found = await prisma.category.findFirst({ where: { name: FRIENDS_CATEGORY, type }, select: { id: true } });
   if (found) return found.id;
   return (await prisma.category.create({ data: { name: FRIENDS_CATEGORY, type, icon: 'Users', color: 'chart-6', sortOrder: 99 }, select: { id: true } })).id;
