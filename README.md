@@ -23,7 +23,7 @@ The demo gives you your own copy of **Alex**, a fictional 20-year-old second-yea
 
 ## Before → After
 
-Vireo used to be **Billtrack**, a family budgeting app where every transaction was typed in by hand and only an admin could create accounts.
+Vireo used to be **Billtrack**, a personal budgeting app where every transaction was typed in by hand and only an admin could create accounts.
 
 **[Try the original Billtrack](https://billtrack-git-baseline-demo-en-mateig28s-projects.vercel.app)**, an English copy of the baseline so you can read it. Log in with `judge` / `checkpoint2026` (a view-only account with sample data: accounts there are created by an admin, which was rather the point). The untouched Romanian original lives on the `baseline-demo` branch. Details in [docs/BASELINE.md](docs/BASELINE.md).
 
