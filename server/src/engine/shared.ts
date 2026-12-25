@@ -5,9 +5,8 @@
 //   - "transfer_out" / "transfer_in" rows move the rest of the cash (friends' shares, loans, settlements).
 //     They change the balance and nothing else: every spending or income figure ignores them.
 //   - A share counts as spending on the day of the split, not the day it is paid back.
-import { round2 } from './math';
 
-export const toCents = (n: number) => Math.round(n * 100);
+const toCents = (n: number) => Math.round(n * 100);
 const fromCents = (c: number) => c / 100;
 
 export type SplitMethod = 'equal' | 'exact' | 'percent' | 'shares' | 'items';
@@ -208,5 +207,3 @@ export function allocatePayment(debts: OpenDebt[], from: string, to: string, amo
   }
   return out;
 }
-
-export const sumAmounts = (list: { amount: number }[]) => round2(list.reduce((s, x) => s + x.amount, 0));

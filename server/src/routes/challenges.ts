@@ -188,18 +188,6 @@ router.get(
   }),
 );
 
-// GET /api/challenges/badges — the badge shelf
-router.get(
-  '/badges',
-  authenticate,
-  handle<AuthRequest>(async (req, res) => {
-    const userId = req.user!.userId;
-    const [{ today }] = await Promise.all([me(userId), unlockBadges(userId)]);
-    const [badges, streak] = await Promise.all([badgesFor(userId), streakFor(userId, today)]);
-    res.json({ badges, streak });
-  }),
-);
-
 // GET /api/challenges/friends — who can be invited
 router.get(
   '/friends',

@@ -21,7 +21,7 @@ const base = {
 };
 const category = z.string({ error: 'Pick a category' }).min(1, 'Pick a category');
 
-export const itemSchema = z.discriminatedUnion('kind', [
+const itemSchema = z.discriminatedUnion('kind', [
   z.object({ ...base, kind: z.enum(['expense', 'income']), categoryId: category, paymentMethod: paymentMethodField }),
   z.object({
     ...base,

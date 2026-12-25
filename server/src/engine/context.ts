@@ -1,29 +1,17 @@
 // Loads what the planning math needs for one user.
 import { prisma } from '../db';
 import { addDays, atNoon, nextMonthlyDate, todayUtcNoon } from '../lib/dates';
-import { scheduledSetAsides } from '../autosave';
+import { scheduledSetAsides } from '../autosave/schedule';
 import { openDebts } from '../social/service';
 import { nextDue } from './shared';
 import { merchantKey } from '../import/normalize';
 import { materializeDueThrottled, occurrencesUntil } from '../recurring/engine';
 import { dailyBaseline, projectBalance, lowestPoint, safeToSpend, HORIZON, type FlowEvent } from './forecast';
-import { calculateGoalProgress, GOAL_PURCHASE, goalPurchases, splitSavings } from './goals';
+import { loadBalance } from './balance';
+import { calculateGoalProgress, GOAL_PURCHASE } from './goals';
 import { round2 } from './math';
 import { getTypicalMonth } from './stats';
 import { detectSubscriptions, priceIncrease, type Charge } from './subscriptions';
-
-/** The same "available" figure Home shows: money in, minus money out and money moved to savings. */
-async function getAvailable(userId: string): Promise<number> {
-  const [totals, deposits, bought] = await Promise.all([
-    prisma.transaction.groupBy({ by: ['type'], where: { userId, isPending: false }, _sum: { amount: true } }),
-    prisma.savingsDeposit.aggregate({ where: { userId }, _sum: { amount: true } }),
-    // A goal purchase comes out of savings, so it isn't taken from the available money twice.
-    prisma.transaction.aggregate({ where: { userId, ...goalPurchases }, _sum: { amount: true } }),
-  ]);
-  const sum = (type: string) => totals.find((t) => t.type === type)?._sum.amount ?? 0;
-  const saved = deposits._sum.amount ?? 0;
-  return round2(sum('income') + sum('transfer_in') - sum('transfer_out') - saved - sum('expense') + splitSavings(saved, bought._sum.amount ?? 0).covered);
-}
 
 /** The next 90 days: today's balance, known money in and out, and everyday spending. */
 export async function loadForecast(userId: string, now = new Date()) {
@@ -33,8 +21,8 @@ export async function loadForecast(userId: string, now = new Date()) {
   const since = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 3, 1));
 
   const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { currency: true, monthlyIncome: true, payday: true, hourlyRate: true, cooldownHours: true } });
-  const [balance, rules, pending, past, typical, goals, count, debts, setAsides] = await Promise.all([
-    getAvailable(userId),
+  const [{ available }, rules, pending, past, typical, goals, count, debts, setAsides] = await Promise.all([
+    loadBalance(userId),
     prisma.recurringRule.findMany({ where: { userId, active: true } }),
     prisma.transaction.findMany({ where: { userId, isPending: true, date: { lte: end } }, select: { type: true, amount: true, date: true, note: true, merchant: true } }),
     prisma.transaction.findMany({
@@ -54,6 +42,8 @@ export async function loadForecast(userId: string, now = new Date()) {
     openDebts(userId),
     scheduledSetAsides(userId, today, end, now),
   ]);
+
+  const balance = round2(available);
 
   const dated = debts.flatMap((d) => {
     const due = nextDue(d);

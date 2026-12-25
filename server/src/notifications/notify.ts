@@ -3,13 +3,11 @@ import { prisma } from '../db';
 import { isUniqueViolation } from '../lib/users';
 import { deliverPush } from './push';
 
-export const NOTIFICATION_TYPES = [
-  'friend_request', 'friend_accepted', 'group',
-  'split_added', 'split_disputed', 'split_updated', 'settle_confirm', 'settle_confirmed',
-  'debt_created', 'debt_due', 'debt_overdue', 'nudge',
-  'payday', 'autosave', 'bill_due', 'budget', 'wishlist', 'challenge', 'badge', 'weekly_recap', 'monthly_report', 'test',
-] as const;
-export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
+export type NotificationType =
+  | 'friend_request' | 'friend_accepted' | 'group'
+  | 'split_added' | 'split_disputed' | 'split_updated' | 'settle_confirm' | 'settle_confirmed'
+  | 'debt_created' | 'debt_due' | 'debt_overdue' | 'nudge'
+  | 'payday' | 'autosave' | 'bill_due' | 'budget' | 'wishlist' | 'challenge' | 'badge' | 'weekly_recap' | 'monthly_report' | 'test';
 
 export interface NotificationPayload {
   title: string;

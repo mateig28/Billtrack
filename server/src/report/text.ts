@@ -11,7 +11,7 @@ const FILES: Record<Face, [string, string]> = {
   display: ['fraunces-latin-600-normal.woff', 'fraunces-latin-ext-600-normal.woff'],
 };
 
-export const fontPath = (file: string) => path.join(DIR, file);
+const fontPath = (file: string) => path.join(DIR, file);
 export const DEFAULT_FONT = fontPath(FILES.sans[0]);
 
 export interface TextOptions {

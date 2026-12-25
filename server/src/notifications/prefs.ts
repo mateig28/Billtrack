@@ -2,7 +2,7 @@
 // The in-app inbox always gets everything; these rules only decide what buzzes a device.
 import { z } from '../lib/http';
 
-export const PREF_GROUPS = ['friends', 'debts', 'payday', 'budgets', 'wishlist', 'challenges', 'weekly', 'monthly'] as const;
+const PREF_GROUPS = ['friends', 'debts', 'payday', 'budgets', 'wishlist', 'challenges', 'weekly', 'monthly'] as const;
 export type PrefGroup = (typeof PREF_GROUPS)[number];
 
 const TYPE_GROUP: Record<string, PrefGroup> = {

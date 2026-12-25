@@ -12,6 +12,22 @@ export function monthRange(year: number, month: number): { gte: Date; lt: Date }
   return { gte: new Date(Date.UTC(year, month - 1, 1)), lt: new Date(Date.UTC(year, month, 1)) };
 }
 
+type Range = { gte: Date; lt: Date };
+
+/** A month up to and including `day` (all of it when the month is shorter). */
+export function partOfMonth(year: number, month: number, day: number): Range {
+  const { gte, lt } = monthRange(year, month);
+  const end = addDays(gte, day);
+  return { gte, lt: end < lt ? end : lt };
+}
+
+/** A month, and what it is compared with. A month still running is compared with the same days of the earlier ones. */
+export function comparisonRanges({ month, year }: { month: number; year: number }, now: Date) {
+  const isCurrent = year === now.getUTCFullYear() && month === now.getUTCMonth() + 1;
+  const day = isCurrent ? now.getUTCDate() : 31;
+  return { comparedToDay: isCurrent ? day : null, now: monthRange(year, month), prev: partOfMonth(year, month - 1, day), lastYear: partOfMonth(year - 1, month, day) };
+}
+
 export function todayUtcNoon(now = new Date()): Date {
   return utcNoon(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
 }

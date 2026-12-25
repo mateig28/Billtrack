@@ -1,7 +1,7 @@
 import type { ColumnMapping, DateFormat } from './normalize';
 import { guessDateFormat } from './normalize';
 
-export type PresetId = 'revolut' | 'generic' | 'debit_credit';
+type PresetId = 'revolut' | 'generic' | 'debit_credit';
 
 const norm = (h: string) => h.toLowerCase().replace(/[^a-z]/g, '');
 

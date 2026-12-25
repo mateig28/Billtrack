@@ -29,7 +29,7 @@ const C = {
 const PAGE = { width: 595.28, height: 841.89 };
 const M = 48;
 const W = PAGE.width - M * 2;
-export const DISCLAIMER = 'Educational overview, not financial advice.';
+const DISCLAIMER = 'Educational overview, not financial advice.';
 
 export function renderReport(d: ReportData, note: FutureNote): Promise<Buffer> {
   // Loaded here so the rest of the API doesn't pay for it on a cold start.

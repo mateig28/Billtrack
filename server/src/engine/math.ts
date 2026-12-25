@@ -110,7 +110,7 @@ export interface MonthStat {
   full: boolean;
 }
 
-export const monthKey = (d: Date) => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+const monthKey = (d: Date) => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
 
 /** The last `months` calendar months, oldest first, ending with the current one. */
 export function buildMonthlyStats(rows: MoneyRow[], months: number, now = new Date()): MonthStat[] {

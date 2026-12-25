@@ -4,10 +4,10 @@ import { readInstallments, remaining } from '../engine/shared';
 import { round2 } from '../engine/math';
 import { addDays, utcNoon } from '../lib/dates';
 
-export type Marker = 'income' | 'expense' | 'bill' | 'debt' | 'payday' | 'challenge' | 'autosave';
-export type ItemStatus = 'done' | 'planned' | 'expected' | 'due' | 'overdue';
+type Marker = 'income' | 'expense' | 'bill' | 'debt' | 'payday' | 'challenge' | 'autosave';
+type ItemStatus = 'done' | 'planned' | 'expected' | 'due' | 'overdue';
 
-export interface CalendarItem {
+interface CalendarItem {
   id: string;
   marker: Marker | null;
   title: string;
@@ -46,7 +46,7 @@ export interface TxnInput {
   currency?: string;
 }
 
-export interface ExpectedInput {
+interface ExpectedInput {
   ruleId: string;
   type: string;
   title: string;
@@ -67,14 +67,14 @@ export interface DebtInput {
   currency: string;
 }
 
-export interface ChallengeInput {
+interface ChallengeInput {
   id: string;
   title: string;
   startDate: Date;
   endDate: Date;
 }
 
-export interface SaveInput {
+interface SaveInput {
   id: string;
   title: string;
   amount: number;

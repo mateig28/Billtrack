@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { assembleReport, comparisonRanges, type RawReport } from './data';
+import { comparisonRanges } from '../lib/dates';
+import { assembleReport, type RawReport } from './data';
 import { noteFacts, templateNote } from './note';
 import { renderReport } from './render';
 

@@ -66,7 +66,7 @@ try {
   check(won.finished.some((x) => x.key === 'save_30' && x.status === 'won' && x.progress === 100), 'reaching the target wins', won.finished);
   const badge = won.badges.find((x) => x.key === 'first_challenge');
   check(!!badge?.unlockedAt, 'the first win unlocks a badge');
-  const [again] = await Promise.all([a('GET', '/challenges'), a('GET', '/challenges/badges')]);
+  const [again] = await Promise.all([a('GET', '/challenges'), a('GET', '/challenges')]);
   check(again.data.badges.find((x) => x.key === 'first_challenge').unlockedAt === badge.unlockedAt, 'a badge unlocks exactly once');
   const inbox = await a('GET', '/notifications');
   if (inbox.status === 200) {

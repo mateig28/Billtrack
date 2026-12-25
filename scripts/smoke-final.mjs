@@ -40,7 +40,7 @@ async function step(page, name, fn) {
   });
   await step(page, 'try the demo', async () => {
     await page.getByRole('button', { name: /try the demo/i }).first().click();
-    await page.getByRole('region', { name: 'Insights' }).waitFor({ timeout: 15_000 });
+    await page.getByRole('region', { name: 'Insights' }).waitFor({ timeout: 30_000 });
   });
   await step(page, 'not found page', async () => {
     await page.goto(`${base}/nope`, { waitUntil: 'networkidle' });

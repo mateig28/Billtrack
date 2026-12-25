@@ -59,7 +59,7 @@ try {
   check((await a('GET', '/admin/users')).status === 403, 'admin pages refuse normal users');
 
   // --- A brand-new account --------------------------------------------------
-  const empty = ['/finance/balance', `/finance/summary?${period}`, `/finance/daily?${period}`, '/finance/trends?months=6', '/finance/goals', `/finance/budgets?${period}`, '/forecast', '/future/overview', '/insights', '/subscriptions', '/wishlist', '/wishlist/summary', '/recurring', '/recurring/upcoming', '/chat', '/import/batches'];
+  const empty = ['/finance/balance', `/finance/summary?${period}`, `/finance/daily?${period}`, '/finance/trends?months=6', '/finance/goals', `/finance/budgets?${period}`, '/forecast', '/future/overview', '/insights', '/subscriptions', '/wishlist', '/wishlist/summary', '/recurring', '/chat', '/import/batches'];
   const broken = (await Promise.all(empty.map(async (p) => {
     const r = await b('GET', p);
     return r.status === 200 && !/NaN|Infinity/.test(JSON.stringify(r.data)) ? null : `${p} ${r.status}`;

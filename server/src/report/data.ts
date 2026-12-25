@@ -5,7 +5,8 @@ import { prisma } from '../db';
 import { calculateGoalProgress } from '../engine/goals';
 import { debtStatus, nextDue, remaining } from '../engine/shared';
 import { round2 } from '../engine/math';
-import { addDays, monthRange } from '../lib/dates';
+import { comparisonRanges } from '../lib/dates';
+import { monthlyAmount } from '../recurring/engine';
 import { openDebts, partyInfo } from '../social/service';
 
 export interface Period {
@@ -15,25 +16,7 @@ export interface Period {
 
 type Range = { gte: Date; lt: Date };
 
-/** A month up to and including `day` (all of it when the month is shorter). */
-function partOfMonth(year: number, month: number, day: number): Range {
-  const { gte, lt } = monthRange(year, month);
-  const end = addDays(gte, day);
-  return { gte, lt: end < lt ? end : lt };
-}
-
-export function comparisonRanges({ month, year }: Period, now: Date) {
-  const isCurrent = year === now.getUTCFullYear() && month === now.getUTCMonth() + 1;
-  const day = isCurrent ? now.getUTCDate() : 31;
-  return {
-    comparedToDay: isCurrent ? day : null,
-    now: monthRange(year, month),
-    prev: partOfMonth(year, month - 1, day),
-    lastYear: partOfMonth(year - 1, month, day),
-  };
-}
-
-export interface FlowRow {
+interface FlowRow {
   type: string;
   categoryId: string;
   _sum: { amount: number | null };
@@ -111,8 +94,6 @@ export interface ReportData {
 
 const sum = (list: number[]) => round2(list.reduce((s, x) => s + x, 0));
 
-const MONTHLY_FACTOR: Record<string, number> = { weekly: 52 / 12, monthly: 1, yearly: 1 / 12 };
-
 const RULE_LABELS: Record<string, string> = {
   payday_percent: 'Payday percentage',
   payday_fixed: 'Payday set-aside',
@@ -122,7 +103,7 @@ const RULE_LABELS: Record<string, string> = {
 };
 
 /** "no_spend_weekend" → "No spend weekend" */
-export const humanize = (key: string) => {
+const humanize = (key: string) => {
   const words = key.replace(/[_-]+/g, ' ').trim();
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
@@ -140,7 +121,6 @@ export function assembleReport(raw: RawReport): ReportData {
   const current = totals(0);
   const categoryIds = [...new Set(raw.flows.flatMap((f, i) => (i === 2 && !hasLastYear ? [] : f.filter((r) => r.type === 'expense').map((r) => r.categoryId))))];
 
-  const monthlyOf = (s: RawReport['subscriptions'][number]) => (s.amount * (MONTHLY_FACTOR[s.frequency] ?? 1)) / Math.max(1, s.interval);
   const goalName = new Map(raw.goalNames.map((g) => [g.id, g.name]));
   const rules = new Map<string, ReportData['autoSave']['rules'][number]>();
   for (const run of raw.autoRuns) {
@@ -194,10 +174,10 @@ export function assembleReport(raw: RawReport): ReportData {
     }),
     subscriptions: {
       count: raw.subscriptions.length,
-      monthly: sum(raw.subscriptions.map(monthlyOf)),
+      monthly: sum(raw.subscriptions.map(monthlyAmount)),
       charged: round2(raw.subscriptionsCharged),
       top: raw.subscriptions
-        .map((s) => ({ name: s.name, monthly: round2(monthlyOf(s)) }))
+        .map((s) => ({ name: s.name, monthly: round2(monthlyAmount(s)) }))
         .sort((a, b) => b.monthly - a.monthly)
         .slice(0, 4),
     },

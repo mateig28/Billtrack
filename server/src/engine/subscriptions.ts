@@ -13,7 +13,7 @@ export interface Charge {
   category: string;
 }
 
-export type Cadence = 'weekly' | 'monthly' | 'yearly';
+type Cadence = 'weekly' | 'monthly' | 'yearly';
 
 const CADENCES: { name: Cadence; days: number; slack: number; perYear: number }[] = [
   { name: 'weekly', days: 7, slack: 2, perYear: 52 },

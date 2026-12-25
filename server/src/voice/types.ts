@@ -1,4 +1,4 @@
-export type VoiceKind = 'expense' | 'income' | 'split' | 'iou';
+type VoiceKind = 'expense' | 'income' | 'split' | 'iou';
 
 /** What was understood from the words, before names and categories are matched to real records. */
 export interface ParsedItem {

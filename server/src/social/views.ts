@@ -17,7 +17,7 @@ const person = (people: People, party: string) => people.get(party) ?? unknown(p
 
 const debtParties = (debts: Debt[]) => debts.flatMap((d) => [d.creditor, d.debtor]);
 
-export function debtView(d: Debt, me: string, people: People) {
+function debtView(d: Debt, me: string, people: People) {
   const owedToMe = d.creditor === me;
   return {
     id: d.id,

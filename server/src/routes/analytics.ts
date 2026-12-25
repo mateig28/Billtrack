@@ -3,47 +3,17 @@ import { prisma } from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { handle, parseOr400, z } from '../lib/http';
 import { monthQuery } from '../lib/fields';
-import { addDays, monthRange } from '../lib/dates';
-import { goalPurchases, splitSavings } from '../engine/goals';
+import { addDays, comparisonRanges, monthRange, partOfMonth } from '../lib/dates';
+import { loadBalance } from '../engine/balance';
 
 const router = Router();
 
 // GET /api/finance/balance — where the money is right now, all months together
-// Available = money in − money out − money moved to savings; a goal bought from savings isn't taken off twice.
 router.get(
   '/balance',
   authenticate,
   handle<AuthRequest>(async (req, res) => {
-    const userId = req.user!.userId;
-    const [flows, deposits, purchases] = await Promise.all([
-      prisma.transaction.groupBy({ by: ['type', 'paymentMethod', 'isPending'], where: { userId }, _sum: { amount: true } }),
-      prisma.savingsDeposit.groupBy({ by: ['paymentMethod'], where: { userId }, _sum: { amount: true } }),
-      prisma.transaction.groupBy({ by: ['paymentMethod'], where: { userId, ...goalPurchases }, _sum: { amount: true } }),
-    ]);
-
-    type Method = string | undefined;
-    const flow = (type: string, isPending: boolean, method?: Method) =>
-      flows.filter((f) => f.type === type && f.isPending === isPending && (!method || f.paymentMethod === method)).reduce((s, f) => s + (f._sum.amount ?? 0), 0);
-    const by = (rows: { paymentMethod: string | null; _sum: { amount: number | null } }[], method?: Method) =>
-      rows.filter((r) => !method || r.paymentMethod === method).reduce((s, r) => s + (r._sum.amount ?? 0), 0);
-
-    const bought = by(purchases);
-    const { savings, covered } = splitSavings(by(deposits), bought);
-    const balance = (method?: Method) =>
-      flow('income', false, method) + flow('transfer_in', false, method) - flow('transfer_out', false, method) - by(deposits, method) - flow('expense', false, method) + (bought > 0 ? (covered * by(purchases, method)) / bought : 0);
-
-    res.json({
-      totalIncome: flow('income', false),
-      totalExpenses: flow('expense', false),
-      totalDeposits: by(deposits),
-      totalSavings: savings,
-      completedGoalsAmount: covered,
-      available: balance(),
-      cashBalance: balance('cash'),
-      cardBalance: balance('card'),
-      pendingExpenses: flow('expense', true),
-      pendingIncomes: flow('income', true),
-    });
+    res.json(await loadBalance(req.user!.userId));
   }),
 );
 
@@ -191,13 +161,6 @@ router.get(
   }),
 );
 
-/** A month up to and including `day` (all of it when the month is shorter). */
-function partOfMonth(year: number, month: number, day: number) {
-  const { gte, lt } = monthRange(year, month);
-  const end = addDays(gte, day);
-  return { gte, lt: end < lt ? end : lt };
-}
-
 // GET /api/finance/report?month=&year= — everything the month report shows, added up by the database.
 // The month so far is compared with the same days of the month before and of the year before.
 router.get(
@@ -207,10 +170,7 @@ router.get(
     const q = parseOr400(monthQuery, req.query, res);
     if (!q) return;
     const userId = req.user!.userId;
-    const now = new Date();
-    const isCurrent = q.year === now.getUTCFullYear() && q.month === now.getUTCMonth() + 1;
-    const day = isCurrent ? now.getUTCDate() : 31;
-    const ranges = { now: monthRange(q.year, q.month), prev: partOfMonth(q.year, q.month - 1, day), lastYear: partOfMonth(q.year - 1, q.month, day) };
+    const ranges = comparisonRanges(q, new Date());
     const flows = (date: { gte: Date; lt: Date }) => prisma.transaction.groupBy({ by: ['type', 'categoryId'], where: { userId, date, isPending: false }, _sum: { amount: true } });
     const saved = (date: { gte: Date; lt: Date }) => prisma.savingsDeposit.aggregate({ where: { userId, date }, _sum: { amount: true } });
     const spending = { userId, type: 'expense', isPending: false, date: ranges.now };
@@ -249,7 +209,7 @@ router.get(
       prev: totals(1),
       lastYear: hasLastYear ? totals(2) : null,
       /** The last day counted in the comparisons; null when whole months are compared. */
-      comparedToDay: isCurrent ? day : null,
+      comparedToDay: ranges.comparedToDay,
       byCategory: categoryIds.map((id) => {
         const c = cats.get(id);
         return { categoryId: id, categoryName: c?.name ?? 'Unknown', categoryIcon: c?.icon ?? null, categoryColor: c?.color ?? null, total: spentOn(0, id), prev: spentOn(1, id), lastYear: hasLastYear ? spentOn(2, id) : null };

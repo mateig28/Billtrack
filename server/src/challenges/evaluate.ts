@@ -1,5 +1,6 @@
 // How challenges, streaks and badges are judged. Pure functions: days are "YYYY-MM-DD" strings, no database.
 import { round2 } from '../engine/math';
+import { hashOf } from '../social/rules';
 import { DISCRETIONARY, type BadgeKey, type CatalogEntry, type ChallengeConfig, type RuleKind } from './catalog';
 
 export const dayKey = (d: Date) => d.toISOString().slice(0, 10);
@@ -65,14 +66,14 @@ const CAFE = /caf[eé]|coffee|espresso|latte|cappuccino|flat white|americano|fra
 export const isCafe = (e: Expense) => e.category === 'Eating Out' && CAFE.test(e.text);
 
 /** Does this purchase count against the rule? */
-export function counts(rule: Rule, e: Expense): boolean {
+function counts(rule: Rule, e: Expense): boolean {
   if (rule.kind === 'cap_count') return isCafe(e);
   if (rule.categoryId) return e.categoryId === rule.categoryId;
   return (rule.categories ?? DISCRETIONARY).includes(e.category);
 }
 
 export type Outcome = 'active' | 'won' | 'lost';
-export type TodayState = 'upcoming' | 'on_track' | 'todo' | 'broken' | 'done';
+type TodayState = 'upcoming' | 'on_track' | 'todo' | 'broken' | 'done';
 
 export interface Result {
   status: Outcome;
@@ -147,18 +148,11 @@ export function evaluate(rule: Rule, facts: Facts, start: string, end: string, t
   return { ...base, status: 'active', progress: pct(value, rule.limit), today: started ? 'todo' : 'upcoming' };
 }
 
-/** A small, stable number from a string. */
-export function hash(text: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
-  return h >>> 0;
-}
-
 /** Test friends have no transactions: their run is worked out from the dates, the same every time. */
 export function botResult(seed: string, start: string, end: string, today: string, holds = false): { status: Outcome; progress: number } {
   const total = daysBetween(start, end) + 1;
   const elapsed = Math.min(total, Math.max(0, daysBetween(start, today)));
-  const h = hash(seed);
+  const h = hashOf(seed);
   if (!holds && h % 5 === 0) {
     const slip = (h >>> 8) % total;
     if (elapsed > slip) return { status: 'lost', progress: Math.floor((slip / total) * 100) };

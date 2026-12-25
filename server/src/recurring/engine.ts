@@ -2,7 +2,7 @@ import type { RecurringRule } from '@prisma/client';
 import { prisma } from '../db';
 import { addDays, todayUtcNoon, utcNoon } from '../lib/dates';
 
-export type Frequency = 'weekly' | 'monthly' | 'yearly';
+type Frequency = 'weekly' | 'monthly' | 'yearly';
 
 /** The occurrence after `date` for a rule. Monthly/yearly keep the anchor day (31 → last day of shorter months). */
 export function nextOccurrence(date: Date, frequency: string, interval = 1, anchorDay = date.getUTCDate()): Date {

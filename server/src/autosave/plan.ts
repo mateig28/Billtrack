@@ -70,11 +70,11 @@ const DAY = 86_400_000;
 export const dayKey = (d: Date) => d.toISOString().slice(0, 10);
 const monthKey = (d: Date) => d.toISOString().slice(0, 7);
 /** Monday of that week, at noon. */
-export const weekStart = (d: Date) => addDays(atNoon(d), -((d.getUTCDay() + 6) % 7));
-export const endOfMonth = (y: number, m: number) => utcNoon(y, m, 31);
+const weekStart = (d: Date) => addDays(atNoon(d), -((d.getUTCDay() + 6) % 7));
+const endOfMonth = (y: number, m: number) => utcNoon(y, m, 31);
 
 /** How far back a run looks, so one that was missed still happens without digging through history. */
-export const LOOKBACK_DAYS = 45;
+const LOOKBACK_DAYS = 45;
 
 /** The first day whose activity counts: the day the rule was made (or resumed), never older than the lookback. */
 export function effectiveStart(rule: PlanRule, now: Date): Date {
@@ -89,7 +89,7 @@ export function roundUpDifference(amount: number, to: number): number {
   return ((step - (cents % step)) % step) / 100;
 }
 
-export const isQualifyingIncome = (t: PlanTx, min = 100) => t.type === 'income' && !t.refund && (t.recurring || t.amount >= min);
+const isQualifyingIncome = (t: PlanTx, min = 100) => t.type === 'income' && !t.refund && (t.recurring || t.amount >= min);
 
 const floorCents = (n: number) => Math.floor(n * 100 + 1e-6) / 100;
 

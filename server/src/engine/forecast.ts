@@ -123,7 +123,7 @@ export function safeToSpend(balance: number, events: FlowEvent[], nextIncome: Da
   return round2(Math.max(0, balance - due - buffer));
 }
 
-export type Verdict = 'comfortable' | 'tight' | 'not_yet';
+type Verdict = 'comfortable' | 'tight' | 'not_yet';
 
 export interface PurchaseInput {
   points: DayPoint[];

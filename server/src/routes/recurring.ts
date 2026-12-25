@@ -3,11 +3,11 @@ import jwt from 'jsonwebtoken';
 import { prisma } from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { handle, parseOr400, z } from '../lib/http';
-import { addDays, atNoon, todayUtcNoon } from '../lib/dates';
+import { atNoon, todayUtcNoon } from '../lib/dates';
 import { amountField, categoryOfType, dateField, ownsSubcategory, WRONG_CATEGORY, WRONG_SUBCATEGORY } from '../lib/fields';
 import { deleteExpiredDemoUsers } from '../demo/alex';
 import { deleteExpiredCache } from '../ai/cache';
-import { anchorOf, materializeDue, materializeDueThrottled, materializeAllDue, monthlyAmount, nextOccurrence, occurrencesUntil } from '../recurring/engine';
+import { anchorOf, materializeDue, materializeDueThrottled, materializeAllDue, monthlyAmount, nextOccurrence } from '../recurring/engine';
 import { runHourly } from '../jobs/hourly';
 
 const router = Router();
@@ -47,38 +47,6 @@ router.get(
     const active = rules.filter((r) => r.active);
     const sum = (type: string) => Math.round(active.filter((r) => r.type === type).reduce((s, r) => s + monthlyAmount(r), 0) * 100) / 100;
     res.json({ rules: rules.map(present), monthlyIn: sum('income'), monthlyOut: sum('expense') });
-  }),
-);
-
-// GET /api/recurring/upcoming?days=30 — occurrences in the next N days (not stored yet)
-router.get(
-  '/upcoming',
-  authenticate,
-  handle<AuthRequest>(async (req, res) => {
-    const userId = req.user!.userId;
-    const days = Math.min(Math.max(Number(req.query.days) || 30, 1), 120);
-    await materializeDueThrottled(userId);
-    const from = addDays(todayUtcNoon(), 1);
-    const until = addDays(todayUtcNoon(), days);
-    const rules = await prisma.recurringRule.findMany({ where: { userId, active: true }, include: { category: true } });
-    const items = rules
-      .flatMap((r) =>
-        occurrencesUntil(r, until)
-          .filter((date) => date >= from)
-          .map((date) => ({
-          ruleId: r.id,
-          date,
-          name: r.name,
-          merchant: r.merchant,
-          type: r.type,
-          amount: r.amount,
-          isSubscription: r.isSubscription,
-          category: { id: r.category.id, name: r.category.name, icon: r.category.icon, color: r.category.color },
-        })),
-      )
-      .sort((a, b) => a.date.getTime() - b.date.getTime());
-    const total = (type: string) => Math.round(items.filter((i) => i.type === type).reduce((s, i) => s + i.amount, 0) * 100) / 100;
-    res.json({ days, items, totalIn: total('income'), totalOut: total('expense') });
   }),
 );
 
