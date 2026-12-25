@@ -51,7 +51,7 @@
     },
     {
       "path": "/api/cron/hourly",
-      "schedule": "7 6 * * *"
+      "schedule": "7 * * * *"
     }
   ]
 }
