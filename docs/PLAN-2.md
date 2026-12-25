@@ -268,7 +268,7 @@ All fictional, dates relative to today, consistent with the 18-month story:
 
 ## 13. Status Log (Claude Code updates this — newest at the top)
 
-**Current:** P2.10 (release) · **Next:** production schema, push, production checks, tag `v2.2.0`
+**Current:** released as `v2.2.0` (25 Dec) · **Next:** fixes only, then submission
 
 ### Checklist
 - [x] P2.0 Foundations
@@ -281,10 +281,13 @@ All fictional, dates relative to today, consistent with the 18-month story:
 - [x] P2.7 Monthly PDF report
 - [x] P2.8 Integration
 - [x] P2.9 Demo story
-- [ ] P2.10 Docs, verification, v2.2.0
+- [x] P2.10 Docs, verification, v2.2.0
 
 ### Log
 <!-- newest first: date · task · commits · decisions · cuts -->
+- **25 Dec · P2.10 released, `v2.2.0`.** Production schema updated (additive only; `migrate diff` against production is empty), deploy READY, health 200.
+  - On production: 11 smoke scripts pass (incl. two-account friends flow and four live voice sentences); demo start 0.7–1.0 s; monthly PDF 1.0–1.6 s first render; Lighthouse mobile performance 96 (landing), 97–100 (Home, warm cache), accessibility 100.
+  - Not covered: push delivery to a real device, the screenshot capture script, a real iPhone.
 - **25 Dec · Pre-release fixes.** Account deletion and demo cleanup now clear shared tables (`social/purge.ts`, `npm --prefix server run test:db`). The second cron runs daily so it deploys on any Vercel plan. `smoke-final`, `smoke-onboarding` and `smoke-shell` pass locally.
 - **25 Dec · P2.0–P2.9 built and verified locally (`dev` schema); not deployed yet.** Commits `adf7dd0`…`HEAD`.
   - Checks: build, server load without `require(esm)`, 188 unit tests, lint, eight feature smoke scripts, `smoke-phase2-ui.mjs` (375/768/1280, both themes, no console errors).
