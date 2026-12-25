@@ -47,6 +47,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Push and notification-click handlers (client/public/push-sw.js).
+        importScripts: ['push-sw.js'],
         // Static assets are precached (cache-first); the API is always network-first.
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
         // Non-Latin font subsets still load on demand; no need to precache them.
