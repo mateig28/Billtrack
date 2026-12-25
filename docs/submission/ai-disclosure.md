@@ -5,10 +5,10 @@
 The code was written by **Claude Code** (Anthropic's coding agent) under our direction.
 
 - **Matei** doesn't write code. He chose the goals and features, directed Claude Code run by run, and did the steps that need a person (accounts, API keys, releases).
-- **Adrian** co-designed the features and the UI, tested on real phones and made the story film.
+- **Adrian** co-designed the features and the UI, tested on real phones and made the sketch story inside the film.
 - **Claude Code** wrote the code, tests and documentation, including these submission texts, and deployed it. It ran parallel sub-agents for independent parts.
 - **Claude (chat)** helped with planning: specs and prompts, reviewing reports and SQL, and turning the logo into vector art.
-- **The film:** the sketch characters, storyboard and clips are AI-generated (ComfyUI with a Pika workflow). Claude Code made the motion graphics and recorded the app. The narration is an AI-generated (text-to-speech) voice. Adrian edited it by hand in DaVinci Resolve.
+- **The film** was assembled and edited by Claude Code: motion graphics, app recordings, cuts, and the music and voice mix. Adrian's sketch story inside it was AI-generated in ComfyUI with a Pika workflow and cut by him in DaVinci Resolve. The narration is an AI text-to-speech voice.
 - Adrian's only commit is a one-word README edit (4b8f6b6); all code commits are Matei's.
 - Commits made with Claude Code carry a `Co-Authored-By: Claude` line. The git history and local coding sessions are verified with Lineage.
 

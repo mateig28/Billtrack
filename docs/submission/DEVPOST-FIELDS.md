@@ -87,9 +87,9 @@ We ran Vireo like a tiny product team with an AI engineer. We wrote detailed pla
 - **Front:** React 19, TypeScript, Vite, Tailwind CSS v4, shadcn/ui.
 - **Back:** Express and Prisma on PostgreSQL (Neon), hosted on Vercel, with scheduled jobs, Web Push and PDFKit.
 - **AI:** Gemini through the Vercel AI SDK, with checked output, a cache and backup models. AI reads photos and writes words. The money maths is plain, tested code.
-- **The film:** Claude Code made the motion graphics and recorded the app. Adrian generated the sketch story in ComfyUI on his own computer and edited everything in DaVinci Resolve.
+- **The film:** Claude Code assembled and edited it: motion graphics, app recordings, cuts, and the music and voice mix. Adrian generated the sketch story inside it in ComfyUI on his own computer and cut it in DaVinci Resolve. The narration is an AI voice.
 
-**Team:** Matei Gabriel Galis (lead: product, plans, directing Claude Code, infrastructure, audits) and Adrian Mihai Marcu (creative direction, feature and UI co-design, the film, testing on real phones).
+**Team:** Matei Gabriel Galis (lead: product, plans, directing Claude Code, infrastructure, audits) and Adrian Mihai Marcu (creative direction, feature and UI co-design, the film's sketch story, testing on real phones).
 
 ## Challenges
 
@@ -104,7 +104,7 @@ We ran Vireo like a tiny product team with an AI engineer. We wrote detailed pla
 This was our first hackathon, for both of us.
 
 - **Matei** learned to build with agents from a plan, to write specs an AI engineer can follow, to have a fresh session check the work, to change a live database safely, to run Vercel and Neon, and to read AI terms and age rules before designing around them.
-- **Adrian** set up a local ComfyUI and Pika pipeline, and learned DaVinci Resolve from zero to cut the film.
+- **Adrian** set up a local ComfyUI and Pika pipeline, and learned DaVinci Resolve from zero to cut the sketch story.
 - **Both of us** learned to ship under a deadline: cut early, freeze features, leave time to check.
 
 ## What's next
@@ -305,7 +305,7 @@ Add Adrian as a teammate on Devpost with the email or username of Adrian's Devpo
 
 ````text
 Matei Gabriel Galis (@mateig28) — team lead: product, plans, directing Claude Code, infrastructure, audits
-Adrian Mihai Marcu (@adimarq3) — creative direction, feature and UI co-design, the film, testing on real phones
+Adrian Mihai Marcu (@adimarq3) — creative direction, feature and UI co-design, the film's sketch story, testing on real phones
 ````
 
 ## 9. Is this your first hackathon?
@@ -350,10 +350,10 @@ Lineage report — Adrian Mihai Marcu (adimarq3): to be added before the deadlin
 The code was written by **Claude Code** (Anthropic's coding agent) under our direction.
 
 - **Matei** doesn't write code. He chose the goals and features, directed Claude Code run by run, and did the steps that need a person (accounts, API keys, releases).
-- **Adrian** co-designed the features and the UI, tested on real phones and made the story film.
+- **Adrian** co-designed the features and the UI, tested on real phones and made the sketch story inside the film.
 - **Claude Code** wrote the code, tests and documentation, including these submission texts, and deployed it. It ran parallel sub-agents for independent parts.
 - **Claude (chat)** helped with planning: specs and prompts, reviewing reports and SQL, and turning the logo into vector art.
-- **The film:** the sketch characters, storyboard and clips are AI-generated (ComfyUI with a Pika workflow). Claude Code made the motion graphics and recorded the app. The narration is an AI-generated (text-to-speech) voice. Adrian edited it by hand in DaVinci Resolve.
+- **The film** was assembled and edited by Claude Code: motion graphics, app recordings, cuts, and the music and voice mix. Adrian's sketch story inside it was AI-generated in ComfyUI with a Pika workflow and cut by him in DaVinci Resolve. The narration is an AI text-to-speech voice.
 - Adrian's only commit is a one-word README edit (4b8f6b6); all code commits are Matei's.
 - Commits made with Claude Code carry a `Co-Authored-By: Claude` line. The git history and local coding sessions are verified with Lineage.
 
@@ -400,7 +400,7 @@ Vireo runs on the free Gemini tier. Under Google's [Gemini API terms](https://ai
 If the field is short, use this:
 
 ````text
-The code, tests and documentation were written by Claude Code under our direction. Claude (chat) helped with planning and review. The film's sketch clips (ComfyUI with a Pika workflow) and its narration (text-to-speech) are AI-generated; it was edited by hand in DaVinci Resolve. Inside the app, Google Gemini reads receipts, statements and spoken sentences and writes the chat, roasts and reminders. The money maths is ordinary code. Full version: https://github.com/mateig28/Billtrack/blob/main/docs/submission/ai-disclosure.md
+The code, tests and documentation were written by Claude Code under our direction. Claude (chat) helped with planning and review. Claude Code also assembled and edited the film: motion graphics, app recordings, cuts, and the music and voice mix. Adrian's sketch story inside it was AI-generated in ComfyUI with a Pika workflow and cut by him in DaVinci Resolve. The narration is an AI text-to-speech voice. Inside the app, Google Gemini reads receipts, statements and spoken sentences and writes the chat, roasts and reminders. The money maths is ordinary code. Full version: https://github.com/mateig28/Billtrack/blob/main/docs/submission/ai-disclosure.md
 ````
 
 ## 13. Image gallery

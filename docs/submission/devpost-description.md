@@ -68,9 +68,9 @@ We ran Vireo like a tiny product team with an AI engineer. We wrote detailed pla
 - **Front:** React 19, TypeScript, Vite, Tailwind CSS v4, shadcn/ui.
 - **Back:** Express and Prisma on PostgreSQL (Neon), hosted on Vercel, with scheduled jobs, Web Push and PDFKit.
 - **AI:** Gemini through the Vercel AI SDK, with checked output, a cache and backup models. AI reads photos and writes words. The money maths is plain, tested code.
-- **The film:** Claude Code made the motion graphics and recorded the app. Adrian generated the sketch story in ComfyUI on his own computer and edited everything in DaVinci Resolve.
+- **The film:** Claude Code assembled and edited it: motion graphics, app recordings, cuts, and the music and voice mix. Adrian generated the sketch story inside it in ComfyUI on his own computer and cut it in DaVinci Resolve. The narration is an AI voice.
 
-**Team:** Matei Gabriel Galis (lead: product, plans, directing Claude Code, infrastructure, audits) and Adrian Mihai Marcu (creative direction, feature and UI co-design, the film, testing on real phones).
+**Team:** Matei Gabriel Galis (lead: product, plans, directing Claude Code, infrastructure, audits) and Adrian Mihai Marcu (creative direction, feature and UI co-design, the film's sketch story, testing on real phones).
 
 ## Challenges
 
@@ -85,7 +85,7 @@ We ran Vireo like a tiny product team with an AI engineer. We wrote detailed pla
 This was our first hackathon, for both of us.
 
 - **Matei** learned to build with agents from a plan, to write specs an AI engineer can follow, to have a fresh session check the work, to change a live database safely, to run Vercel and Neon, and to read AI terms and age rules before designing around them.
-- **Adrian** set up a local ComfyUI and Pika pipeline, and learned DaVinci Resolve from zero to cut the film.
+- **Adrian** set up a local ComfyUI and Pika pipeline, and learned DaVinci Resolve from zero to cut the sketch story.
 - **Both of us** learned to ship under a deadline: cut early, freeze features, leave time to check.
 
 ## What's next

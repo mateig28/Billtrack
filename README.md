@@ -290,7 +290,7 @@ Every check and helper script is listed in [scripts/README.md](scripts/README.md
 Two people, and our first hackathon.
 
 - **Matei Gabriel Galis** ([@mateig28](https://github.com/mateig28)) — team lead. Product decisions, the build plans, directing Claude Code, hosting and database, audits, submission.
-- **Adrian Mihai Marcu** ([@adimarq3](https://github.com/adimarq3)) — creative direction. Feature and UI co-design, the story film, testing on real phones.
+- **Adrian Mihai Marcu** ([@adimarq3](https://github.com/adimarq3)) — creative direction. Feature and UI co-design, the film's sketch story, testing on real phones.
 
 **Claude Code** wrote the code under our direction. **Claude** (chat) helped us plan and review. Adrian's only commit is a one-word README edit (4b8f6b6); all code commits are Matei's. The full version is in [docs/TEAM.md](docs/TEAM.md).
 
@@ -300,7 +300,7 @@ Two people, and our first hackathon.
 2. **21–24 December: Billtrack becomes Vireo.** Six long Claude Code runs from [docs/PLAN.md](docs/PLAN.md): English, a new design, the demo, import, Snap & Track, Future You, the forecast and the setup.
 3. **25 December: money with friends.** [docs/PLAN-2.md](docs/PLAN-2.md) added friends, splits, IOUs, Speak it, challenges, auto-save, notifications, the calendar and the PDF report.
 4. **Fresh-eyes audits.** After each phase, a new session that hadn't written the code looked for bugs, security holes, accessibility problems and slow screens.
-5. **The film.** Claude Code made the motion graphics and recorded the app. Adrian generated the sketch story on his own computer with ComfyUI and a Pika workflow, then edited everything in DaVinci Resolve.
+5. **The film.** Claude Code assembled and edited it: motion graphics, app recordings, cuts, and the music and voice mix. Adrian generated the sketch story inside it on his own computer with ComfyUI and a Pika workflow, and cut it in DaVinci Resolve. The narration is an AI voice.
 
 <p align="center">
   <img src="docs/behind-the-scenes/comfyui-story-pipeline.jpg" width="800" alt="The ComfyUI workflow that turned character and storyboard references into sketch clips"><br>
@@ -320,7 +320,7 @@ Two people, and our first hackathon.
 **Adrian**
 
 - How to set up a ComfyUI and Pika pipeline on his own computer, from reference drawings to finished clips.
-- DaVinci Resolve, from zero to a finished edit with music and mixed sound.
+- DaVinci Resolve, from zero to a finished cut of the sketch story.
 
 **Both of us**
 
