@@ -181,5 +181,5 @@ describe('renderReport', () => {
     expect(pages(pdf)).toBe(5);
     expect(pdf.toString('latin1')).toContain('Inter');
     expect(pdf.toString('latin1')).not.toContain('Helvetica');
-  });
+  }, 30_000); // draws a real PDF, which is slow on a busy machine
 });

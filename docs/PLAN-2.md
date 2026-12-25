@@ -285,6 +285,9 @@ All fictional, dates relative to today, consistent with the 18-month story:
 
 ### Log
 <!-- newest first: date · task · commits · decisions · cuts -->
+- **25 Dec · Pre-submission check.** Live walk: landing, demo (21 screens, chat, five-page PDF), new account and setup, old address, old app with the `judge` login. No errors. README rebuilt around the four student problems.
+  - Found and fixed: the landing picture and five gallery images still showed the greeting v2.2.3 replaced; landing feature names differed from the app; the AI disclosure left out the AI-written note in the PDF and listed names that Speak it and nudges don't send; the setup has 11 steps, not ten; the demo has seven ready questions, not five.
+  - No new tag: wording and pictures only, `v2.2.3` stays the release. README: Team, How we built it and the video link are placeholders for the owner.
 - **25 Dec · Copy fix (v2.2.3).** One Home greeting read oddly when spending was above income. Text only.
 - **25 Dec · New address (v2.2.2).** Production moved from `billtrack-ten.vercel.app` to **`usevireo.vercel.app`** (`vireo` and `vireo-app` were taken by others). The Vercel project keeps its name, because the baseline demo addresses depend on it.
   - The old address answers with a 308 to the new one, path and query kept (`vercel.json`). Left out of the redirect: the service worker files, so saved copies of the app can retire themselves (`client/public/old-address-sw.js`), and `/api/cron/`, because Vercel's cron doesn't follow redirects.

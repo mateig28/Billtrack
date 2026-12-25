@@ -1,4 +1,4 @@
-// "Talk to Future You" for demo visitors without an AI call: the five suggested questions, and the ones that
+// "Talk to Future You" for demo visitors without an AI call: the suggested questions, and the ones that
 // arrive from a wishlist item, a price check, a goal or an insight card (client/src/lib/coach-questions.ts).
 import { prisma } from '../db';
 import { money } from '../lib/money';

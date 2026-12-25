@@ -7,6 +7,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 - **Home greeting** — when you've spent more than you earned this month, Home now says it in plain English.
+- **Same names everywhere** — the front page now calls each feature what the app calls it, and its picture shows today's Home.
 
 ## [2.2.2] — A new address
 
@@ -164,7 +165,6 @@ The final Checkpoint release. It lists everything new since the original Billtra
 - **Goal order sticks** — reordering your goals now actually saves.
 - **Savings land where you meant** — money you put aside for a specific goal now counts toward that goal first.
 - **Safer default accounts** — seeded accounts no longer ship with guessable passwords.
-
 - **Rent on the 31st stays on the 31st** — a monthly payment that skips to the 28th in February goes back to its real day afterwards, and pausing one no longer forgets "every 2 months".
 - **No doubled payments** — opening Vireo in several places at once can't add the same repeating payment twice.
 - **Type amounts your way** — "1,234.50", "1.234,50" and "12,5" all work, everywhere you enter money.

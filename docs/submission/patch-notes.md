@@ -29,7 +29,7 @@
 
 - **Challenges** — alone or with friends: no-spend weekend, delivery detox, coffee cap, your own.
 - **Streaks and badges** — small wins, on a card you can share.
-- **Auto-save** — paycheck slice, round-ups, a “delivery tax”, month-end sweep. Capped and undoable.
+- **Auto-save** — paycheck slice, round-ups, a guilty-pleasure tax, month-end sweep. Capped and undoable.
 
 ## 🗓️ Stay ahead
 
@@ -128,4 +128,4 @@
 
 ## 🔩 Under the hood
 
-- Stricter browser security rules, updated libraries, 200 automated tests, a script that tries to reach other people's data (and fails), an accessibility scan of 120 screens with no serious issues left, and a rehearsal of every AI feature with the AI down.
+- Stricter browser security rules, updated libraries, more than 200 automated tests, a script that tries to reach other people's data (and fails), an accessibility scan of 120 screens with no serious issues left, and a rehearsal of every AI feature with the AI down.

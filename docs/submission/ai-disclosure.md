@@ -17,30 +17,31 @@ Vireo uses **Google Gemini** (Flash and Flash-Lite models) through the Vercel AI
 
 | Feature | What the AI does | What is sent |
 |---|---|---|
-| Speak it | Turns your sentence into entries | Your recording or typed sentence, today's date, currency, category names, and your friends' and groups' names. The recording is not stored. If recording fails, your browser's own speech service may turn speech into text |
-| Nudges (optional) | Drafts a reminder | The friend's first name, the amount, what it was for, and the tone you chose |
-| Snap & Track | Reads a receipt or banking screenshot | The photo you chose |
+| Speak it | Turns your sentence into entries | Your recording or typed sentence, today's date, currency and category names. Names you say are matched to your friends on our side; your friend list is not sent. The recording is not stored. If recording fails, your browser's own speech service may turn speech into text |
+| Nudges (optional) | Drafts a reminder | The amount, what it was for, and the tone you chose. Not your friend's name |
+| Snap & Track | Reads a receipt or banking screenshot, then suggests categories | The photo you chose, then the shop and item names read from it |
 | Statement import | Suggests categories and clean shop names | Shop names and up to two raw description lines per new shop. A description can contain whatever your bank put there, including a person's name |
 | Import, unfamiliar layout | Works out which column is which | Column headers and up to five rows |
-| Talk to Future You | Writes the answer after looking up your figures | Your question, up to 12 recent messages, display name, age, chosen future age, chosen tone, when your history starts, currency, and lookup results: totals, shop names, purchase notes, goals, wishlist, repeating payments, forecast, and what friends owe you (their display names), challenges and auto-save rules |
-| Roast my month | Writes the punchlines | Month totals per category, top shops, the biggest purchase, budget overruns, goal progress |
+| Ask Future You | Writes the answer after looking up your figures | Your question, up to 12 recent messages, display name, age, chosen future age, chosen tone, when your history starts, currency, and lookup results: totals, shop names, purchase notes, goals, wishlist, repeating payments, forecast, and what friends owe you (their display names), challenges, auto-save rules and calendar |
+| Roast my month | Writes the punchlines | Month totals per category, top shops, the biggest purchase, budget overruns, goal names and progress |
+| Monthly PDF report | Writes the short “note from Future You” on the last page. The rest of the report is ordinary code | Month totals, top categories, budgets kept and missed, skipped impulse buys, goal percentages. No names of people, shops or goals |
 
 Usernames and passwords are never sent. Vireo is for adults 18+: sign-up asks you to confirm it, setup requires a birth year, and under 18 is refused.
 
-**Not AI:** splitting and debts, challenges, badges, auto-save, the calendar, notifications, the PDF report, the forecast, “Can I afford it?”, Future You projections, What-if, subscription detection, insight cards, Impulse Guard, reports and the personalized setup (Home order, suggested budgets) are ordinary, tested code. Your setup answers are not sent to the AI, except the tone and age you pick for Future You.
+**Not AI:** splitting and debts, challenges, badges, auto-save, the calendar, notifications, the PDF report (apart from its note), the forecast, “Can I afford it?”, Future You projections, What-if, subscription detection, insight cards, Impulse Guard, reports and the personalized setup (Home order, suggested budgets) are ordinary, tested code. Your setup answers are not sent to the AI, except the tone and age you pick for Future You.
 
 ## Guardrails
 
 - Answers the app relies on must be structured data that passes validation. Invalid output is retried once, then a fallback is used.
-- When the model is overloaded or out of quota, the app tries other models, then says so plainly. Import falls back to keyword rules and Roast to hand-written lines.
+- When the model is overloaded or out of quota, the app tries other models, then says so plainly. Import falls back to keyword rules and Roast, nudges and the PDF note to hand-written lines.
 - The chat is instructed to use only figures it looked up, to keep things clean and suitable for a general audience, and never to recommend financial products.
 - Content is labelled educational, not financial advice.
 
 ## Caching
 
 - Successful AI results are cached in our database, keyed by a fingerprint of the request. Lifetimes vary by feature; photo results last up to seven days.
-- For the public demo, the first answer on the suggested paths (the five suggested questions, the first roast for this month and last, the sample statement's categories) is **written ahead and ships with the app**: drafted with AI, then reviewed and edited. Live numbers from your demo account are filled in, and no AI call is made. Questions you type yourself and "Roast me again" go to Gemini.
-- The sample receipt is our own drawing, so what it says is built into the app and reading it makes no AI call.
+- For the public demo, the first answer on the suggested paths (the seven suggested questions, the ones that open from a wishlist item, goal, price check or insight card, the first roast for this month and last, the sample sentence and the sample statement's categories) is **written ahead and ships with the app**: drafted with AI, then reviewed and edited. Live numbers from your demo account are filled in, and no AI call is made. Questions you type yourself and "Roast me again" go to Gemini.
+- The sample receipt is our own drawing, so what it says is built into the app and reading it makes no AI call. The demo's PDF note comes from a template.
 - Anything else, including your own questions, is a live call.
 
 ## Free tier

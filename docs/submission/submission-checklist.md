@@ -43,7 +43,7 @@ Vireo
 
 **Tagline / elevator pitch**
 ```
-Money that grows with you. Vireo logs your spending for you, shows where it's heading, and introduces you to the person your habits are building.
+Built for students and first-jobbers: Vireo logs your spending for you, shows where it's heading, and introduces you to the person your habits are building.
 ```
 
 **About the project**
@@ -51,7 +51,7 @@ Paste everything in [devpost-description.md](devpost-description.md) below its f
 
 **Built with**
 ```
-typescript, react, vite, tailwindcss, shadcn-ui, recharts, express, node.js, prisma, postgresql, neon, vercel, vercel-ai-sdk, gemini, zod, playwright, vitest
+typescript, react, vite, tailwindcss, shadcn-ui, recharts, express, node.js, prisma, postgresql, neon, vercel, vercel-ai-sdk, gemini, zod, pdfkit, web-push, playwright, vitest
 ```
 
 **Try it out — live app**

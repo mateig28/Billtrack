@@ -21,13 +21,13 @@ const PROBLEMS: Problem[] = [
     icon: Camera,
     quote: '“I never log anything.”',
     answer: 'Snap a receipt, drop in a bank statement, set it and forget it. Vireo does the typing.',
-    features: ['Snap & Track', 'AI import', 'Recurring'],
+    features: ['Snap & Track', 'Statement import', 'Repeating payments'],
   },
   {
     icon: Compass,
     quote: '“Where did it all go?”',
     answer: 'See where your money went, which subscriptions bite, and whether you can afford it before you buy.',
-    features: ['Insights', 'Subscriptions', 'Can I afford it?'],
+    features: ['Forecast', 'Forgotten subscriptions', 'Can I afford it?'],
   },
   {
     icon: Sprout,

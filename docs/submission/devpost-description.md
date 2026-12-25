@@ -2,7 +2,7 @@
 
 ## What it is
 
-Vireo is the money app for students and first-jobbers (18–25): barista shifts, family support, a scholarship, rent to split. It tackles four things that make money apps easy to quit:
+Vireo is built for students and first-jobbers (18–25): barista shifts, family support, a scholarship, rent to split. It tackles four things that make money apps easy to quit:
 
 1. **“I never log anything.”** So Vireo does the typing.
 2. **“Where did it all go?”** So Vireo shows where it went, and where it is heading.
@@ -13,7 +13,7 @@ Open the live app and tap **Try the demo — no sign-up**. You get your own copy
 
 ## Where it started
 
-This is the next version of **Billtrack**, a family budgeting app we had left unfinished. It was Romanian-only, everything was typed in by hand, and accounts could only be created by an admin.
+This is the next version of **Billtrack**, a personal budgeting app we had left unfinished. It was Romanian-only, everything was typed in by hand, and accounts could only be created by an admin.
 
 The last commit before kickoff (30 April 2026):
 https://github.com/mateig28/Billtrack/commit/452f367ea4cf763536ce58960b3f777d4ce5b961
@@ -29,12 +29,12 @@ https://billtrack-git-baseline-demo-en-mateig28s-projects.vercel.app
 
 ### Say it, save it
 
-- **Voice logging:** one sentence becomes expenses, income, splits or IOUs, with a card to check first.
+- **Speak it:** one sentence becomes expenses, income, splits or IOUs, with a card to check first.
 
 ### Keep it going
 
 - **Challenges, streaks and badges**, alone or with friends.
-- **Auto-save rules** that move money into goals, with monthly caps and undo.
+- **Auto-save rules** that set money aside for your goals (on paper: Vireo never moves real money), with monthly caps and undo.
 - **Money calendar, notification inbox and web push, monthly PDF report.**
 
 ### Never type it twice
@@ -49,7 +49,7 @@ https://billtrack-git-baseline-demo-en-mateig28s-projects.vercel.app
 - **90-day forecast** with paydays, big bills, the lowest point and a safe-to-spend figure.
 - **Can I afford it?** A straight answer, the effect on each goal, and the date it gets comfortable.
 - **Forgotten subscriptions** detected from your history, with yearly cost and price rises.
-- **Insight cards** on Home with one-tap actions.
+- **Worth knowing:** short insight cards on Home with one-tap actions.
 - **Roast my month:** a gentle or brutal recap on a shareable card.
 - **Your whole history:** search every transaction since day one, and compare any stretch with the one before it or with the same days last year.
 
@@ -62,7 +62,7 @@ https://billtrack-git-baseline-demo-en-mateig28s-projects.vercel.app
 
 ### Yours from the first minute
 
-- **A setup where every answer does something:** ten quick questions, mostly taps. Your pay and bills become repeating payments, your goals and budgets are ready, and Future You talks the way you like: gentle, balanced or brutally honest.
+- **A setup where every answer does something:** eleven quick steps, mostly taps. Your pay and bills become repeating payments, your goals and budgets are ready, and Future You talks the way you like: gentle, balanced or brutally honest.
 - **Home in your order:** say what trips you up (impulse buys, food delivery, running out before payday…) and the right card moves to the top.
 - **Change it any time** in Settings. Nothing gets doubled.
 
