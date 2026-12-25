@@ -285,6 +285,7 @@ All fictional, dates relative to today, consistent with the 18-month story:
 
 ### Log
 <!-- newest first: date · task · commits · decisions · cuts -->
+- **25 Dec · Pre-release fixes.** Account deletion and demo cleanup now clear shared tables (`social/purge.ts`, `npm --prefix server run test:db`). The second cron runs daily so it deploys on any Vercel plan. `smoke-final`, `smoke-onboarding` and `smoke-shell` pass locally.
 - **25 Dec · P2.0–P2.9 built and verified locally (`dev` schema); not deployed yet.** Commits `adf7dd0`…`HEAD`.
   - Checks: build, server load without `require(esm)`, 188 unit tests, lint, eight feature smoke scripts, `smoke-phase2-ui.mjs` (375/768/1280, both themes, no console errors).
   - Decisions: transfers (`transfer_in`/`transfer_out`) change balance, never income or spending; debt rows are the only source of balances; `pdfkit` pinned to 0.17 and `web-push` to 3 (newer releases are ESM-only and break the CommonJS server).

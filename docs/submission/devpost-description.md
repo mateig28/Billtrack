@@ -73,7 +73,7 @@ A new name and design (dark and light), a phone-first layout you can install, a 
 ## How we built it
 
 - React 19, TypeScript, Vite, Tailwind CSS v4 and shadcn/ui on the front.
-- Express and Prisma on PostgreSQL (Neon), hosted on Vercel with scheduled jobs for repeating payments, auto-saves and reminders. Web Push for notifications, PDFKit for the report.
+- Express and Prisma on PostgreSQL (Neon), hosted on Vercel with daily scheduled jobs for repeating payments, auto-saves and reminders. Web Push for notifications, PDFKit for the report.
 - Gemini through the Vercel AI SDK, with structured output checked by zod, a cache, a rate limiter and a chain of fallback models.
 - The money maths (forecast, goals, subscriptions, insights) is plain code with unit tests. AI reads photos and statements and writes words; it does not do the arithmetic.
 - The code was written by Claude Code under the owner's direction, with parallel sub-agents for independent screens, and checked with Playwright on phone and desktop widths in both themes.
