@@ -33,6 +33,10 @@ export interface InsightData {
   quietDays: number | null;
   /** The same days a year ago; null without that much history. */
   yearAgo?: { spent: number; topCategory: { name: string; then: number; now: number } | null; rateThen: number | null; rateNow: number | null } | null;
+  /** The latest overdue debt, in either direction. */
+  overdue?: { id: string; name: string; amount: number; days: number; owedToYou: boolean } | null;
+  /** Set aside by auto-save rules this month. */
+  autoSaved?: number;
   /** What the person said they struggle with: those cards come first. */
   struggles?: Struggle[];
 }
@@ -47,7 +51,16 @@ export function buildInsights(d: InsightData, dismissed: Set<string>): Insight[]
   const add = (rank: number, insight: Insight) => out.push({ rank, ...insight, id: insight.id.slice(0, 200) });
 
   for (const item of d.wishlist.ready.slice(0, 1)) {
-    add(1, { id: `ready:${item.name}`, tone: 'neutral', title: 'Still want it?', body: `The wait on ${item.name} (${fmt(item.price)}) is over. Decide with a cool head.`, cta: { label: 'Decide', to: '/wishlist' } });
+    add(1, { id: `ready:${item.name}`, tone: 'neutral', title: 'Still want it?', body: `The wait on ${item.name} (${fmt(item.price)}) is over. Decide with a cool head.`, cta: { label: 'Decide', to: '/future?tab=wishlist' } });
+  }
+
+  if (d.overdue) {
+    const { id, name, amount, days, owedToYou } = d.overdue;
+    const late = `${days} ${days === 1 ? 'day' : 'days'} overdue`;
+    add(1.5, { id: `overdue:${id}:${month}`, tone: 'warning', title: owedToYou ? `${name}’s ${fmt(amount)} is ${late}` : `You’re ${late} with ${name}`, body: owedToYou ? 'A friendly nudge usually does it.' : `${fmt(amount)} to go. Sort it and stay the reliable one.`, cta: { label: 'Open debts', to: '/friends?tab=debts' } });
+  }
+  if (d.autoSaved && d.autoSaved > 0) {
+    add(8.5, { id: `autosaved:${month}`, tone: 'positive', title: `${fmt(d.autoSaved)} saved itself`, body: 'Your auto-save rules did that this month. You did nothing. Perfect.', cta: { label: 'See rules', to: '/goals?tab=autosave' } });
   }
 
   const spent: Record<string, number> = {};
@@ -114,7 +127,7 @@ export function buildInsights(d: InsightData, dismissed: Set<string>): Insight[]
     add(7, { id: `streak:${month}:${Math.floor(d.quietDays / 3)}`, tone: 'positive', title: `${d.quietDays}-day streak`, body: `${d.quietDays} days without an impulse-type purchase. Quietly impressive.` });
   }
   if (d.wishlist.savedCount > 0) {
-    add(10, { id: `guard:${d.wishlist.savedCount}`, tone: 'positive', title: `${fmt(d.wishlist.savedTotal)} stayed with you`, body: `Impulse Guard helped you skip ${d.wishlist.savedCount} ${d.wishlist.savedCount === 1 ? 'thing' : 'things'}.`, cta: { label: 'Open wishlist', to: '/wishlist' } });
+    add(10, { id: `guard:${d.wishlist.savedCount}`, tone: 'positive', title: `${fmt(d.wishlist.savedTotal)} stayed with you`, body: `Impulse Guard helped you skip ${d.wishlist.savedCount} ${d.wishlist.savedCount === 1 ? 'thing' : 'things'}.`, cta: { label: 'Open wishlist', to: '/future?tab=wishlist' } });
   }
 
   const priority = new Set((d.struggles ?? []).flatMap((s) => INSIGHT_PRIORITY[s]));

@@ -8,6 +8,8 @@ import { projectSavings, round2 } from '../engine/math';
 import { loadForecast } from '../engine/context';
 import { dayKey, lowestPoint } from '../engine/forecast';
 import { getMonthlyStats } from '../engine/stats';
+import { debtStatus, nextDue, remaining } from '../engine/shared';
+import { friendBalances, openDebts, partyInfo } from '../social/service';
 import { monthlyAmount } from '../recurring/engine';
 
 const periodSchema = z
@@ -137,6 +139,7 @@ export function coachTools(userId: string) {
           lowest_expected: lowestPoint(window),
           safe_to_spend_before_next_money: f.safeToSpend,
           next_money_date: dayKey(f.nextIncomeDate),
+          expected_from_friends: f.expectedIn.map((e) => ({ name: e.name, amount: e.amount, date: dayKey(e.date) })),
           upcoming: f.events.filter((e) => dayKey(e.date) <= last.date).slice(0, 15).map((e) => ({ name: e.name, amount: e.amount, date: dayKey(e.date) })),
           note: 'Money set aside for goals is not counted as spendable.',
         };
@@ -168,6 +171,57 @@ export function coachTools(userId: string) {
           per_month: monthlyAmount(r),
           subscription: r.isSubscription,
         })),
+    }),
+    get_friend_balances: tool({
+      description: 'Who owes the user money and whom the user owes, per friend (net).',
+      inputSchema: z.object({}),
+      execute: async () => {
+        const b = await friendBalances(userId);
+        return { owed_to_you: b.owedToYou, you_owe: b.youOwe, people: b.people.map((p) => ({ name: p.name, they_owe_you: p.net > 0 ? p.net : 0, you_owe_them: p.net < 0 ? -p.net : 0 })) };
+      },
+    }),
+    get_debts: tool({
+      description: 'Open debts one by one: who, what for, how much is left, the due date and whether it is late.',
+      inputSchema: z.object({ status: z.enum(['all', 'overdue']) }),
+      execute: async ({ status }) => {
+        const debts = await openDebts(userId);
+        const names = await partyInfo(debts.map((d) => (d.creditor === userId ? d.debtor : d.creditor)));
+        return debts
+          .filter((d) => status === 'all' || debtStatus(d) === 'overdue')
+          .slice(0, 30)
+          .map((d) => ({
+            with: names.get(d.creditor === userId ? d.debtor : d.creditor)?.name ?? 'Someone',
+            direction: d.creditor === userId ? 'owes_you' : 'you_owe',
+            left: remaining(d),
+            reason: d.reason,
+            due: nextDue(d)?.date ?? null,
+            status: debtStatus(d),
+          }));
+      },
+    }),
+    get_challenges: tool({
+      description: 'Saving challenges the user is in or has finished, with progress.',
+      inputSchema: z.object({}),
+      execute: async () =>
+        (await prisma.challengeParticipant.findMany({ where: { userId, status: { in: ['active', 'won', 'lost'] } }, include: { challenge: true }, orderBy: { challenge: { startDate: 'desc' } }, take: 10 })).map((p) => ({
+          title: p.challenge.title,
+          status: p.status,
+          progress_percent: p.progress,
+          from: dayKey(p.challenge.startDate),
+          to: dayKey(p.challenge.endDate),
+        })),
+    }),
+    get_savings_rules: tool({
+      description: 'Auto-save rules and what each has set aside in the last 3 months. The user creates or changes rules under Goals, Auto-save.',
+      inputSchema: z.object({}),
+      execute: async () => {
+        const since = new Date(Date.now() - 92 * 86_400_000);
+        const [rules, goals] = await Promise.all([
+          prisma.autoRule.findMany({ where: { userId }, include: { runs: { where: { status: 'applied', createdAt: { gte: since } } } } }),
+          prisma.savingGoal.findMany({ where: { userId }, select: { id: true, name: true } }),
+        ]);
+        return rules.map((r) => ({ type: r.type, settings: r.config, goal: goals.find((g) => g.id === r.goalId)?.name ?? null, active: r.active, set_aside_last_3_months: round2(r.runs.reduce((s, x) => s + x.amount, 0)) }));
+      },
     }),
     get_wishlist: tool({
       description: 'Things the user wants to buy: cooling down, skipped or bought, and when they were added.',

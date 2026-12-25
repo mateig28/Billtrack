@@ -13,6 +13,8 @@ function useSuggestions(): string[] {
       'How do I get the laptop by summer?',
       'What do you wish I knew at 20?',
       'Can I afford a €120 concert ticket?',
+      'Who owes me money?',
+      'Can I afford the Erasmus trip if Leo pays me back?',
     ];
   }
   return [

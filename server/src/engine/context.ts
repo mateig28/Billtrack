@@ -1,6 +1,8 @@
 // Loads what the planning math needs for one user.
 import { prisma } from '../db';
-import { addDays, nextMonthlyDate, todayUtcNoon } from '../lib/dates';
+import { addDays, atNoon, nextMonthlyDate, todayUtcNoon } from '../lib/dates';
+import { openDebts } from '../social/service';
+import { nextDue } from './shared';
 import { merchantKey } from '../import/normalize';
 import { materializeDueThrottled, occurrencesUntil } from '../recurring/engine';
 import { dailyBaseline, projectBalance, lowestPoint, safeToSpend, HORIZON, type FlowEvent } from './forecast';
@@ -30,7 +32,7 @@ export async function loadForecast(userId: string, now = new Date()) {
   const since = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 3, 1));
 
   const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { currency: true, monthlyIncome: true, payday: true, hourlyRate: true, cooldownHours: true } });
-  const [balance, rules, pending, past, typical, goals, count] = await Promise.all([
+  const [balance, rules, pending, past, typical, goals, count, debts] = await Promise.all([
     getAvailable(userId),
     prisma.recurringRule.findMany({ where: { userId, active: true } }),
     prisma.transaction.findMany({ where: { userId, isPending: true, date: { lte: end } }, select: { type: true, amount: true, date: true, note: true, merchant: true } }),
@@ -48,7 +50,15 @@ export async function loadForecast(userId: string, now = new Date()) {
     getTypicalMonth(userId, user.monthlyIncome),
     calculateGoalProgress(userId),
     prisma.transaction.count({ where: { userId } }),
+    openDebts(userId),
   ]);
+
+  const dated = debts.flatMap((d) => {
+    const due = nextDue(d);
+    if (!due || d.disputeNote) return [];
+    const on = atNoon(new Date(due.date));
+    return on > end ? [] : [{ debtor: d.debtor, reason: d.reason, amount: due.amount, date: on < today ? today : on }];
+  });
 
   const events: FlowEvent[] = [
     ...rules.flatMap((r) =>
@@ -57,6 +67,8 @@ export async function loadForecast(userId: string, now = new Date()) {
         .map((date): FlowEvent => ({ date, amount: r.type === 'income' ? r.amount : -r.amount, name: r.name, kind: r.type === 'income' ? 'income' : 'bill' })),
     ),
     ...pending.map((p): FlowEvent => ({ date: p.date < today ? today : p.date, amount: p.type === 'income' ? p.amount : -p.amount, name: p.note || p.merchant || 'Planned', kind: 'planned' })),
+    // What they owe on a date leaves the balance; an overdue amount is taken as leaving today.
+    ...dated.filter((d) => d.debtor === userId).map((d): FlowEvent => ({ date: d.date, amount: -d.amount, name: d.reason, kind: 'debt' })),
   ].sort((a, b) => a.date.getTime() - b.date.getTime());
 
   // Older payments typed in by hand that a repeating rule now covers must not be counted twice.
@@ -81,6 +93,8 @@ export async function loadForecast(userId: string, now = new Date()) {
     today,
     balance,
     events,
+    /** Money friends owe with a date on it: likely, so shown apart and not counted in the balance. */
+    expectedIn: dated.filter((d) => d.debtor !== userId).map((d) => ({ date: d.date, amount: d.amount, name: d.reason })),
     points,
     buffer,
     lowest: lowestPoint(points),

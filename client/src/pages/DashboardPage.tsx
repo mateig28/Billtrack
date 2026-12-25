@@ -25,6 +25,12 @@ const AddSheet = lazySheet(() => import('@/components/shell/AddSheet').then((m) 
 // The chart library is big and sits below the balance, so it only loads when you get near it.
 const SpendingDonut = lazy(() => import('@/components/home/SpendingDonut').then((m) => ({ default: m.SpendingDonut })));
 
+// Friends, challenges, auto-save and the week ahead: each shows only when it has something to say.
+const FriendsHomeCards = lazy(() => import('@/components/friends/FriendsHomeCards').then((m) => ({ default: m.FriendsHomeCards })));
+const ActiveChallengeCard = lazy(() => import('@/components/challenges/ActiveChallengeCard').then((m) => ({ default: m.ActiveChallengeCard })));
+const AutoSavedCard = lazy(() => import('@/components/autosave/AutoSavedCard').then((m) => ({ default: m.AutoSavedCard })));
+const NextDaysStrip = lazy(() => import('@/components/calendar/NextDaysStrip').then((m) => ({ default: m.NextDaysStrip })));
+
 /** Pointless without a transaction to show. */
 const NEEDS_HISTORY: HomeCardId[] = ['spending', 'recent', 'roast'];
 /** Sections that go in the wide column on desktop. */
@@ -132,6 +138,15 @@ export function DashboardPage() {
       <div data-home-card="insights" className="empty:hidden">
         {cards.insights}
       </div>
+
+      <Suspense fallback={null}>
+        <div className="grid items-start gap-4 empty:hidden md:grid-cols-2 lg:gap-6 [&>*]:min-w-0">
+          <FriendsHomeCards />
+          <ActiveChallengeCard />
+          <AutoSavedCard />
+        </div>
+        {!isBrandNew && <NextDaysStrip />}
+      </Suspense>
 
       {isBrandNew && !lead.includes('log') && (
         <section className="flex flex-col items-start gap-4 rounded-lg border border-dashed border-border-strong bg-surface p-5 sm:flex-row sm:items-center">

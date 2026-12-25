@@ -11,7 +11,7 @@ export interface FlowEvent {
   /** Signed: money in is positive. */
   amount: number;
   name: string;
-  kind: 'income' | 'bill' | 'planned';
+  kind: 'income' | 'bill' | 'planned' | 'debt' | 'autosave';
 }
 
 /** A past, non-repeating transaction. */

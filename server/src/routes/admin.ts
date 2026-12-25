@@ -21,7 +21,7 @@ const isLastAdmin = async (id: string) =>
 router.get(
   '/users',
   handle<AuthRequest>(async (_req, res) => {
-    res.json(await prisma.user.findMany({ select, orderBy: { createdAt: 'asc' } }));
+    res.json(await prisma.user.findMany({ where: { isBot: false }, select, orderBy: { createdAt: 'asc' } }));
   }),
 );
 

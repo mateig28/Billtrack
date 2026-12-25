@@ -166,7 +166,11 @@ function TopList({ items, empty }: { items: TopItem[]; empty: string }) {
 export function ReportsPage() {
   const now = new Date();
   const current = { month: now.getMonth() + 1, year: now.getFullYear() };
-  const [period, setPeriod] = useState(current);
+  // A link can ask for a month: /reports?month=2026-11 (the monthly report notification does).
+  const [period, setPeriod] = useState(() => {
+    const [, y, m] = /^(\d{4})-(\d{2})$/.exec(new URLSearchParams(window.location.search).get('month') ?? '') ?? [];
+    return y && +m >= 1 && +m <= 12 ? { month: +m, year: +y } : current;
+  });
   const [range, setRange] = useState<Range>('6');
   const [topKind, setTopKind] = useState<TopKind>('merchants');
   const [roastOpen, setRoastOpen] = useState(false);

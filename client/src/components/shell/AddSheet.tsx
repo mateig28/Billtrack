@@ -30,6 +30,8 @@ export function AddSheet({ open, onOpenChange }: AddSheetProps) {
     onOpenChange(false);
     setManual(false);
   };
+  // Closed from outside (e.g. "Speak it" took over): next time starts at the menu again.
+  if (!open && manual) setManual(false);
 
   const ways: Option[] = loggingOrder(user?.preferences?.logging).map((way) => {
     const { to, ...rest } = LOG_WAYS[way];

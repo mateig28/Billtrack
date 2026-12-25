@@ -19,8 +19,8 @@
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "jsonwebtoken": "^9.0.2",
-    "pdfkit": "^0.21.0",
-    "web-push": "^4.0.0",
+    "pdfkit": "^0.17.2",
+    "web-push": "^3.6.7",
     "zod": "^4.6.7"
   },
   "prisma": {

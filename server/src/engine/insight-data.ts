@@ -8,6 +8,8 @@ import { calculateGoalProgress } from './goals';
 import { buildInsights, type Insight } from './insights';
 import { DISCRETIONARY } from './math';
 import { getMonthlyStats, getTypicalMonth } from './stats';
+import { debtStatus, nextDue, remaining } from './shared';
+import { openDebts, partyInfo } from '../social/service';
 
 export async function loadInsights(userId: string): Promise<Insight[]> {
   const now = new Date();
@@ -33,8 +35,26 @@ export async function loadInsights(userId: string): Promise<Insight[]> {
   const month = stats[stats.length - 1];
   const skipped = wishlist.filter((w) => w.status === 'skipped');
 
+  const [debts, autoSaved] = await Promise.all([
+    openDebts(userId),
+    prisma.autoRuleRun.aggregate({ where: { userId, status: 'applied', createdAt: { gte: monthStart } }, _sum: { amount: true } }),
+  ]);
+  const late = debts.filter((x) => debtStatus(x, now) === 'overdue').sort((a, b) => remaining(b) - remaining(a))[0];
+  const other = late && (late.creditor === userId ? late.debtor : late.creditor);
+  const overdue = late
+    ? {
+        id: late.id,
+        name: (await partyInfo([other!])).get(other!)?.name.split(' ')[0] ?? 'Someone',
+        amount: nextDue(late)!.amount,
+        days: Math.max(1, Math.round((todayUtcNoon(now).getTime() - new Date(`${nextDue(late)!.date}T12:00:00Z`).getTime()) / 86_400_000)),
+        owedToYou: late.creditor === userId,
+      }
+    : null;
+
   return buildInsights(
     {
+      overdue,
+      autoSaved: autoSaved._sum.amount ?? 0,
       currency: user.currency,
       now,
       monthlyIncome: user.monthlyIncome ?? typical.income,

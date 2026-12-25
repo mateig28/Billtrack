@@ -27,7 +27,14 @@
     "icons": "node scripts/generate-icons.mjs",
     "demo:warm": "node scripts/demo-warm.mjs",
     "prisma:generate": "prisma generate --schema ./prisma/schema.prisma",
-    "prisma:push": "prisma db push --schema ./prisma/schema.prisma"
+    "prisma:push": "prisma db push --schema ./prisma/schema.prisma",
+    "smoke:friends": "node scripts/smoke-friends.mjs",
+    "smoke:voice": "node scripts/smoke-voice.mjs",
+    "smoke:challenges": "node scripts/smoke-challenges.mjs",
+    "smoke:autosave": "node scripts/smoke-autosave.mjs",
+    "smoke:notifications": "node scripts/smoke-notifications.mjs",
+    "smoke:calendar": "node scripts/smoke-calendar.mjs",
+    "smoke:report": "node scripts/smoke-report.mjs"
   },
   "devDependencies": {
     "concurrently": "^8.2.2",
