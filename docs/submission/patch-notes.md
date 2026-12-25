@@ -1,8 +1,8 @@
-# Vireo v2.2.2 — Patch notes
+# Vireo v2.2.3 — Patch notes
 
 **Billtrack grew up.** Vireo is now the money app for students and first-jobbers (18–25). It was a Romanian-only budgeting app where you typed everything in and an admin made your account. Now it's Vireo: it does the typing, looks ahead, and shows you who you're becoming. Here's everything that changed during Checkpoint week (21–27 December 2026).
 
-## 🧭 Easier to live with (v2.2.1–2.2.2)
+## 🧭 Easier to live with (v2.2.1–2.2.3)
 
 - **A home of its own** — Vireo now lives at usevireo.vercel.app. Old links and invites still work.
 - **A calmer Home** — what you have, what's safe to spend, and the next 7 days. The rest waits until you want it.

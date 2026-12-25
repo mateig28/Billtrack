@@ -3,6 +3,11 @@
 All notable changes to Vireo (formerly Billtrack) are listed here, written for the people who use it.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.2.3] — Clearer words
+
+### Fixed
+- **Home greeting** — when you've spent more than you earned this month, Home now says it in plain English.
+
 ## [2.2.2] — A new address
 
 ### Changed

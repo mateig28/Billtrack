@@ -268,7 +268,7 @@ All fictional, dates relative to today, consistent with the 18-month story:
 
 ## 13. Status Log (Claude Code updates this — newest at the top)
 
-**Current:** released as `v2.2.2` (25 Dec), live at https://usevireo.vercel.app · **Next:** fixes only, then submission
+**Current:** released as `v2.2.3` (25 Dec), live at https://usevireo.vercel.app · **Next:** fixes only, then submission
 
 ### Checklist
 - [x] P2.0 Foundations
@@ -285,6 +285,7 @@ All fictional, dates relative to today, consistent with the 18-month story:
 
 ### Log
 <!-- newest first: date · task · commits · decisions · cuts -->
+- **25 Dec · Copy fix (v2.2.3).** One Home greeting read oddly when spending was above income. Text only.
 - **25 Dec · New address (v2.2.2).** Production moved from `billtrack-ten.vercel.app` to **`usevireo.vercel.app`** (`vireo` and `vireo-app` were taken by others). The Vercel project keeps its name, because the baseline demo addresses depend on it.
   - The old address answers with a 308 to the new one, path and query kept (`vercel.json`). Left out of the redirect: the service worker files, so saved copies of the app can retire themselves (`client/public/old-address-sw.js`), and `/api/cron/`, because Vercel's cron doesn't follow redirects.
   - Sign-ins, installed apps and notification permissions belong to an address, so people who used the old one do those once more.

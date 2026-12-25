@@ -63,7 +63,7 @@ function monthLine(data: HomeData): string {
   if (ratio < 0.6) return 'Spending is well under what came in. Quietly impressive.';
   if (ratio < 0.9) return "You're spending less than you earn. Keep it boring.";
   if (ratio <= 1) return 'Close to the line this month. Easy does it.';
-  return 'Out is beating in this month. Worth a look below.';
+  return 'More went out than came in this month. Worth a look below.';
 }
 
 export function DashboardPage() {
