@@ -7,6 +7,8 @@ import { prisma } from '../db';
 import { categoryIds, requireCategory } from '../lib/category-lookup';
 import { atNoon, todayUtcNoon } from '../lib/dates';
 import { purgeSocial } from '../social/service';
+import { createAlexFriends, seedAlexInbox } from './friends';
+import { createAlexHabits } from './habits';
 import { academicYears, alexGoals, alexImports, alexRules, alexWishlist, buildAlexTransactions, nextRuleDate } from './history';
 
 const DEMO_TTL_HOURS = 24;
@@ -14,6 +16,7 @@ const HOUR = 3_600_000;
 
 /** Remove users whose demo session has expired (cascades to all their data). */
 export async function deleteExpiredDemoUsers(): Promise<number> {
+  // Demo bots carry their owner's expiry, so this sweeps them too.
   const expired = { isDemo: true, demoExpiresAt: { lt: new Date() } };
   const ids = (await prisma.user.findMany({ where: expired, select: { id: true } })).map((u) => u.id);
   if (!ids.length) return 0;
@@ -118,6 +121,10 @@ export async function createAlexDemo(now = new Date()) {
     const CHUNK = 400;
     const chunks = Array.from({ length: Math.ceil(transactions.length / CHUNK) }, (_, i) => transactions.slice(i * CHUNK, (i + 1) * CHUNK));
     await Promise.all(chunks.map((data) => prisma.transaction.createMany({ data })));
+
+    const friends = await createAlexFriends(userId, (name) => cat('expense', name), user.demoExpiresAt!, now);
+    await seedAlexInbox(userId, friends, now);
+    await createAlexHabits(userId, (name) => cat('expense', name), goals, history, wishes, friends.party.mara, now);
     return { user, transactionCount: transactions.length };
   } catch (err) {
     await prisma.user.delete({ where: { id: user.id } }).catch(() => undefined);

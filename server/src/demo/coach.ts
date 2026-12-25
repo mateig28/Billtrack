@@ -11,6 +11,8 @@ import { DISCRETIONARY, projectSavings, round2 } from '../engine/math';
 import { getMonthlyStats, getTypicalMonth } from '../engine/stats';
 import { loadInsights } from '../engine/insight-data';
 import { fill, type Placeholders } from './fill';
+import { debtStatus } from '../engine/shared';
+import { friendBalances, openDebts } from '../social/service';
 
 /** Word for word the chips the demo shows (client/src/components/future/chat/Suggestions.tsx). */
 const DEMO_QUESTIONS = [
@@ -19,6 +21,8 @@ const DEMO_QUESTIONS = [
   'How do I get the laptop by summer?',
   'What do you wish I knew at 20?',
   'Can I afford a €120 concert ticket?',
+  'Who owes me money?',
+  'Can I afford the Erasmus trip if Leo pays me back?',
 ];
 
 interface Story {
@@ -105,6 +109,43 @@ async function story(index: number, who: Who): Promise<Story | null> {
     return {
       placeholders: { age: String(who.age), age_now: String(who.ageNow), save: m(20), grows: m(path[path.length - 1].total), subs: m(yearly), low: m(scare.balance) },
       answer: 'That the scary months pass. You were down to {low} that first November, and you figured it out. Also, small beats big: {save} a month from {age_now} grows to about {grows} by {age}, if returns behave, which nobody can promise. Your subscriptions cost {subs} a year, so keep the ones you actually open.',
+    };
+  }
+
+  if (index === 5) {
+    const { people, owedToYou } = await friendBalances(userId);
+    const owing = people.filter((p) => p.net > 0);
+    if (!owing.length) return { placeholders: {}, answer: 'Right now, nobody. Everyone is square with you, which is rarer than it sounds. Enjoy it.' };
+    const exact = (n: number) => money(n, currency, n % 1 ? 2 : 0);
+    const late = (await openDebts(userId)).find((d) => d.creditor === userId && debtStatus(d) === 'overdue');
+    const lateName = late && people.find((p) => p.party === late.debtor)?.name.split(' ')[0];
+    return {
+      placeholders: { total: exact(owedToYou), list: owing.map((p) => `${p.name.split(' ')[0]} (${exact(p.net)})`).join(', '), late: lateName ?? '' },
+      answer: lateName
+        ? 'You are owed {total}: {list}. {late} is past the date, so send a friendly nudge from Friends. Asking is not rude. Quietly resenting a flatmate for a month is.'
+        : 'You are owed {total}: {list}. Nothing is late yet. Settle up the next time you are in the same room, while everyone still remembers why.',
+    };
+  }
+
+  if (index === 6) {
+    const erasmus = goals.find((g) => /erasmus/i.test(g.name));
+    if (!erasmus) return null;
+    const left = round2(Math.max(0, erasmus.targetAmount - erasmus.currentAmount));
+    const owed = (await friendBalances(userId)).people.find((p) => /^leo\b/i.test(p.name))?.net ?? 0;
+    const back = Math.max(0, owed);
+    const rest = round2(Math.max(0, left - back));
+    const spare = Math.max(0, (await getTypicalMonth(userId, who.monthlyIncome)).net);
+    const months = spare > 0 ? Math.max(1, Math.ceil(rest / spare)) : 0;
+    return {
+      placeholders: { left: m(left), back: m(back), rest: m(rest), spare: m(spare), months: `${months} ${months === 1 ? 'month' : 'months'}` },
+      answer:
+        back <= 0
+          ? 'Leo is square with you already, so the trip is down to you: {left} to go, and a normal month leaves about {spare}. Move some the day your pay lands.'
+          : rest <= 0
+            ? 'Yes. You need {left} more and Leo owes you {back}, which covers it. Nudge him, kindly, and send it straight to the Erasmus goal before it turns into snacks.'
+            : months
+              ? 'Leo paying you back helps: {back} of the {left} you still need. That leaves {rest}, about {months} of what you usually have left over. So yes, if the {back} goes straight to the goal.'
+              : 'Leo’s {back} covers part of the {left} you need, leaving {rest}. A normal month has nothing spare right now, so trim one thing first.',
     };
   }
 
