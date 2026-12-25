@@ -121,6 +121,11 @@ router.post(
       res.status(404).json({ error: 'Transaction not found' });
       return;
     }
+    // Transfers and split shares are written by Friends; planned rows haven't happened yet.
+    if ((tx.type !== 'income' && tx.type !== 'expense') || tx.sharedRef || tx.isPending) {
+      res.status(400).json({ error: tx.isPending ? 'Mark this one as done first, then make it repeat' : 'Money with friends repeats from the group: add a repeating bill there' });
+      return;
+    }
     if (tx.recurringRuleId) {
       res.status(409).json({ error: 'This one already repeats' });
       return;

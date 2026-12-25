@@ -43,7 +43,7 @@ export function monthlyAmount(rule: Pick<RecurringRule, 'amount' | 'frequency' |
  */
 export async function materializeDue(userId: string, now = new Date()): Promise<number> {
   const today = todayUtcNoon(now);
-  const rules = await prisma.recurringRule.findMany({ where: { userId, active: true, nextDate: { lte: today } } });
+  const rules = await prisma.recurringRule.findMany({ where: { userId, active: true, nextDate: { lte: today } }, include: { user: { select: { currency: true } } } });
   let created = 0;
   for (const rule of rules) {
     const dates = occurrencesUntil(rule, today);
@@ -53,6 +53,7 @@ export async function materializeDue(userId: string, now = new Date()): Promise<
           userId,
           type: rule.type,
           amount: rule.amount,
+          currency: rule.user.currency,
           categoryId: rule.categoryId,
           subcategoryId: rule.subcategoryId,
           merchant: rule.merchant,

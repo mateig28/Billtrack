@@ -7,6 +7,7 @@ import { handle, parseOr400, rateLimit, z } from '../lib/http';
 import { money } from '../lib/money';
 import { readPreferences } from '../lib/preferences';
 import { notify } from '../notifications/notify';
+import { publicHandle } from '../social/rules';
 import { friendIds, partyInfo } from '../social/service';
 import { BADGES, CATALOG, catalogEntry, type ChallengeConfig } from '../challenges/catalog';
 import { dayKey, daysBetween, isCafe, loggingStreak, nextSaturday, shiftDay, suggest, todayIn } from '../challenges/evaluate';
@@ -29,7 +30,7 @@ const reactionsOf = (raw: unknown) => (Array.isArray(raw) ? (raw as Reaction[]) 
 
 async function me(userId: string) {
   const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { currency: true, timezone: true, preferences: true, displayName: true, handle: true } });
-  return { ...user, today: todayIn(user.timezone), name: user.displayName || (user.handle ? `@${user.handle}` : 'A friend') };
+  return { ...user, today: todayIn(user.timezone), name: user.displayName || (user.handle ? `@${publicHandle(user.handle)}` : 'A friend') };
 }
 
 /** The challenges this person is (or was) part of, newest first, brought up to date. */

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import type { WishlistItem } from '@prisma/client';
-import { prisma } from '../db';
+import { inTransaction, prisma } from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { MAX_AMOUNT } from '../lib/fields';
 import { handle, parseOr400, z } from '../lib/http';
@@ -156,17 +156,22 @@ router.post(
       categoryId = category.id;
     }
 
-    // Claim the decision first, so a double tap can't record two purchases.
-    const claimed = await prisma.wishlistItem.updateMany({ where: { id: item.id, status: { in: ['cooling', 'ready'] } }, data: { status: body.decision, decidedAt: new Date() } });
-    if (!claimed.count) {
+    const decided = await inTransaction(async (db) => {
+      // Claim the decision first, so a double tap can't record two purchases.
+      const { count } = await db.wishlistItem.updateMany({ where: { id: item.id, status: { in: ['cooling', 'ready'] } }, data: { status: body.decision, decidedAt: new Date() } });
+      if (!count) return false;
+      if (categoryId) {
+        const { currency } = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { currency: true } });
+        const tx = await db.transaction.create({
+          data: { userId, type: 'expense', amount: item.price, currency, categoryId, note: item.name, date: new Date(), paymentMethod: body.paymentMethod },
+        });
+        await db.wishlistItem.update({ where: { id: item.id }, data: { transactionId: tx.id } });
+      }
+      return true;
+    });
+    if (!decided) {
       res.status(409).json({ error: 'You already decided on this one' });
       return;
-    }
-    if (categoryId) {
-      const tx = await prisma.transaction.create({
-        data: { userId, type: 'expense', amount: item.price, categoryId, note: item.name, date: new Date(), paymentMethod: body.paymentMethod },
-      });
-      await prisma.wishlistItem.update({ where: { id: item.id }, data: { transactionId: tx.id } });
     }
 
     const [fresh, f, saved] = await Promise.all([prisma.wishlistItem.findUniqueOrThrow({ where: { id: item.id } }), loadForecast(userId), totals(userId)]);
