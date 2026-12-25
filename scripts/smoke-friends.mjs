@@ -42,10 +42,40 @@ const today = new Date().toISOString().slice(0, 10);
 const inDays = (n) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
 const near = (a, b) => Math.abs(a - b) < 0.005;
 
+/** Vee, the test friend. */
+async function testFriend(c) {
+  const vee = (await c('POST', '/social/buddy')).data;
+  check(vee.status === 'accepted', 'Vee accepts at once', vee);
+  const lent = await c('POST', '/social/debts', { direction: 'owes_me', other: vee.userId, amount: 12, reason: 'Coffee' });
+  await c('POST', `/social/debts/${lent.data.id}/nudge`, { message: 'Coffee money?' });
+  await sleep(11_000);
+  const actions = (await c('GET', '/social/feed?filter=action')).data.actions;
+  const pay = actions.find((x) => x.kind === 'payment');
+  check(!!pay && pay.amount === 12 && pay.person.isBot, 'Vee pays after a nudge', actions);
+  check((await c('POST', `/social/payments/${pay?.id}/confirm`)).status === 200, 'and it can be confirmed');
+  const back = await c('POST', '/social/debts', { direction: 'i_owe', other: vee.userId, amount: 5, reason: 'Snacks' });
+  const sent = await c('POST', '/social/payments', { with: vee.userId, direction: 'i_paid', amount: 5, debtId: back.data.id });
+  await sleep(8_000);
+  await c('GET', '/social/badge');
+  check(near((await c('GET', `/social/debts/${back.data.id}`)).data.left, 0), 'Vee confirms my payment', sent.data);
+}
+
+/** Split an existing transaction and undo it. */
+async function splitExisting(a) {
+  const food = (await a('GET', '/finance/categories')).data.find((x) => x.name === 'Eating Out').id;
+  const dad = (await a('POST', '/social/guests', { name: 'Dad' })).data;
+  const own = await a('POST', '/finance/transactions', { type: 'expense', amount: 40, categoryId: food, date: today, paymentMethod: 'card' });
+  const fromTx = await a('POST', '/social/expenses', { payer: a.id, amount: 40, sourceTxId: own.data.id, description: 'Dinner', categoryId: food, date: today, method: 'equal', parties: [a.id, dad.party] });
+  const mine = async () => (await a('GET', '/finance/transactions?limit=200')).data.data.find((t) => t.id === own.data.id);
+  check(near((await mine()).amount, 20), 'the original now holds only my share');
+  await a('DELETE', `/social/expenses/${fromTx.data.id}`);
+  check(near((await mine()).amount, 40), 'deleting the split restores it');
+}
+
 try {
-  const a = await account('fa');
-  const b = await account('fb');
-  const c = await account('fc');
+  const [a, b, c, d, e] = await Promise.all(['fa', 'fb', 'fc', 'fd', 'fe'].map(account));
+  // These two don't touch the others' money, so they run alongside.
+  const alongside = Promise.all([testFriend(d), splitExisting(e)]);
   const run = Date.now().toString(36).slice(-6);
 
   check((await call('GET', '/social/friends')).status === 401, 'friends need a login');
@@ -88,14 +118,15 @@ try {
   };
   const made = {};
   let owed = 0;
-  for (const [method, [over, share]] of Object.entries(cases)) {
+  for (const work of Object.entries(cases).map(async ([method, [over, share]]) => {
     const r = await a('POST', '/social/expenses', expense({ method, description: `Split ${method}`, ...over }));
     made[method] = r.data?.id;
     const d = r.data?.id ? (await b('GET', `/social/expenses/${r.data.id}`)).data : null;
     const theirs = d?.shares.find((s) => s.party === b.id)?.amount;
     check(near(theirs ?? -1, share), `${method} split gives B ${share}`, { r: r.data, theirs });
     owed += theirs ?? 0;
-  }
+  }))
+    await work;
   check((await c('GET', `/social/expenses/${made.equal}`)).status === 404, 'outsiders cannot open a split');
   check((await b('PUT', `/social/expenses/${made.equal}`, expense({ amount: 1 }))).status === 403, 'only the creator edits');
   const balA = (await a('GET', '/social/friends')).data;
@@ -121,6 +152,8 @@ try {
   let detail = (await b('GET', `/social/debts/${iou.data.id}`)).data;
   check(detail.installments?.length === 3 && detail.status === 'overdue' && detail.direction === 'i_owe', 'B sees it overdue with a plan', detail);
   check((await c('GET', `/social/debts/${iou.data.id}`)).status === 404, 'outsiders cannot open a debt');
+  check((await a('POST', `/social/debts/${iou.data.id}/dispute`, { note: null })).status === 403, 'whoever wrote it cannot settle a dispute about it');
+  check((await a('PATCH', '/auth/me', { currency: 'USD' })).status === 409, 'currency stays while a friend’s balance is open');
   check((await b('POST', `/social/debts/${iou.data.id}/forgive`)).status === 403, 'the debtor cannot forgive it');
   check((await b('POST', `/social/debts/${iou.data.id}/nudge`, { message: 'hi' })).status === 404, 'the debtor cannot nudge');
   check((await a('POST', `/social/debts/${iou.data.id}/nudge`, { message: 'Gentle reminder!' })).status === 200, 'A nudges');
@@ -168,30 +201,7 @@ try {
   view = (await a('GET', `/social/groups/${group.id}`)).data;
   check(view.expenses.filter((e) => e.description === 'Rent').length === 1, 'this month is added exactly once', view.expenses.map((e) => e.description));
 
-  // Split an existing transaction and undo it
-  const own = await a('POST', '/finance/transactions', { type: 'expense', amount: 40, categoryId: food, date: today, paymentMethod: 'card' });
-  const fromTx = await a('POST', '/social/expenses', expense({ amount: 40, sourceTxId: own.data.id, description: 'Dinner' }));
-  const mine = async () => (await a('GET', '/finance/transactions?limit=200')).data.data.find((t) => t.id === own.data.id);
-  check(near((await mine()).amount, 20), 'the original now holds only my share');
-  await a('DELETE', `/social/expenses/${fromTx.data.id}`);
-  check(near((await mine()).amount, 40), 'deleting the split restores it');
-
-  // Vee, the test friend
-  const vee = (await c('POST', '/social/buddy')).data;
-  check(vee.status === 'accepted', 'Vee accepts at once', vee);
-  const lent = await c('POST', '/social/debts', { direction: 'owes_me', other: vee.userId, amount: 12, reason: 'Coffee' });
-  await c('POST', `/social/debts/${lent.data.id}/nudge`, { message: 'Coffee money?' });
-  await sleep(11_000);
-  const actions = (await c('GET', '/social/feed?filter=action')).data.actions;
-  const pay = actions.find((x) => x.kind === 'payment');
-  check(!!pay && pay.amount === 12 && pay.person.isBot, 'Vee pays after a nudge', actions);
-  check((await c('POST', `/social/payments/${pay?.id}/confirm`)).status === 200, 'and it can be confirmed');
-  const back = await c('POST', '/social/debts', { direction: 'i_owe', other: vee.userId, amount: 5, reason: 'Snacks' });
-  const sent = await c('POST', '/social/payments', { with: vee.userId, direction: 'i_paid', amount: 5, debtId: back.data.id });
-  await sleep(8_000);
-  await c('GET', '/social/badge');
-  check(near((await c('GET', `/social/debts/${back.data.id}`)).data.left, 0), 'Vee confirms my payment', sent.data);
-
+  await alongside;
   for (const path of ['/social/home', '/social/feed', '/social/groups', '/social/debts', '/social/contacts', '/social/badge']) check((await c('GET', path)).status === 200, `${path} answers`);
   check((await a('POST', `/social/friends/${b.id}/block`)).status === 200, 'block');
   check((await b('POST', '/social/requests', { handle: `qa.a.${run}` })).data.status === 'pending', 'a blocked request looks sent');
@@ -199,10 +209,12 @@ try {
 } catch (err) {
   check(false, 'run finished', String(err?.stack ?? err));
 } finally {
-  for (const api of accounts) {
-    const r = await api('DELETE', '/auth/me').catch((e) => ({ status: String(e) }));
-    if (r.status !== 204) check(false, `delete ${api.username}`, r);
-  }
+  await Promise.all(
+    accounts.map(async (api) => {
+      const r = await api('DELETE', '/auth/me').catch((e) => ({ status: String(e) }));
+      if (r.status !== 204) check(false, `delete ${api.username}`, r);
+    }),
+  );
 }
 
 console.log(problems.length ? `\n${problems.length} problem(s)` : '\nAll good.');
