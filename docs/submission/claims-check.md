@@ -33,7 +33,7 @@ Every line of the [patch notes](patch-notes.md), and what proves it. Checked on 
 | Roast my month, two tones, save the card | Live | `smoke-planning`, `smoke-claims` |
 | Future You and What-if | Live | `smoke-final`, `smoke-claims` |
 | Ask Future You: suggested questions | Live | `smoke-chat` |
-| Ask Future You: a question you type | Live, 24 December | Checked by hand when live AI was switched back on |
+| Ask Future You: a question you type | Live | One real question in a demo; the answer matched the transactions to the cent |
 | Impulse Guard: 1, 2, 3 or 7 days, hours of work | Live | `smoke-claims`, `smoke-planning` |
 | Auto-save: 5 kinds, cap, undo | Live | `smoke-autosave`, `smoke-claims` |
 | Challenges: 8 plus your own, friends, streaks, 10 badges | Live | `smoke-challenges`, `smoke-claims` |

@@ -29,16 +29,18 @@ Everything between the two: https://github.com/mateig28/Billtrack/compare/checkp
   ```
   Say yes to reading Claude Code sessions, type `Vireo` if it asks for a title, look through the preview, then press `u` and Enter to upload. Keep the start time exactly as written: the same start updates the same link, so the final report replaces the 24 December test. Don't add `--new`, which makes a separate report.
 - [ ] Open the report in an incognito window and check that it loads and says **This week on GitHub: Verified**. If it says GitHub was busy, wait 10 minutes and reload. "Partly verified" at the top is expected: the work from before the week reached GitHub in one push. Lineage report link: **FILL IN**
-- [ ] Demo video (`vireo-demo.mp4`, in the `Vireo-video` folder on the Desktop) watched through once, then uploaded to YouTube as **Unlisted**. YouTube link: **FILL IN**
+- [ ] Demo video (`vireo-demo.mp4`, in the `Vireo-video` folder on the Desktop) watched through once, then uploaded to YouTube as **Unlisted**. YouTube link: https://youtu.be/fUSRnEpBm9E
 - [ ] The video link plays in an incognito window.
 
 ## 3. Devpost form
 
-Every field is ready to copy, in order, in **[DEVPOST-FIELDS.md](DEVPOST-FIELDS.md)**: name, tagline, description, patch notes, tags, links, team, AI disclosure and music credit. Only the two links below are missing.
+Every field is ready to copy, in order, in **[DEVPOST-FIELDS.md](DEVPOST-FIELDS.md)**: name, tagline, description, patch notes, tags, links, team, AI disclosure and music credit. Only the Lineage links are missing.
 
-**Video demo link:** **FILL IN**
+**Video demo link:** https://youtu.be/fUSRnEpBm9E
 
-**Lineage report link:** **FILL IN**
+**Lineage report link — Matei Gabriel Galis (mateig28):** **FILL IN**
+
+**Lineage report — Adrian Mihai Marcu (adimarq3): to be added before the deadline**
 
 **Image gallery** — upload from `docs/submission/screenshots/` in this order:
 

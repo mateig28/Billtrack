@@ -17,8 +17,7 @@
   Tap <b>“Try the demo — no sign-up”</b>. It works on a phone, in a private window, with nothing to set up.
 </p>
 
-<!-- PLACEHOLDER: replace <link> with the YouTube address -->
-<p align="center">🎬 <b>Demo video:</b> &lt;link&gt;</p>
+<p align="center">🎬 <b>Demo video:</b> <a href="https://youtu.be/fUSRnEpBm9E">youtu.be/fUSRnEpBm9E</a></p>
 
 > **Pre-Checkpoint baseline:** commit [`452f367`](https://github.com/mateig28/Billtrack/commit/452f367ea4cf763536ce58960b3f777d4ce5b961) (30 Apr 2026), tag [`checkpoint-baseline`](https://github.com/mateig28/Billtrack/tree/checkpoint-baseline). Everything after it was built during Checkpoint week (21–27 Dec 2026). Latest release: **v2.2.3** · [what changed](CHANGELOG.md) · [patch notes](docs/submission/patch-notes.md)
 
@@ -293,7 +292,7 @@ Two people, and our first hackathon.
 - **Matei Gabriel Galis** ([@mateig28](https://github.com/mateig28)) — team lead. Product decisions, the build plans, directing Claude Code, hosting and database, audits, submission.
 - **Adrian Mihai Marcu** ([@adimarq3](https://github.com/adimarq3)) — creative direction. Feature and UI co-design, the story film, testing on real phones.
 
-**Claude Code** wrote the code under our direction. **Claude** (chat) helped us plan and review. The full version is in [docs/TEAM.md](docs/TEAM.md).
+**Claude Code** wrote the code under our direction. **Claude** (chat) helped us plan and review. Adrian's only commit is a one-word README edit (4b8f6b6); all code commits are Matei's. The full version is in [docs/TEAM.md](docs/TEAM.md).
 
 ## How we built it
 

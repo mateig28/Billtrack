@@ -8,7 +8,8 @@ The code was written by **Claude Code** (Anthropic's coding agent) under our dir
 - **Adrian** co-designed the features and the UI, tested on real phones and made the story film.
 - **Claude Code** wrote the code, tests and documentation, including these submission texts, and deployed it. It ran parallel sub-agents for independent parts.
 - **Claude (chat)** helped with planning: specs and prompts, reviewing reports and SQL, and turning the logo into vector art.
-- **The film:** the sketch characters, storyboard and clips are AI-generated (ComfyUI with a Pika workflow). Claude Code made the motion graphics and recorded the app. Adrian edited it by hand in DaVinci Resolve.
+- **The film:** the sketch characters, storyboard and clips are AI-generated (ComfyUI with a Pika workflow). Claude Code made the motion graphics and recorded the app. The narration is an AI-generated (text-to-speech) voice. Adrian edited it by hand in DaVinci Resolve.
+- Adrian's only commit is a one-word README edit (4b8f6b6); all code commits are Matei's.
 - Commits made with Claude Code carry a `Co-Authored-By: Claude` line. The git history and local coding sessions are verified with Lineage.
 
 The project existed before: see the [baseline commit](https://github.com/mateig28/Billtrack/commit/452f367ea4cf763536ce58960b3f777d4ce5b961).

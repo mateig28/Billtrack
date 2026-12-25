@@ -2,7 +2,7 @@
 
 Work from top to bottom. Each grey box is one field: use the copy button in its corner. Field names on Devpost may differ slightly, so match them by meaning.
 
-**Still to fill in:** `<VIDEO_LINK>` (field 10) and `<LINEAGE_LINK>` (field 11). Neither appears anywhere else in this file.
+**Still to fill in:** the two Lineage links in field 11, one from Matei and one from Adrian.
 
 ## 1. Project name
 
@@ -319,7 +319,7 @@ If you can choose prizes or categories, tick **Best Beginner Update** and **Best
 ## 10. Video
 
 ````text
-<VIDEO_LINK>
+https://youtu.be/fUSRnEpBm9E
 ````
 
 Music credit, for the YouTube description and any credits field:
@@ -328,10 +328,18 @@ Music credit, for the YouTube description and any credits field:
 Music: "Luxury Life" by Kulakovka, from Pixabay
 ````
 
-## 11. Lineage report
+## 11. Lineage reports
+
+Matei Gabriel Galis (mateig28):
 
 ````text
 <LINEAGE_LINK>
+````
+
+Lineage report — Adrian Mihai Marcu (adimarq3): to be added before the deadline
+
+````text
+<LINEAGE_LINK_ADRIAN>
 ````
 
 ## 12. AI disclosure
@@ -345,7 +353,8 @@ The code was written by **Claude Code** (Anthropic's coding agent) under our dir
 - **Adrian** co-designed the features and the UI, tested on real phones and made the story film.
 - **Claude Code** wrote the code, tests and documentation, including these submission texts, and deployed it. It ran parallel sub-agents for independent parts.
 - **Claude (chat)** helped with planning: specs and prompts, reviewing reports and SQL, and turning the logo into vector art.
-- **The film:** the sketch characters, storyboard and clips are AI-generated (ComfyUI with a Pika workflow). Claude Code made the motion graphics and recorded the app. Adrian edited it by hand in DaVinci Resolve.
+- **The film:** the sketch characters, storyboard and clips are AI-generated (ComfyUI with a Pika workflow). Claude Code made the motion graphics and recorded the app. The narration is an AI-generated (text-to-speech) voice. Adrian edited it by hand in DaVinci Resolve.
+- Adrian's only commit is a one-word README edit (4b8f6b6); all code commits are Matei's.
 - Commits made with Claude Code carry a `Co-Authored-By: Claude` line. The git history and local coding sessions are verified with Lineage.
 
 The project existed before: see the [baseline commit](https://github.com/mateig28/Billtrack/commit/452f367ea4cf763536ce58960b3f777d4ce5b961).
@@ -391,7 +400,7 @@ Vireo runs on the free Gemini tier. Under Google's [Gemini API terms](https://ai
 If the field is short, use this:
 
 ````text
-The code, tests and documentation were written by Claude Code under our direction. Claude (chat) helped with planning and review. The sketch clips in the film are AI-generated (ComfyUI with a Pika workflow), edited by hand in DaVinci Resolve. Inside the app, Google Gemini reads receipts, statements and spoken sentences and writes the chat, roasts and reminders. The money maths is ordinary code. Full version: https://github.com/mateig28/Billtrack/blob/main/docs/submission/ai-disclosure.md
+The code, tests and documentation were written by Claude Code under our direction. Claude (chat) helped with planning and review. The film's sketch clips (ComfyUI with a Pika workflow) and its narration (text-to-speech) are AI-generated; it was edited by hand in DaVinci Resolve. Inside the app, Google Gemini reads receipts, statements and spoken sentences and writes the chat, roasts and reminders. The money maths is ordinary code. Full version: https://github.com/mateig28/Billtrack/blob/main/docs/submission/ai-disclosure.md
 ````
 
 ## 13. Image gallery
