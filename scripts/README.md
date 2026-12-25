@@ -6,7 +6,7 @@ In Git Bash on Windows, put `MSYS_NO_PATHCONV=1` in front when passing `PATHS=/â
 
 ## Checks
 
-Each has a shortcut: `npm run smoke:final`, `smoke:api`, `smoke:pages`, `smoke:shell`, `smoke:smart`, `smoke:future`, `smoke:planning`, `smoke:chat`, `smoke:onboarding`, `smoke:history`, `smoke:agegate`, `smoke:ai-errors`, and `npm run demo:warm`.
+Each has a shortcut: `npm run smoke:final`, `smoke:api`, `smoke:pages`, `smoke:shell`, `smoke:smart`, `smoke:future`, `smoke:planning`, `smoke:chat`, `smoke:onboarding`, `smoke:history`, `smoke:agegate`, `smoke:ai-errors`, `smoke:friends`, `smoke:voice`, `smoke:challenges`, `smoke:autosave`, `smoke:notifications`, `smoke:calendar`, `smoke:report`, and `npm run demo:warm`.
 
 | Script | What it proves | Where |
 |---|---|---|
@@ -21,6 +21,14 @@ Each has a shortcut: `npm run smoke:final`, `smoke:api`, `smoke:pages`, `smoke:s
 | `smoke-chat.mjs` | One chat from Home, wishlist, price check, insight and goal; the demo answers all without the AI | anywhere |
 | `smoke-planning.mjs` | Forecast, Can I afford it, wishlist, subscriptions, roast | anywhere |
 | `demo-warm.mjs` | The demo's ready answers need no AI call | anywhere |
+| `smoke-friends.mjs` | Two accounts: add each other, split, IOU, settle, confirm, groups; privacy. Takes a few minutes | anywhere |
+| `smoke-voice.mjs` | Spoken sentences become the right entries. `LIVE=1` runs all four | anywhere |
+| `smoke-challenges.mjs` | Start, invite, accept and progress of challenges (needs `BASE_URL`) | anywhere |
+| `smoke-autosave.mjs` | Rules preview, apply once, cap and undo | anywhere |
+| `smoke-notifications.mjs` | Inbox, settings and push subscription rules | anywhere |
+| `smoke-calendar.mjs` | Month and next-days data adds up | anywhere |
+| `smoke-report.mjs` | The monthly PDF renders | anywhere |
+| `smoke-phase2-ui.mjs` | The demo's new screens at 375, 768 and 1280 px: no console errors, no sideways scroll | anywhere |
 | `smoke-agegate.mjs` | The one-time 18+ check for older accounts | local, `dev` schema |
 | `smoke-ai-errors.mjs` | Every AI feature copes with 429, 503 and invalid output | local |
 

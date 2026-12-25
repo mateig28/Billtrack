@@ -65,6 +65,8 @@ async function full(width, theme) {
     await page.locator('#onb-birth').fill('2004');
     await shot('01-name');
     await next();
+    await at('handle');
+    await page.getByRole('button', { name: 'Skip', exact: true }).click();
     await at('situation');
     await page.getByRole('checkbox', { name: 'Student' }).click();
     await page.getByRole('checkbox', { name: 'Part-time job' }).click();
@@ -151,6 +153,8 @@ async function full(width, theme) {
     await at('name');
     const skip = () => page.getByRole('button', { name: 'Skip', exact: true }).click();
     await next();
+    await at('handle');
+    await page.getByRole('button', { name: 'Skip', exact: true }).click();
     await at('situation'); await skip();
     await at('living'); await skip();
     await at('income'); await skip();
@@ -185,6 +189,8 @@ async function skipped() {
     await page.getByText('Add your birth year first').waitFor();
     await page.locator('#onb-birth').fill('2004');
     await next();
+    await at('handle');
+    await page.getByRole('button', { name: 'Skip', exact: true }).click();
     await at('situation');
     await page.getByRole('button', { name: 'Skip all' }).click();
     await page.getByTestId('setup-summary').waitFor();

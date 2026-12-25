@@ -17,15 +17,17 @@ Vireo uses **Google Gemini** (Flash and Flash-Lite models) through the Vercel AI
 
 | Feature | What the AI does | What is sent |
 |---|---|---|
+| Speak it | Turns your sentence into entries | Your recording or typed sentence, today's date, currency, category names, and your friends' and groups' names. The recording is not stored. If recording fails, your browser's own speech service may turn speech into text |
+| Nudges (optional) | Drafts a reminder | The friend's first name, the amount, what it was for, and the tone you chose |
 | Snap & Track | Reads a receipt or banking screenshot | The photo you chose |
 | Statement import | Suggests categories and clean shop names | Shop names and up to two raw description lines per new shop. A description can contain whatever your bank put there, including a person's name |
 | Import, unfamiliar layout | Works out which column is which | Column headers and up to five rows |
-| Talk to Future You | Writes the answer after looking up your figures | Your question, up to 12 recent messages, display name, age, chosen future age, chosen tone, when your history starts, currency, and lookup results: totals, shop names, purchase notes, goals, wishlist, repeating payments, forecast |
+| Talk to Future You | Writes the answer after looking up your figures | Your question, up to 12 recent messages, display name, age, chosen future age, chosen tone, when your history starts, currency, and lookup results: totals, shop names, purchase notes, goals, wishlist, repeating payments, forecast, and what friends owe you (their display names), challenges and auto-save rules |
 | Roast my month | Writes the punchlines | Month totals per category, top shops, the biggest purchase, budget overruns, goal progress |
 
 Usernames and passwords are never sent. Vireo is for adults 18+: sign-up asks you to confirm it, setup requires a birth year, and under 18 is refused.
 
-**Not AI:** the forecast, “Can I afford it?”, Future You projections, What-if, subscription detection, insight cards, Impulse Guard, reports and the personalized setup (Home order, suggested budgets) are ordinary, tested code. Your setup answers are not sent to the AI, except the tone and age you pick for Future You.
+**Not AI:** splitting and debts, challenges, badges, auto-save, the calendar, notifications, the PDF report, the forecast, “Can I afford it?”, Future You projections, What-if, subscription detection, insight cards, Impulse Guard, reports and the personalized setup (Home order, suggested budgets) are ordinary, tested code. Your setup answers are not sent to the AI, except the tone and age you pick for Future You.
 
 ## Guardrails
 

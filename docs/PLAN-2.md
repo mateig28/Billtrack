@@ -268,20 +268,25 @@ All fictional, dates relative to today, consistent with the 18-month story:
 
 ## 13. Status Log (Claude Code updates this — newest at the top)
 
-**Current:** P2.0 · **Next:** P2.0
+**Current:** P2.10 (release) · **Next:** production schema, push, production checks, tag `v2.2.0`
 
 ### Checklist
-- [ ] P2.0 Foundations
-- [ ] P2.1 Friends, groups, split & debts
-- [ ] P2.2 Voice logging
-- [ ] P2.3 Challenges, streaks & badges
-- [ ] P2.4 Auto-save rules
-- [ ] P2.5 Notifications (inbox + push)
-- [ ] P2.6 Calendar
-- [ ] P2.7 Monthly PDF report
-- [ ] P2.8 Integration
-- [ ] P2.9 Demo story
+- [x] P2.0 Foundations
+- [x] P2.1 Friends, groups, split & debts
+- [x] P2.2 Voice logging
+- [x] P2.3 Challenges, streaks & badges
+- [x] P2.4 Auto-save rules
+- [x] P2.5 Notifications (inbox + push)
+- [x] P2.6 Calendar
+- [x] P2.7 Monthly PDF report
+- [x] P2.8 Integration
+- [x] P2.9 Demo story
 - [ ] P2.10 Docs, verification, v2.2.0
 
 ### Log
 <!-- newest first: date · task · commits · decisions · cuts -->
+- **25 Dec · P2.0–P2.9 built and verified locally (`dev` schema); not deployed yet.** Commits `adf7dd0`…`HEAD`.
+  - Checks: build, server load without `require(esm)`, 188 unit tests, lint, eight feature smoke scripts, `smoke-phase2-ui.mjs` (375/768/1280, both themes, no console errors).
+  - Decisions: transfers (`transfer_in`/`transfer_out`) change balance, never income or spending; debt rows are the only source of balances; `pdfkit` pinned to 0.17 and `web-push` to 3 (newer releases are ESM-only and break the CommonJS server).
+  - Cuts: "by item" splits are typed by hand (no Snap & Track import or receipt photo); Revolut links don't prefill the amount; voice splits are equal only; Future You can't create drafts with a confirm card; rate limits are per server instance.
+  - Release order: apply the additive schema change to production **before** pushing, or the live API breaks.

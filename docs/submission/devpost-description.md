@@ -2,11 +2,12 @@
 
 ## What it is
 
-Vireo is the money app for students and first-jobbers (18–25): barista shifts, family support, a scholarship, rent to split. It tackles three things that make money apps easy to quit:
+Vireo is the money app for students and first-jobbers (18–25): barista shifts, family support, a scholarship, rent to split. It tackles four things that make money apps easy to quit:
 
 1. **“I never log anything.”** So Vireo does the typing.
 2. **“Where did it all go?”** So Vireo shows where it went, and where it is heading.
 3. **“Saving feels pointless.”** So Vireo introduces you to the person your habits are building.
+4. **“Who owes who?”** So Vireo keeps score with your friends, politely.
 
 Open the live app and tap **Try the demo — no sign-up**. You get your own copy of Alex, a fictional 20-year-old second-year student in a shared flat, with a year and a half of money life: a summer job, a chaotic first year, a balance of almost nothing one November, an internship, and a second year that is going a lot better: https://billtrack-ten.vercel.app
 
@@ -21,6 +22,20 @@ You can still use it, translated to English so you can read it:
 https://billtrack-git-baseline-demo-en-mateig28s-projects.vercel.app
 
 ## What we shipped this week
+
+### Money with friends
+
+- **Split bills** five ways, **groups** for flats and trips with the fewest payments to settle, **IOUs** with instalments, confirmed settle-ups and nudges. Friends never see your finances; guests work without an account.
+
+### Say it, save it
+
+- **Voice logging:** one sentence becomes expenses, income, splits or IOUs, with a card to check first.
+
+### Keep it going
+
+- **Challenges, streaks and badges**, alone or with friends.
+- **Auto-save rules** that move money into goals, with monthly caps and undo.
+- **Money calendar, notification inbox and web push, monthly PDF report.**
 
 ### Never type it twice
 
@@ -58,13 +73,15 @@ A new name and design (dark and light), a phone-first layout you can install, a 
 ## How we built it
 
 - React 19, TypeScript, Vite, Tailwind CSS v4 and shadcn/ui on the front.
-- Express and Prisma on PostgreSQL (Neon), hosted on Vercel with a daily cron for repeating payments.
+- Express and Prisma on PostgreSQL (Neon), hosted on Vercel with scheduled jobs for repeating payments, auto-saves and reminders. Web Push for notifications, PDFKit for the report.
 - Gemini through the Vercel AI SDK, with structured output checked by zod, a cache, a rate limiter and a chain of fallback models.
 - The money maths (forecast, goals, subscriptions, insights) is plain code with unit tests. AI reads photos and statements and writes words; it does not do the arithmetic.
 - The code was written by Claude Code under the owner's direction, with parallel sub-agents for independent screens, and checked with Playwright on phone and desktop widths in both themes.
 
 ## Challenges
 
+- **Shared money without double counting.** If you pay a €60 dinner for three, only €20 is your spending. The rest is money lent, which moves your balance but not your reports.
+- **Testing two-sided features alone.** Friends, confirmations and nudges need a second person, so the demo has friends who answer by themselves.
 - **A green deploy with a dead API.** A new AI library version worked locally and passed the build, then crashed every route in production. Now we check the live health endpoint after every push.
 - **Free-tier AI is often busy.** Models return overload and quota errors, so every AI feature has a fallback chain and a way to carry on without it, and the demo's answers are prepared ahead.
 - **An honest forecast.** A payment that repeats must not also count as everyday spending, and one big purchase should not make every future month look expensive.
@@ -76,7 +93,7 @@ A new name and design (dark and light), a phone-first layout you can install, a 
 ## What's next
 
 - Bank sync through Open Banking
-- Squad goals shared with friends
+- Shared savings goals with friends
 - Multi-currency conversion
 - Logging by Telegram message
 - A native app

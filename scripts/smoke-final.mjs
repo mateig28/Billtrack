@@ -104,6 +104,8 @@ await step(page, 'onboarding', async () => {
   const skip = () => page.getByRole('button', { name: 'Skip', exact: true }).click();
   await page.locator('#onb-name').fill('Sam');
   await next();
+  await at('handle');
+  await page.getByRole('button', { name: 'Skip', exact: true }).click();
   await at('situation');
   await page.getByRole('checkbox', { name: 'Student' }).click();
   await next();

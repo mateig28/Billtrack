@@ -48,6 +48,14 @@ Vireo used to be **Billtrack**, a family budgeting app where every transaction w
 
 ## What's new this week
 
+### “Who owes who?”
+
+- **Friends, groups and split bills** — five ways to split, simplified settle-ups, IOUs with instalments, confirmed payments, nudges, guests.
+- **Speak it** — “12 euro pizza with Mara and Leo, I paid” becomes a split you can check and save.
+- **Challenges, streaks and badges** — alone or with friends.
+- **Auto-save rules** — paycheck slice, round-ups, delivery tax, month-end sweep; capped and undoable.
+- **Money calendar, notifications (with web push) and a monthly PDF report.**
+
 ### “I never log anything.”
 
 - **Snap & Track** — photograph a receipt or a banking screenshot and it becomes transactions. Split a receipt by item if you like.
@@ -101,6 +109,13 @@ New name and design, dark and light themes, a phone-first layout you can install
   <img src="docs/submission/screenshots/09-roast.png" width="260" alt="Roast my month card">
 </p>
 
+<p align="center">
+  <img src="docs/submission/screenshots/15-friends.png" width="200" alt="Friends and balances">
+  <img src="docs/submission/screenshots/16-voice.png" width="200" alt="A spoken sentence turned into a split">
+  <img src="docs/submission/screenshots/17-challenges.png" width="200" alt="Challenges and streak">
+  <img src="docs/submission/screenshots/18-calendar.png" width="200" alt="Money calendar">
+</p>
+
 ## Architecture
 
 ```mermaid
@@ -111,7 +126,7 @@ flowchart LR
   subgraph Vercel
     Static["Static files"]
     API["Express API<br/>(serverless function)"]
-    Cron["Daily cron<br/>repeating payments"]
+    Cron["Cron jobs<br/>repeating payments, auto-save, reminders"]
   end
   subgraph Server["Inside the API"]
     Engine["Money engine<br/>forecast, goals, subscriptions, insights"]
@@ -154,6 +169,8 @@ All AI calls happen on the server. The browser never sees the API key, and the m
 | Statement import | Shop names and up to two raw description lines per new shop. For an unfamiliar bank layout, also the column headers and up to five rows |
 | Talk to Future You | Your question, recent chat messages, display name, age, currency, and the figures it looks up (totals, shop names, purchase notes, goals, wishlist, repeating payments) |
 | Roast my month | The month's totals: categories, top shops, biggest purchase, budgets and goal progress |
+| Speak it | Your recording or sentence, the date, currency, category names, and your friends' and groups' names |
+| Nudges (optional) | The friend's first name, amount, reason and tone |
 
 The forecast, “Can I afford it?”, subscription detection, insights and Impulse Guard use no AI at all. When the AI is busy, the app says so and offers a way to finish by hand, or uses its own rules.
 
@@ -164,6 +181,8 @@ More in [docs/submission/ai-disclosure.md](docs/submission/ai-disclosure.md).
 ## Privacy
 
 - Photos are read and not stored. What was read from them can be cached for up to seven days.
+- Voice recordings go to Google's AI to be turned into entries and are never stored. If recording fails, your browser's own speech service may be used.
+- Friends see only what you share with them: splits, debts and challenges. Never your balance or other spending.
 - Statement files are read in your browser. Only the transactions you keep are saved.
 - Vireo is for adults 18+. You confirm that when you sign up and give your birth year during setup; under 18 is refused. Accounts from before this rule are asked once.
 - Passwords are stored hashed.

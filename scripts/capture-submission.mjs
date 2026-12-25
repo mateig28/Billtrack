@@ -160,6 +160,8 @@ if (process.env.LANDING) {
     await page.locator('#onb-name').fill('Sam');
     await page.locator('#onb-birth').fill(String(new Date().getFullYear() - 20));
     await next();
+    await at('handle');
+    await page.getByRole('button', { name: 'Skip', exact: true }).click();
     await at('situation');
     await page.getByRole('checkbox', { name: 'Student' }).click();
     await page.getByRole('checkbox', { name: 'Part-time job' }).click();

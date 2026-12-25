@@ -83,6 +83,16 @@ Record this one separately, in a new incognito window: **Create account** with a
 - **On screen:** “Money that grows with you.” and `billtrack-ten.vercel.app`
 - **Voice:** “Vireo. Money that grows with you.”
 
+## Money with friends (v2.2.0 add-on, about 40 s)
+
+Insert after shot 4 and trim shots 7, 10 and 13 to stay near 2:45. Use a fresh demo.
+
+- **Speak it:** **+** → **Speak it** → **Try a sample** → show the split card → **Save**. Voice: “Or just say it. Pizza with Mara and Leo, split three ways.”
+- **Friends:** **Friends** → **Debts** → open Leo's overdue **Concert tickets** → **Nudge**. Voice: “Leo's three days late. One polite nudge.”
+- **Groups:** **Friends** → **Groups** → **Flat 4B** → show balances and settle up. Voice: “The flat keeps score, so nobody has to.”
+- **Challenge:** **Home** → the challenge card (**No-spend weekend** with Mara). Voice: “Saving is easier with company.”
+- **Calendar:** **Activity** → **Calendar** → tap a coming day. Voice: “And nothing sneaks up on you.”
+
 ## 30-second fallback
 
 - **0:00–0:05** — old Billtrack add form. Voice: “We had a budgeting app where you typed everything in.”

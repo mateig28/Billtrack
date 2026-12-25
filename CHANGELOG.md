@@ -3,6 +3,36 @@
 All notable changes to Vireo (formerly Billtrack) are listed here, written for the people who use it.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.2.0] — Money with friends
+
+### Added
+- **Friends** — add people by handle, friend code, invite link or QR. They never see your money.
+- **Split a bill** — equally, by amount, percentage, shares or item, with every share shown before you save. You can also split a payment you already logged.
+- **Groups** — flats and trips with balances, the fewest payments to settle, stats and monthly bills that split themselves.
+- **IOUs** — due dates, instalments, part payments, history and forgiveness.
+- **Settle up** — record cash, bank, Revolut or PayPal payments, confirmed by the other side, with Pay buttons when a friend shares their links.
+- **Nudges** — friendly, funny or firm reminders, one a day, written by AI if you like.
+- **Guests** — keep track with people who aren't on Vireo, and send them a reminder.
+- **Vee, your test friend** — try splits and debts without a second account.
+- **Speak it** — say “12 euro pizza with Mara and Leo, I paid” or “Coffee 3.50 and bus 2”, check the card, save. No mic or AI busy? Type the same sentence. Your audio is never stored.
+- **Challenges** — no-spend weekends, delivery detox, coffee caps and more, or make your own.
+- **Challenge your friends** — run one together and cheer each other on.
+- **Streaks and badges** — see how many days running you've logged, collect badges and share your wins.
+- **Auto-save rules** — save a slice of every paycheck, round up spending, charge yourself for delivery or sweep what's left at month end. Capped, undoable and never below zero.
+- **Money calendar** — each month day by day in Activity → Calendar, with what's coming: bills, paydays, due dates, challenges and your forecast balance.
+- **Next 7 days** — the week ahead at a glance on Home.
+- **Notification inbox** — splits, due dates, budgets and more in one place, a tap from the thing that needs you.
+- **Push notifications** — on your phone or computer, only the kinds you pick, with quiet hours.
+- **Monthly PDF report** — download any month from Reports as a tidy five-page recap.
+- **Demo with friends** — Alex now has a flat, four friends, open debts, a challenge and savings on autopilot.
+
+### Changed
+- **Navigation** — Friends has its own tab; Wishlist moved into Future.
+- **Home** — what friends owe you, what's due, your challenge, auto-savings and the week ahead.
+- **Future You knows about friends** — ask who owes you money, or whether a trip works if they pay you back.
+- **Forecast** — counts what you owe and your planned auto-saves.
+- **Setup** — pick your @handle so friends can find you.
+
 ## [2.1.0] — Checkpoint week (21–27 Dec 2026)
 
 The final Checkpoint release. It lists everything new since the original Billtrack, including what was already in v2.0.0, a build tagged earlier the same week.

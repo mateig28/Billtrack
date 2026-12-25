@@ -1,6 +1,30 @@
-# Vireo v2.1.0 — Patch notes
+# Vireo v2.2.0 — Patch notes
 
 **Billtrack grew up.** Vireo is now the money app for students and first-jobbers (18–25). It was a Romanian-only budgeting app where you typed everything in and an admin made your account. Now it's Vireo: it does the typing, looks ahead, and shows you who you're becoming. Here's everything that changed during Checkpoint week (21–27 December 2026).
+
+## 🤝 Money with friends
+
+- **Split anything** — five ways to divide a bill, or split a payment you already logged.
+- **Groups** — a flat or a trip: who owes whom, the fewest payments to square up, bills that split themselves.
+- **IOUs that remember** — due dates, instalments, part payments, forgiveness.
+- **Settle up and nudge** — record the payment, the other side confirms. Or send a friendly, funny or firm reminder.
+- **No friends on Vireo yet?** Add guests, share your QR, or practise with Vee.
+
+## 🎙️ Say it, done
+
+- **Speak it** — “12 euro pizza with Mara and Leo, I paid.” Check the card, save. Typing the sentence works too. Audio is never stored.
+
+## 🏆 Keep it going
+
+- **Challenges** — alone or with friends: no-spend weekend, delivery detox, coffee cap, your own.
+- **Streaks and badges** — small wins, on a card you can share.
+- **Auto-save** — paycheck slice, round-ups, a “delivery tax”, month-end sweep. Capped and undoable.
+
+## 🗓️ Stay ahead
+
+- **Money calendar** — every day of the month, past and coming.
+- **Notifications** — an inbox, plus push with quiet hours.
+- **Monthly PDF report** — your month in five pages.
 
 ## 📸 Never type it twice
 
@@ -93,4 +117,4 @@
 
 ## 🔩 Under the hood
 
-- Stricter browser security rules, updated libraries, 84 automated tests, a script that tries to reach other people's data (and fails), and a rehearsal of every AI feature with the AI down.
+- Stricter browser security rules, updated libraries, 188 automated tests, a script that tries to reach other people's data (and fails), and a rehearsal of every AI feature with the AI down.
