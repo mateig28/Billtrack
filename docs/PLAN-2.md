@@ -290,6 +290,8 @@ All fictional, dates relative to today, consistent with the 18-month story:
   - New checks: `smoke:a11y`, `smoke:taps`. Undo for payments, budgets, deposits and wishes (signed ten-minute token, nothing stored).
   - Reminders run hourly, repeating payments daily; both ran twice on production without doing anything twice.
   - Database: `server/src/lib/database-url.ts` adds `pgbouncer=true` behind the pooler and caps local connections. Don't remove it: without it the database runs out of memory.
+  - **Lower the database limit after judging (30 Dec):** the maximum of the production `main` branch compute on Neon was raised from 0.25 to 1 CU on 25 Dec (minimum 0.25 and scale-to-zero unchanged). Set the maximum back to 0.25; steps in `docs/submission/submission-checklist.md`, section 5.
+  - Local and smoke tests run on the Neon branch `dev` (child of `main`, own compute), never on the production branch.
   - No production schema change.
   - Left alone: `social/service.ts`, `RuleSheet.tsx` and `routes/social.ts` are long but well tested, so not split this close to the deadline.
   - Not covered: push on a real device, a real iPhone, a real screen reader.

@@ -120,3 +120,10 @@ If Devpost limits the number of images, start with 1, 15, 16, 3, 8, 18, 17, 2.
 - [ ] "Try the demo" works from the live link.
 - [ ] The old version accepts the `judge` login.
 - [ ] Keep the `baseline-demo` deployments online until at least 30 December, and don't clear the Claude Code history on the computer before the 27th.
+
+## 5. After judging (30 December)
+
+- [ ] Lower the production database's maximum size back to 0.25 CU. It was raised to 1 CU on 25 December for the judging days. Ask Claude Code: "Lower the Neon maximum on the production main branch back to 0.25 CU", or run this in PowerShell:
+  ```
+  npx neonctl api /projects/royal-cake-23253636/endpoints/ep-patient-snow-bl52p46s -X PATCH --data '{"endpoint":{"autoscaling_limit_min_cu":0.25,"autoscaling_limit_max_cu":0.25}}'
+  ```
