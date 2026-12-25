@@ -6,7 +6,8 @@ import { handle, parseOr400, rateLimit, z } from '../lib/http';
 import { isUniqueViolation, passwordField, signToken, toPublicUser, usernameField } from '../lib/users';
 import { MAX_AMOUNT } from '../lib/fields';
 import { isAdultBirthYear } from '../lib/age';
-import { purgeSocial } from '../social/service';
+import { changeCurrency } from '../social/currency';
+import { purgeSocial, SocialError } from '../social/service';
 
 const router = Router();
 
@@ -125,6 +126,15 @@ router.patch(
     if (body.onboardingCompleted && !(await hasAdultBirthYear(req.user!.userId, body.birthYear))) {
       res.status(400).json(BIRTH_YEAR_NEEDED);
       return;
+    }
+    if (body.currency) {
+      try {
+        await changeCurrency(req.user!.userId, body.currency);
+      } catch (err) {
+        if (!(err instanceof SocialError)) throw err;
+        res.status(err.status).json({ error: err.message, field: 'currency' });
+        return;
+      }
     }
     const user = await prisma.user.update({
       where: { id: req.user!.userId },

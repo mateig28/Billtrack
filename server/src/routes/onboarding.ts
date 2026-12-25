@@ -7,6 +7,8 @@ import { toPublicUser } from '../lib/users';
 import { amountField, dateField } from '../lib/fields';
 import { categoryIds, requireCategory } from '../lib/category-lookup';
 import { addDays, nextMonthlyDate, todayUtcNoon } from '../lib/dates';
+import { changeCurrency } from '../social/currency';
+import { SocialError } from '../social/service';
 import { answersSchema, mergePreferences, toJson } from '../lib/preferences';
 import { COST_PRESETS, INCOME_PRESETS, perMonth, type CostKey, type IncomeKey } from '../engine/personalize';
 import { anchorOf, materializeDue } from '../recurring/engine';
@@ -94,6 +96,15 @@ router.post(
       res.status(400).json(BIRTH_YEAR_NEEDED);
       return;
     }
+    if (body.currency) {
+      try {
+        await changeCurrency(userId, body.currency);
+      } catch (err) {
+        if (!(err instanceof SocialError)) throw err;
+        res.status(err.status).json({ error: err.message, field: 'currency' });
+        return;
+      }
+    }
     const cats = await categoryIds();
     const { income, costs, goals, budgets, removedRuleIds } = body;
     const wanted = [
@@ -161,7 +172,6 @@ router.post(
           where: { id: userId },
           data: {
             ...(body.displayName !== undefined && { displayName: body.displayName || null }),
-            currency: body.currency,
             birthYear: body.birthYear,
             ...(income?.length && { monthlyIncome: Math.round(income.reduce((s, i) => s + perMonth(i), 0) * 100) / 100, ...(monthly && { payday: monthly.day }) }),
             preferences: toJson(preferences),

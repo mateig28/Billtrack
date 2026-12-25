@@ -3,6 +3,19 @@
 All notable changes to Vireo (formerly Billtrack) are listed here, written for the people who use it.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.2.1] — Smoother, clearer, steadier
+
+### Fixed
+- **Corrected loans** — change the amount of an IOU and both people's balances follow.
+- **Settling up** — two payments sent at the same second can't both count, and a dropped connection can't leave a split half saved.
+- **Disputes** — only the person who raised one can settle it; whoever wrote the debt can change or delete it.
+- **Groups** — the owner can write off only what's owed to them, and a closed group stays closed.
+- **Guests who join** — they keep their place in repeating bills and split-by-item receipts.
+- **Changing currency** — everything you have switches together. If a friend still owes you, Vireo asks you to settle first.
+- **Your currency everywhere** — repeating payments and Impulse Guard buys now show in your currency on the calendar.
+- **Blocked means blocked** — someone you blocked can't nudge you.
+- **Reminders on time** — due dates, quiet hours and your weekly recap are checked every hour, not once a day.
+
 ## [2.2.0] — Money with friends
 
 ### Added

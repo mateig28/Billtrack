@@ -1,4 +1,5 @@
 // Friend-feature rules with no database: handles, friend codes, payment links, test friend behaviour.
+import { randomInt } from 'crypto';
 import { z } from '../lib/http';
 
 export const BUDDY_HANDLE = 'vireo.buddy';
@@ -29,8 +30,8 @@ export function suggestHandle(name: string): string {
 
 // No 0/O or 1/I/L: codes get read out loud.
 const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
-export function makeFriendCode(random: () => number = Math.random): string {
-  const pick = (n: number) => Array.from({ length: n }, () => CODE_ALPHABET[Math.floor(random() * CODE_ALPHABET.length)]).join('');
+export function makeFriendCode(): string {
+  const pick = (n: number) => Array.from({ length: n }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('');
   return `VR-${pick(4)}-${pick(2)}`;
 }
 

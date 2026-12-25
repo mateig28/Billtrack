@@ -11,7 +11,7 @@ import { tickBots } from '../social/bots';
 import { isGuest } from '../social/constants';
 import * as groups from '../social/groups';
 import { acceptRequest, blockUser, ensureBuddy, ensureFriendCode, findByCode, findByHandle, sendFriendRequest, setHandle } from '../social/identity';
-import { userLimit } from '../social/limits';
+import { userLimit } from '../lib/user-limit';
 import { handleProblem, normaliseFriendCode, normaliseHandle, paymentLinksSchema, publicHandle, readPaymentLinks, suggestHandle } from '../social/rules';
 import * as service from '../social/service';
 import { SocialError } from '../social/service';
@@ -80,7 +80,7 @@ const aiLimit = userLimit({ limit: 12, windowMs: 3_600_000, message: 'The writer
 
 async function me(userId: string) {
   const code = await ensureFriendCode(userId);
-  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { handle: true, displayName: true, paymentLinks: true, username: true } });
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { handle: true, displayName: true, paymentLinks: true } });
   return {
     id: userId,
     handle: publicHandle(user.handle),
@@ -354,13 +354,7 @@ router.patch(
   '/debts/:id',
   writes,
   body(z.object({ amount: amountField().optional(), dueDate: dateField().nullish(), reminder: reminder.optional() }), async (userId, data, req) => {
-    const debt = await prisma.debt.findFirst({ where: { id: id(req), OR: [{ creditor: userId }, { debtor: userId }] } });
-    if (!debt) throw new SocialError('We couldn’t find that debt', 404);
-    if (debt.createdById !== userId) throw new SocialError('Only the person who added it can change it', 403);
-    if (data.amount !== undefined && (debt.expenseId || debt.paid > 0 || debt.installments)) throw new SocialError('The amount can’t change on this one. Add a new IOU instead.');
-    if (data.dueDate !== undefined && debt.installments) throw new SocialError('Instalments keep their own dates');
-    // A corrected amount answers a dispute.
-    await prisma.debt.update({ where: { id: debt.id }, data: { ...data, ...(data.amount !== undefined && { disputeNote: null }) } });
+    await service.updateDebt(userId, id(req), data);
   }),
 );
 
@@ -399,6 +393,8 @@ router.post(
       data: { nudgedAt: now },
     });
     if (!count) throw new SocialError('One nudge a day. Let this one sink in.', 429);
+    // Between people who blocked each other a nudge looks sent and goes nowhere, like a friend request does.
+    if (await prisma.friendship.count({ where: { pairKey: service.pairKey(userId, debt.debtor), status: 'blocked' } })) return;
     const name = (await service.partyInfo([userId])).get(userId)?.name ?? 'A friend';
     await notify(debt.debtor, 'nudge', { title: `${name} nudged you`, body: data.message, link: `/friends?tab=debts&debt=${debt.id}`, dedupeKey: `nudge:${debt.id}:${now.toISOString().slice(0, 13)}` });
   }),

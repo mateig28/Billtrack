@@ -1,11 +1,12 @@
 // Groups, their members and repeating bills, plus guests (people who aren't on Vireo).
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../db';
+import { round2 } from '../engine/math';
 import { remaining, standings } from '../engine/shared';
 import { nextMonthlyDate } from '../lib/dates';
 import { notify } from '../notifications/notify';
 import { guestIdOf, guestParty, isGuest } from './constants';
-import { friendIds, partyInfo, SocialError } from './service';
+import { friendIds, hasPendingPayment, partyInfo, SocialError } from './service';
 import { myGroup } from './views';
 
 /** Only accepted friends and your own guests can be added to things. */
@@ -43,14 +44,16 @@ export async function updateGroup(userId: string, id: string, data: { name?: str
 
 export async function addMembers(userId: string, id: string, parties: string[]) {
   const group = await ownGroup(userId, id);
+  if (group.closedAt) throw new SocialError('This group is closed, so nobody new can join', 409);
   await assertContacts(userId, parties);
   await prisma.$transaction(parties.map((party) => prisma.groupMember.upsert({ where: { groupId_party: { groupId: id, party } }, create: { groupId: id, party }, update: { leftAt: null } })));
   await announce(userId, id, group.name, parties);
 }
 
 /**
- * Leaving, or being removed. Your balance in the group has to be zero; the person who made the group
- * may instead write off what is open (`writeOff`), which forgives it for good.
+ * Leaving, or being removed. Your balance in the group has to be zero; the person who made the group may
+ * instead write off what is owed to them or to their guests (`writeOff`), which forgives it for good.
+ * Money owed to anyone else isn't theirs to give away.
  */
 export async function removeMember(actorId: string, id: string, party: string, writeOff = false) {
   const group = await myGroup(actorId, id);
@@ -64,7 +67,11 @@ export async function removeMember(actorId: string, id: string, party: string, w
     if (self) throw new SocialError('Settle up first, then you can leave', 409);
     if (!writeOff) throw new SocialError('They still have an open balance here', 409);
   }
-  if (writeOff && !self) await prisma.$transaction(open.map((d) => prisma.debt.update({ where: { id: d.id }, data: { forgiven: d.amount - d.paid, disputeNote: null } })));
+  if (writeOff && !self && open.length) {
+    if (open.some((d) => d.creditor !== actorId && !isGuest(d.creditor))) throw new SocialError('Some of this is owed to other people, so only they can write it off', 409);
+    if (await hasPendingPayment(open.flatMap((d) => [d.debtor, d.creditor]), new Set(open.map((d) => d.id)))) throw new SocialError('A payment for this is waiting to be confirmed. Sort that out first.', 409);
+    await prisma.$transaction(open.map((d) => prisma.debt.update({ where: { id: d.id }, data: { forgiven: round2(d.amount - d.paid), disputeNote: null } })));
+  }
   await prisma.groupMember.update({ where: { groupId_party: { groupId: id, party } }, data: { leftAt: new Date() } });
   if (party !== group.ownerId) return;
   // Hand the group to another real person, or close it.
@@ -92,6 +99,7 @@ export interface BillInput {
 
 export async function createBill(userId: string, groupId: string, input: BillInput) {
   const group = await myGroup(userId, groupId);
+  if (group.closedAt) throw new SocialError('This group is closed, so nothing new can go in', 409);
   const members = new Set(group.members.filter((m) => !m.leftAt).map((m) => m.party));
   if (!members.has(input.payer) || input.parties.some((p) => !members.has(p))) throw new SocialError('Everyone on the bill needs to be in the group');
   if (input.payer !== userId && !input.parties.includes(userId)) throw new SocialError('You need to be part of this one');
@@ -156,7 +164,17 @@ export async function linkGuest(userId: string, party: string, friendId: string)
     (await prisma.expenseShare.count({ where: { party, expenseId: { in: theirShares.map((s) => s.expenseId) } } })) +
     (await prisma.groupMember.count({ where: { party, groupId: { in: theirGroups.map((g) => g.groupId) } } }));
   if (clash) throw new SocialError('You two already share some of the same splits, so this can’t be merged');
+  // Repeating bills and split-by-item lines name people inside JSON, which no foreign key follows.
+  const swap = (list: unknown) => (list as string[]).map((p) => (p === party ? friendId : p));
+  const [bills, itemised] = await Promise.all([
+    prisma.groupBill.findMany({ where: { group: { members: { some: { party } } } }, select: { id: true, payer: true, parties: true } }),
+    prisma.sharedExpense.findMany({ where: { method: 'items', OR: [{ payer: party }, { shares: { some: { party } } }] }, select: { id: true, items: true } }),
+  ]);
   await prisma.$transaction([
+    ...bills.map((b) => prisma.groupBill.update({ where: { id: b.id }, data: { payer: b.payer === party ? friendId : b.payer, parties: swap(b.parties) } })),
+    ...itemised
+      .filter((e) => Array.isArray(e.items))
+      .map((e) => prisma.sharedExpense.update({ where: { id: e.id }, data: { items: (e.items as { parties: string[] }[]).map((i) => ({ ...i, parties: swap(i.parties) })) as Prisma.InputJsonValue } })),
     prisma.debt.updateMany({ where: { creditor: party }, data: { creditor: friendId } }),
     prisma.debt.updateMany({ where: { debtor: party }, data: { debtor: friendId } }),
     prisma.payment.updateMany({ where: { fromParty: party }, data: { fromParty: friendId } }),

@@ -1,8 +1,9 @@
 // "Speak it": read a voice note or a typed line, then save what the person approved.
-import { Router, type RequestHandler } from 'express';
+import { Router } from 'express';
 import { prisma } from '../db';
 import { authenticate, requireAdult, AuthRequest } from '../middleware/auth';
 import { handle, parseOr400, z } from '../lib/http';
+import { userLimit } from '../lib/user-limit';
 import { aiConfigured } from '../ai/model';
 import { AiError, sendAiError, toAiError } from '../ai/errors';
 import { extract, systemPrompt, type Heard } from '../voice/ai';
@@ -15,29 +16,10 @@ import type { ParsedItem } from '../voice/types';
 
 const router = Router();
 
-/** Per person (per serverless instance), so one account can't burn the AI quota from many addresses. */
-function perUser(limit: number, message: string): RequestHandler {
-  const hits = new Map<string, { count: number; resetAt: number }>();
-  return (req: AuthRequest, res, next) => {
-    const now = Date.now();
-    const key = req.user!.userId;
-    let entry = hits.get(key);
-    if (!entry || entry.resetAt <= now) {
-      entry = { count: 0, resetAt: now + 60_000 };
-      hits.set(key, entry);
-      if (hits.size > 5000) for (const [k, v] of hits) if (v.resetAt <= now) hits.delete(k);
-    }
-    if (++entry.count > limit) {
-      res.status(429).json({ error: message });
-      return;
-    }
-    next();
-  };
-}
-
+// Per person, so one account can't burn the AI quota from many addresses.
 const guard = [authenticate, requireAdult];
-const listenLimit = perUser(15, 'That’s a lot of talking for one minute. Take a breath.');
-const saveLimit = perUser(20, 'Saving a bit too fast. Give it a moment.');
+const listenLimit = userLimit({ limit: 15, windowMs: 60_000, message: 'That’s a lot of talking for one minute. Take a breath.' });
+const saveLimit = userLimit({ limit: 20, windowMs: 60_000, message: 'Saving a bit too fast. Give it a moment.' });
 const day = z.string().max(10).optional();
 
 // GET /api/voice/status — whether live AI is on, so the app can pick its fallback up front
