@@ -433,20 +433,4 @@ export async function friendBalances(userId: string) {
 
 export { readInstallments };
 
-/** Before accounts are deleted: everything that points at them by id, which has no foreign key. */
-export async function purgeSocial(userIds: string[]) {
-  if (!userIds.length) return;
-  const guests = (await prisma.guest.findMany({ where: { ownerId: { in: userIds } }, select: { id: true } })).map((g) => guestParty(g.id));
-  const parties = [...userIds, ...guests];
-  const expenses = (await prisma.sharedExpense.findMany({ where: { OR: [{ payer: { in: parties } }, { creatorId: { in: userIds } }] }, select: { id: true } })).map((e) => e.id);
-  await prisma.$transaction([
-    prisma.debt.deleteMany({ where: { OR: [{ creditor: { in: parties } }, { debtor: { in: parties } }, { expenseId: { in: expenses } }] } }),
-    prisma.payment.deleteMany({ where: { OR: [{ fromParty: { in: parties } }, { toParty: { in: parties } }] } }),
-    prisma.expenseShare.deleteMany({ where: { party: { in: parties } } }),
-    prisma.sharedExpense.deleteMany({ where: { id: { in: expenses } } }),
-    prisma.friendship.deleteMany({ where: { OR: [{ requesterId: { in: userIds } }, { addresseeId: { in: userIds } }] } }),
-    prisma.groupMember.deleteMany({ where: { party: { in: parties } } }),
-    prisma.group.deleteMany({ where: { ownerId: { in: userIds } } }),
-    prisma.challenge.deleteMany({ where: { creatorId: { in: userIds } } }),
-  ]);
-}
+export { purgeSocial } from './purge';

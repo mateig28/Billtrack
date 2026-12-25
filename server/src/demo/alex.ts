@@ -129,6 +129,7 @@ export async function createAlexDemo(now = new Date()) {
     ]);
     return { user, transactionCount: transactions.length };
   } catch (err) {
+    await purgeSocial([user.id]).catch(() => undefined);
     await prisma.user.delete({ where: { id: user.id } }).catch(() => undefined);
     throw err;
   }

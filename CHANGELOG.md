@@ -33,6 +33,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Forecast** — counts what you owe and your planned auto-saves.
 - **Setup** — pick your @handle so friends can find you.
 
+### Fixed
+- **Delete my account** — now also clears you from friends’ groups, repeating bills, challenges and notifications, and leaves their records editable.
+
 ## [2.1.0] — Checkpoint week (21–27 Dec 2026)
 
 The final Checkpoint release. It lists everything new since the original Billtrack, including what was already in v2.0.0, a build tagged earlier the same week.
