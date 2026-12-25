@@ -60,7 +60,7 @@ await Promise.all([
     const page = await session(DESKTOP, 'dark');
     await go(page, '/');
     await desktopShot(page, '02-home.png');
-    await go(page, '/future');
+    await go(page, '/future?tab=you');
     await desktopShot(page, '05-future-you.png');
   })(),
   (async () => {
@@ -94,6 +94,7 @@ await Promise.all([
     await framed(page, '08-subscriptions.png');
 
     await go(page, '/');
+    await page.getByRole('button', { name: 'More of your month' }).click();
     await page.getByRole('button', { name: 'Roast me', exact: true }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('button', { name: /Roast/ }).last().click();
