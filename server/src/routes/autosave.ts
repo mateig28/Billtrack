@@ -1,9 +1,8 @@
 import { Router } from 'express';
 import type { AutoRule } from '@prisma/client';
-import { prisma } from '../db';
+import { inTransaction, prisma } from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
-import { runAutoSave } from '../autosave/run';
-import { monthBounds, planTransactions, usedThisMonth } from '../autosave/run';
+import { monthBounds, planTransactions, runAutoSave, usedThisMonth } from '../autosave/run';
 import { CONFIG_SCHEMAS, dayKey, lastMonth, preview, RULE_TYPES, sweepAmount, type PlanTx, type RuleConfig, type RuleType } from '../autosave/plan';
 import { loadForecast } from '../engine/context';
 import { amountField } from '../lib/fields';
@@ -252,7 +251,7 @@ router.post(
       res.status(404).json({ error: 'Run not found' });
       return;
     }
-    const undone = await prisma.$transaction(async (tx) => {
+    const undone = await inTransaction(async (tx) => {
       const { count } = await tx.autoRuleRun.updateMany({ where: { id: run.id, userId, status: 'applied' }, data: { status: 'undone' } });
       if (count) await tx.savingsDeposit.deleteMany({ where: { id: run.depositId ?? '', userId } });
       return count;

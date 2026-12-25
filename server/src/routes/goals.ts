@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { prisma } from '../db';
+import { inTransaction, prisma } from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { amountField, dateField, paymentMethodField } from '../lib/fields';
 import { handle, parseOr400, z } from '../lib/http';
@@ -88,7 +88,7 @@ router.post(
       (await prisma.category.findFirst({ where: { type: 'expense', name: 'Other' } })) ??
       (await prisma.category.findFirstOrThrow({ where: { type: 'expense' }, orderBy: { sortOrder: 'asc' } }));
 
-    const done = await prisma.$transaction(async (tx) => {
+    const done = await inTransaction(async (tx) => {
       // Claim it first, so a double tap can't record two purchases.
       const { count } = await tx.savingGoal.updateMany({ where: { id: goal.id, isCompleted: false }, data: { isCompleted: true, completedAt: new Date() } });
       if (!count) return null;

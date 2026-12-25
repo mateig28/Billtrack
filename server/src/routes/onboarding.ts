@@ -180,7 +180,7 @@ router.post(
         });
         return { user, rules, goals: saved, budgets: set };
       },
-      { timeout: 20_000 },
+      { maxWait: 10_000, timeout: 20_000 },
     );
     // Something may be due today already.
     await materializeDue(userId).catch((err) => console.error('Adding due payments after setup failed:', err));

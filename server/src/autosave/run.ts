@@ -1,6 +1,6 @@
 // Applies auto-save rules that are due. A run row is claimed first (unique rule + period), so nothing happens twice.
 import type { AutoRule, AutoRuleRun } from '@prisma/client';
-import { prisma } from '../db';
+import { inTransaction, prisma } from '../db';
 import { loadForecast } from '../engine/context';
 import { GOAL_PURCHASE } from '../engine/goals';
 import { money } from '../lib/money';
@@ -52,7 +52,7 @@ export async function planTransactions(userId: string, from: Date, to: Date): Pr
 /** One claim: the run row and its deposit are written together, or not at all. */
 async function claim(rule: AutoRule, c: Candidate, decision: ReturnType<typeof decide>, goalName: string, now: Date): Promise<AutoRuleRun | null> {
   try {
-    return await prisma.$transaction(async (tx) => {
+    return await inTransaction(async (tx) => {
       const run = await tx.autoRuleRun.create({
         data: { ruleId: rule.id, userId: rule.userId, periodKey: c.periodKey, amount: decision.amount, status: decision.status, note: decision.note ?? c.reason, createdAt: now },
       });
@@ -70,25 +70,24 @@ async function claim(rule: AutoRule, c: Candidate, decision: ReturnType<typeof d
 
 async function runForUser(userId: string, now: Date): Promise<number> {
   await materializeDueThrottled(userId);
-  const rules = await prisma.autoRule.findMany({ where: { userId, active: true }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] });
+  const [rules, openGoals] = await Promise.all([
+    prisma.autoRule.findMany({ where: { userId, active: true }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] }),
+    prisma.savingGoal.findMany({ where: { userId, isCompleted: false }, select: { id: true, name: true } }),
+  ]);
   if (!rules.length) return 0;
 
   // A rule whose goal is finished or gone waits until a new one is picked.
-  const goals = new Map(
-    (await prisma.savingGoal.findMany({ where: { userId, isCompleted: false }, select: { id: true, name: true } })).map((g) => [g.id, g.name]),
-  );
+  const goals = new Map(openGoals.map((g) => [g.id, g.name]));
   const live = rules.filter((r) => r.goalId && goals.has(r.goalId));
   if (!live.length) return 0;
 
   const planned = live.map((rule) => ({ rule, type: rule.type as RuleType, config: rule.config as unknown as RuleConfig, createdAt: rule.createdAt }));
   const from = planned.map((p) => effectiveStart(p, now)).reduce((a, b) => (a < b ? a : b));
-  const txs = planned.some((p) => p.type !== 'sweep') ? await planTransactions(userId, from, todayUtcNoon(now)) : [];
-
-  const done = new Set(
-    (await prisma.autoRuleRun.findMany({ where: { userId, createdAt: { gte: addDays(from, -40) } }, select: { ruleId: true, periodKey: true } })).map(
-      (r) => `${r.ruleId}|${r.periodKey}`,
-    ),
-  );
+  const [txs, runs] = await Promise.all([
+    planned.some((p) => p.type !== 'sweep') ? planTransactions(userId, from, todayUtcNoon(now)) : [],
+    prisma.autoRuleRun.findMany({ where: { userId, createdAt: { gte: addDays(from, -40) } }, select: { ruleId: true, periodKey: true } }),
+  ]);
+  const done = new Set(runs.map((r) => `${r.ruleId}|${r.periodKey}`));
   const due = planned
     .flatMap((p) => planRuns(p, txs, now).filter((c) => !done.has(`${p.rule.id}|${c.periodKey}`)).map((c) => ({ ...p, c })))
     // Sweeps go last: they take what the others left.

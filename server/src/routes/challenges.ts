@@ -59,7 +59,7 @@ function rules(key: string, config: ChallengeConfig, currency: string): string[]
     case 'save':
       return [`Set aside at least ${money(config.target ?? 0, currency)} in total.`, 'Every deposit into savings counts, auto-save included.'];
     case 'subs':
-      return ['Open Activity → Subscriptions and look through them.', 'Pause or remove at least one you had when you started.'];
+      return ['Open Activity → Repeating → Subscriptions and look through them.', 'Pause or remove at least one you had when you started.'];
     case 'impulse':
       return ['Let go of 2 wishlist items (“skip it”) before time runs out.'];
     case 'log':
@@ -68,8 +68,7 @@ function rules(key: string, config: ChallengeConfig, currency: string): string[]
 }
 
 async function present(challenges: FullChallenge[], userId: string) {
-  const viewer = await me(userId);
-  const people = await partyInfo(challenges.flatMap((c) => c.participants.map((p) => p.userId)));
+  const [viewer, people] = await Promise.all([me(userId), partyInfo(challenges.flatMap((c) => c.participants.map((p) => p.userId)))]);
   return Promise.all(
     challenges.map(async (c) => {
       const own = c.participants.find((p) => p.userId === userId)!;
@@ -158,17 +157,18 @@ router.get(
     const userId = req.user!.userId;
     const list = await mine(userId);
     await unlockBadges(userId);
-    const views = await present(list, userId);
-    const running = views.filter((v) => v.status === 'active');
     const { today } = await me(userId);
+    const taken = list.filter((c) => c.participants.some((p) => p.userId === userId && p.status === 'active')).map((c) => c.key);
+    const [views, streak, badges, ideas] = await Promise.all([present(list, userId), streakFor(userId, today), badgesFor(userId), suggestions(userId, taken)]);
+    const running = views.filter((v) => v.status === 'active');
     res.json({
       active: running,
       invites: views.filter((v) => v.status === 'invited'),
       finished: views.filter((v) => v.status === 'won' || v.status === 'lost').slice(0, 12),
-      streak: await streakFor(userId, today),
-      badges: await badgesFor(userId),
+      streak,
+      badges,
       catalog: CATALOG,
-      suggestions: await suggestions(userId, running.map((v) => v.key)),
+      suggestions: ideas,
     });
   }),
 );
@@ -194,9 +194,9 @@ router.get(
   authenticate,
   handle<AuthRequest>(async (req, res) => {
     const userId = req.user!.userId;
-    await unlockBadges(userId);
-    const { today } = await me(userId);
-    res.json({ badges: await badgesFor(userId), streak: await streakFor(userId, today) });
+    const [{ today }] = await Promise.all([me(userId), unlockBadges(userId)]);
+    const [badges, streak] = await Promise.all([badgesFor(userId), streakFor(userId, today)]);
+    res.json({ badges, streak });
   }),
 );
 
@@ -273,7 +273,7 @@ router.post(
     if (entry.kind === 'subs') {
       // Each person's starting list is taken when they join.
       const subs = await prisma.recurringRule.findMany({ where: { userId, active: true, isSubscription: true }, select: { id: true } });
-      if (!subs.length) return fail('You aren’t tracking any subscriptions yet. Add one under Activity → Subscriptions first.');
+      if (!subs.length) return fail('You aren’t tracking any subscriptions yet. Add one under Activity → Repeating first.');
       config.snapshots = { [userId]: subs.map((s) => s.id) };
     }
 

@@ -193,10 +193,15 @@ async function send(due: Due[]): Promise<void> {
 /** For everyone (the hourly job), or for one person who has the app open. */
 export async function runReminders(now = new Date(), userId?: string): Promise<void> {
   await flushHeldPushes(userId, now);
+  const kinds = Object.entries({ bills, debts, budgets, wishlist, weeklyRecap, monthlyReport });
+  // Looking is independent, so it happens at once. Sending stays in order: the push cap counts what went before.
+  const found = await Promise.allSettled(kinds.map(([, find]) => find(now, userId)));
   const failed: string[] = [];
-  for (const [name, find] of Object.entries({ bills, debts, budgets, wishlist, weeklyRecap, monthlyReport })) {
+  for (const [i, [name]] of kinds.entries()) {
     try {
-      await send(await find(now, userId));
+      const result = found[i];
+      if (result.status === 'rejected') throw result.reason;
+      await send(result.value);
     } catch (err) {
       console.error(`Reminder ${name} failed:`, err);
       failed.push(name);

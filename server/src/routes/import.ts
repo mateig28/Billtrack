@@ -238,7 +238,7 @@ router.post(
         const batch = await tx.importBatch.update({ where: { id: created.id }, data: { importedCount: count, duplicateCount: body.duplicateCount + skipped } });
         return { batch, count, skipped };
       },
-      { timeout: 30_000 },
+      { maxWait: 10_000, timeout: 30_000 },
     );
     // Nice to have: the import itself already worked.
     await rememberMerchants(userId, body.remember.filter((r) => catById.has(r.categoryId))).catch((err) => console.error('Remembering categories failed:', err));

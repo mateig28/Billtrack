@@ -166,6 +166,8 @@ async function story(index: number, who: Who): Promise<Story | null> {
 /** What to do about each kind of insight, by the start of its id. */
 const INSIGHT_ADVICE: Record<string, string> = {
   ready: 'Two days ago you wanted it. If you had to walk to a shop and pay in cash right now, would you? If you hesitated, let it go.',
+  overdue: 'Do it today, in two short lines, no big speech. The longer a small debt sits, the weirder it gets.',
+  autosaved: 'Move the same amount in your bank app so it is really out of reach, then leave the rules alone. Boring is the point.',
   'budget-over': 'No drama, the month is not ruined. Leave this one alone for a week, cook something you like, and start fresh on the 1st.',
   'budget-near': 'You can still land this. Split what is left over the days to go, and skip the ones you will not remember next week.',
   payday: 'Move it now, before the week finds other plans for it. You never miss money you did not see sitting there.',
