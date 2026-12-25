@@ -36,15 +36,15 @@ try {
   check((await page.getByText('Smoke Market').count()) > 0 && (await page.getByText('1,234.50').count()) > 0, 'a transaction typed as “1,234.50” lands in Activity');
 
   await page.getByRole('button', { name: 'Open menu' }).click();
-  await page.getByRole('link', { name: 'Budgets' }).waitFor();
+  await page.getByRole('link', { name: 'Import a statement' }).waitFor();
   await page.screenshot({ path: outDir + 'profile-sheet-375.png' });
   await page.getByRole('button', { name: /Switch to light theme/ }).click();
   await page.reload({ waitUntil: 'networkidle' });
   check((await page.evaluate(() => document.documentElement.dataset.theme)) === 'light', 'the theme survives a reload');
-  await page.getByRole('button', { name: 'Open menu' }).click();
-  await page.getByRole('link', { name: 'Budgets' }).click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Activity' }).click();
+  await page.getByRole('navigation', { name: 'Activity' }).getByRole('link', { name: 'Budgets' }).click();
   await page.waitForURL(`${base}/budgets`);
-  check(true, 'the menu opens Budgets');
+  check(true, 'Budgets is a tab of Activity');
 
   await page.route('**/api/auth/me', (r) => r.fulfill({ status: 503, body: '{}' }));
   await page.reload();

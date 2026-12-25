@@ -149,7 +149,8 @@ await step(page, 'snap a receipt photo', async () => {
 });
 await step(page, 'future you', async () => {
   await page.goto(`${base}/future`, { waitUntil: 'networkidle' });
-  await page.getByRole('tab', { name: 'Future You' }).waitFor();
+  await page.getByRole('tab', { name: 'Future you' }).click();
+  await page.getByRole('radio', { name: 'What if…' }).waitFor({ state: 'attached' });
   await page.waitForTimeout(1500);
   await page.screenshot({ path: `${out}new-future.png` });
 });

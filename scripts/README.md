@@ -6,7 +6,7 @@ In Git Bash on Windows, put `MSYS_NO_PATHCONV=1` in front when passing `PATHS=/â
 
 ## Checks
 
-Each has a shortcut: `npm run smoke:final`, `smoke:api`, `smoke:pages`, `smoke:shell`, `smoke:smart`, `smoke:future`, `smoke:planning`, `smoke:chat`, `smoke:onboarding`, `smoke:history`, `smoke:agegate`, `smoke:ai-errors`, `smoke:friends`, `smoke:voice`, `smoke:challenges`, `smoke:autosave`, `smoke:notifications`, `smoke:calendar`, `smoke:report`, and `npm run demo:warm`.
+Each has a shortcut: `npm run smoke:final`, `smoke:api`, `smoke:pages`, `smoke:shell`, `smoke:smart`, `smoke:future`, `smoke:planning`, `smoke:chat`, `smoke:onboarding`, `smoke:history`, `smoke:agegate`, `smoke:ai-errors`, `smoke:friends`, `smoke:voice`, `smoke:challenges`, `smoke:autosave`, `smoke:notifications`, `smoke:calendar`, `smoke:report`, `smoke:a11y`, and `npm run demo:warm`.
 
 | Script | What it proves | Where |
 |---|---|---|
@@ -29,6 +29,7 @@ Each has a shortcut: `npm run smoke:final`, `smoke:api`, `smoke:pages`, `smoke:s
 | `smoke-calendar.mjs` | Month and next-days data adds up | anywhere |
 | `smoke-report.mjs` | The monthly PDF renders | anywhere |
 | `smoke-phase2-ui.mjs` | The demo's new screens at 375, 768 and 1280 px: no console errors, no sideways scroll | anywhere |
+| `smoke-a11y.mjs` | Every screen and sheet, both themes, phone and desktop: no serious accessibility issue (axe, WCAG 2.2 AA) | anywhere |
 | `smoke-agegate.mjs` | The one-time 18+ check for older accounts | local, `dev` schema |
 | `smoke-ai-errors.mjs` | Every AI feature copes with 429, 503 and invalid output | local |
 

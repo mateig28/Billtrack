@@ -67,8 +67,8 @@ await Promise.all(
       await go('/');
       const card = page.getByRole('region', { name: 'Ask Future You' });
       check((await card.getByRole('listitem').count()) === 3, 'Home shows three suggested questions');
-      const [heroBox, cardBox] = await Promise.all([page.getByRole('region', { name: 'Your balance' }).boundingBox(), card.boundingBox()]);
-      check(cardBox.y >= heroBox.y + heroBox.height && cardBox.y - heroBox.y - heroBox.height < 40, 'the chat card sits right under the balance');
+      const [weekBox, cardBox] = await Promise.all([page.locator('[data-home-card="upcoming"]').boundingBox(), card.boundingBox()]);
+      check(cardBox.y >= weekBox.y + weekBox.height && cardBox.y - weekBox.y - weekBox.height < 40, 'the chat card sits right under the next 7 days');
       await shot('home');
       if (sends) {
         const [res] = await Promise.all([
@@ -114,7 +114,7 @@ await Promise.all(
     await entry('goal', /^How do I reach my “Laptop” goal sooner\?$/, () => page.getByRole('article', { name: 'Laptop goal' }).getByRole('button', { name: /get there sooner/ }).click());
 
     try {
-      await go('/future');
+      await go('/future?tab=you');
       check((await page.getByRole('region', { name: 'Conversation' }).count()) === 0, 'the Future tab has no embedded chat');
       await page.getByRole('button', { name: 'Talk to Future You' }).click();
       await chat.waitFor();

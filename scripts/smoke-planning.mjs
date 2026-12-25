@@ -83,6 +83,9 @@ await Promise.all(
 
     await step('roast', async () => {
       await go('/');
+      // On phones the extras wait behind one tap.
+      const more = page.getByRole('button', { name: 'More of your month' });
+      if (await more.isVisible()) await more.click();
       await page.getByRole('button', { name: 'Roast me', exact: true }).click();
       const dialog = page.getByRole('dialog');
       await dialog.getByRole('button', { name: /Roast/ }).last().click();

@@ -15,7 +15,7 @@ const PAGES = [
   ['groups', '/friends?tab=groups'],
   ['debts', '/friends?tab=debts'],
   ['feed', '/friends?tab=feed'],
-  ['calendar', '/activity?tab=calendar'],
+  ['calendar', '/future?tab=calendar'],
   ['activity', '/activity'],
   ['challenges', '/goals?tab=challenges'],
   ['autosave', '/goals?tab=autosave'],
@@ -26,8 +26,10 @@ const PAGES = [
   ['split', '/friends?split=new'],
 ];
 const RUNS = [
-  { width: 375, height: 812, theme: 'dark', pages: PAGES },
-  { width: 1280, height: 900, theme: 'light', pages: PAGES },
+  { width: 375, height: 812, theme: 'dark', pages: PAGES.slice(0, 7) },
+  { width: 375, height: 812, theme: 'dark', pages: PAGES.slice(7) },
+  { width: 1280, height: 900, theme: 'light', pages: PAGES.slice(0, 7) },
+  { width: 1280, height: 900, theme: 'light', pages: PAGES.slice(7) },
   { width: 768, height: 1000, theme: 'dark', pages: PAGES.slice(0, 6) },
 ];
 
@@ -37,7 +39,8 @@ const started = Date.now();
 const demo = await (await fetch(`${base}/api/demo/start`, { method: 'POST' })).json();
 console.log(`demo started in ${Date.now() - started} ms`);
 
-for (const run of RUNS) {
+// Side by side: every run only reads the same demo.
+await Promise.all(RUNS.map(async (run) => {
   const context = await browser.newContext({ viewport: { width: run.width, height: run.height }, colorScheme: run.theme });
   await context.addInitScript(
     ([token, theme]) => {
@@ -66,7 +69,7 @@ for (const run of RUNS) {
     console.log('seen', where);
   }
   await context.close();
-}
+}));
 await browser.close();
 console.log(problems.length ? `\n${problems.length} problem(s):\n${[...new Set(problems)].join('\n')}` : '\nall clear');
 process.exit(problems.length ? 1 : 0);

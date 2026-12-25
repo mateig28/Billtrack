@@ -136,7 +136,7 @@ async function full(width, theme) {
 
     await page.getByRole('link', { name: 'Go to Home' }).click();
     const order = await homeOrder(page);
-    same(`[${width}] Home order`, order.slice(0, 5), ['guard', 'budgets', 'ask', 'log', 'insights']);
+    same(`[${width}] Home order`, order.slice(0, 6), ['upcoming', 'guard', 'budgets', 'ask', 'log', 'insights']);
     await page.getByText('Eating Out').first().waitFor();
     await page.waitForFunction(() => !document.querySelector('main [aria-busy="true"]'));
     await shot('12-home');
@@ -198,7 +198,7 @@ async function skipped() {
     await page.getByRole('link', { name: 'Go to Home' }).click();
     await page.getByText(/^Fresh start/).waitFor(); // Home knows the account is empty
     const order = await homeOrder(page);
-    same('skipped: Home keeps the usual order', order, ['ask', 'insights', 'upcoming', 'goals']);
+    same('skipped: Home keeps the usual order', order, ['upcoming', 'ask', 'insights', 'goals']);
     await shot('14-skipped-home');
     const setup = await get('/onboarding');
     same('skipped: nothing was set up', [setup.rules.length, setup.goals.length, setup.budgets.length], [0, 0, 0]);

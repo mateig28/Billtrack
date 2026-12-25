@@ -49,7 +49,7 @@ await Promise.all([['dark', 375], ['light', 1280], ['light', 375], ['dark', 1280
   const { context, page, shot } = await open(theme, width);
   try {
     await demoLogin(page, base);
-    await page.goto(`${base}/future`, { waitUntil: 'networkidle' });
+    await page.goto(`${base}/future?tab=you`, { waitUntil: 'networkidle' });
     await page.getByRole('heading', { name: /meet you at 30/i }).waitFor();
     await shot('you');
     await page.getByRole('slider').first().press('ArrowRight');
@@ -86,7 +86,7 @@ if (/\/\/localhost[:/]/.test(`${base}/`)) {
     await page.request.patch(`${base}/api/auth/me`, { headers, data: { onboardingCompleted: true, birthYear: 2004 } });
     await page.goto(`${base}/welcome`);
     await page.evaluate((t) => localStorage.setItem('vireo_token', t), token);
-    await page.goto(`${base}/future`, { waitUntil: 'networkidle' });
+    await page.goto(`${base}/future?tab=you`, { waitUntil: 'networkidle' });
     await shot('new-account');
     await page.goto(`${base}/future?tab=what-if`, { waitUntil: 'networkidle' });
     await shot('new-account-what-if');

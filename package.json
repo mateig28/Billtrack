@@ -34,7 +34,8 @@
     "smoke:autosave": "node scripts/smoke-autosave.mjs",
     "smoke:notifications": "node scripts/smoke-notifications.mjs",
     "smoke:calendar": "node scripts/smoke-calendar.mjs",
-    "smoke:report": "node scripts/smoke-report.mjs"
+    "smoke:report": "node scripts/smoke-report.mjs",
+    "smoke:a11y": "node scripts/smoke-a11y.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
