@@ -2,7 +2,9 @@
 
 You are the **sole engineer** on this project. The owner (Matei) **does not write code**. He will paste short prompts like "Run 3" or "Continue". Your job is to do *everything that can be done from a terminal* yourself, and to hand him only the steps that physically require a human (a browser login, an API key, a photo, a judgment call).
 
-The full plan, specs, and the live status log live in **`docs/PLAN.md`**. Read it at the start of every session, find the first unchecked task in the run you were asked to execute, and continue from there.
+The full plan, specs, and the live status log live in **`docs/PLAN.md`**.
+
+**Phase 2 (from 25 Dec 2026):** the active plan is **`docs/PLAN-2.md`** (friends/splits/debts, voice logging, challenges, auto-save rules, notifications, calendar, monthly PDF report) with its own Status Log. Its deadlines override the Phase 1 freeze date: hard feature freeze **Sat 26 Dec 22:00**, submission **Sun 27 Dec 14:00** Romania time. Read it at the start of every session, find the first unchecked task in the run you were asked to execute, and continue from there.
 
 ---
 

@@ -19,7 +19,7 @@ async function getAvailable(userId: string): Promise<number> {
   ]);
   const sum = (type: string) => totals.find((t) => t.type === type)?._sum.amount ?? 0;
   const saved = deposits._sum.amount ?? 0;
-  return round2(sum('income') - saved - sum('expense') + splitSavings(saved, bought._sum.amount ?? 0).covered);
+  return round2(sum('income') + sum('transfer_in') - sum('transfer_out') - saved - sum('expense') + splitSavings(saved, bought._sum.amount ?? 0).covered);
 }
 
 /** The next 90 days: today's balance, known money in and out, and everyday spending. */

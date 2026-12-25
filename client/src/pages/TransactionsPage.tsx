@@ -9,7 +9,9 @@ import { useToast } from '@/context/ToastContext';
 import type { PaginatedTransactions, Transaction } from '@/types';
 import { formatDate, formatMonth } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { isMoneyIn } from '@/lib/money-direction';
 import { PageHeader } from '@/components/ui/page-header';
+import { CalendarTab } from '@/components/calendar/CalendarTab';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
@@ -197,7 +199,7 @@ export function TransactionsPage() {
       list.filter(
         (t) =>
           matchesSearch(t, q) &&
-          (typeFilter === 'all' || (typeFilter === 'income' ? t.type === 'income' : t.type !== 'income')) &&
+          (typeFilter === 'all' || t.type === typeFilter) &&
           (payFilter === 'all' || t.paymentMethod === payFilter) &&
           (catFilter.length === 0 || catFilter.includes(t.categoryId)) &&
           (sourceFilter.length === 0 || sourceFilter.includes(t.source ?? 'manual')),
@@ -211,7 +213,7 @@ export function TransactionsPage() {
     let out = 0;
     for (const t of txns) {
       if (t.type === 'income') income += t.amount;
-      else out += t.amount;
+      else if (t.type === 'expense') out += t.amount;
     }
     return { income, out, net: income - out };
   }, [txns, all, history.totals]);
@@ -332,6 +334,7 @@ export function TransactionsPage() {
       <Tabs value={tab} onValueChange={(v) => setParam('tab', v === 'transactions' ? null : v)}>
         <TabsList>
           <TabsTrigger value="transactions">Transactions</TabsTrigger>
+          <TabsTrigger value="calendar">Calendar</TabsTrigger>
           <TabsTrigger value="recurring">Recurring</TabsTrigger>
           <TabsTrigger value="subscriptions">Subscriptions</TabsTrigger>
         </TabsList>
@@ -547,6 +550,10 @@ export function TransactionsPage() {
           )}
         </TabsContent>
 
+        <TabsContent value="calendar">
+          <CalendarTab />
+        </TabsContent>
+
         <TabsContent value="recurring">
           <RecurringTab />
         </TabsContent>
@@ -603,7 +610,7 @@ export function TransactionsPage() {
         {sheet.mode === 'delete' && (
           <div className="flex items-center justify-between rounded-md border border-border bg-surface-2 px-4 py-3">
             <span className="truncate text-sm text-text-2">{formatDate(sheet.txn.date)}</span>
-            <Money amount={sheet.txn.amount} kind={sheet.txn.type === 'income' ? 'income' : 'expense'} className="font-semibold" />
+            <Money amount={sheet.txn.amount} kind={isMoneyIn(sheet.txn.type) ? 'income' : 'expense'} className="font-semibold" />
           </div>
         )}
       </Sheet>

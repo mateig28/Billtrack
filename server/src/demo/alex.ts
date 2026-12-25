@@ -6,6 +6,7 @@ import type { Prisma } from '@prisma/client';
 import { prisma } from '../db';
 import { categoryIds, requireCategory } from '../lib/category-lookup';
 import { atNoon, todayUtcNoon } from '../lib/dates';
+import { purgeSocial } from '../social/service';
 import { academicYears, alexGoals, alexImports, alexRules, alexWishlist, buildAlexTransactions, nextRuleDate } from './history';
 
 const DEMO_TTL_HOURS = 24;
@@ -13,7 +14,11 @@ const HOUR = 3_600_000;
 
 /** Remove users whose demo session has expired (cascades to all their data). */
 export async function deleteExpiredDemoUsers(): Promise<number> {
-  const { count } = await prisma.user.deleteMany({ where: { isDemo: true, demoExpiresAt: { lt: new Date() } } });
+  const expired = { isDemo: true, demoExpiresAt: { lt: new Date() } };
+  const ids = (await prisma.user.findMany({ where: expired, select: { id: true } })).map((u) => u.id);
+  if (!ids.length) return 0;
+  await purgeSocial(ids);
+  const { count } = await prisma.user.deleteMany({ where: { id: { in: ids } } });
   return count;
 }
 

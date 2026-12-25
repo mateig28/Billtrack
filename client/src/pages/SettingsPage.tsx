@@ -6,6 +6,10 @@ import { PersonalizeCard } from '@/components/settings/PersonalizeCard';
 import { AppearanceCard, ImpulseGuardCard } from '@/components/settings/PreferenceCards';
 import { CategoriesCard } from '@/components/settings/CategoriesCard';
 import { AccountCard } from '@/components/settings/AccountCard';
+import { ProfileHandleCard } from '@/components/friends/ProfileHandleCard';
+import { PaymentLinksCard } from '@/components/friends/PaymentLinksCard';
+import { NotificationSettings } from '@/components/notifications/NotificationSettings';
+import { BadgeShelf } from '@/components/challenges/BadgeShelf';
 
 export function SettingsPage() {
   const { user } = useAuth();
@@ -22,6 +26,10 @@ export function SettingsPage() {
         <>
           <ProfileCard key={user.id} user={user} />
           <PersonalizeCard user={user} />
+          <ProfileHandleCard />
+          <PaymentLinksCard />
+          <NotificationSettings />
+          <BadgeShelf />
           <div className="grid gap-6 md:grid-cols-2">
             <AppearanceCard />
             <ImpulseGuardCard key={user.id} />

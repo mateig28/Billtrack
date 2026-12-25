@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronRight, type LucideIcon } from 'lucide-react';
+import { ChevronRight, Mic, Users, type LucideIcon } from 'lucide-react';
 import { Sheet } from '@/components/ui/sheet';
 import { useAuth } from '@/context/AuthContext';
-import { DATA_CHANGED_EVENT } from '@/lib/events';
+import { DATA_CHANGED_EVENT, SPEAK_EVENT } from '@/lib/events';
 import { LOG_WAYS } from '@/lib/logging';
 import { loggingOrder } from '@/lib/personalize';
 import { TransactionForm } from '@/components/TransactionForm';
@@ -31,10 +31,14 @@ export function AddSheet({ open, onOpenChange }: AddSheetProps) {
     setManual(false);
   };
 
-  const options: Option[] = loggingOrder(user?.preferences?.logging).map((way) => {
+  const ways: Option[] = loggingOrder(user?.preferences?.logging).map((way) => {
     const { to, ...rest } = LOG_WAYS[way];
     return { ...rest, onSelect: () => { if (to) { close(); navigate(to); } else setManual(true); } };
   });
+  // Speaking sits right after whichever way comes first; splitting a bill goes last.
+  const speak: Option = { icon: Mic, label: 'Speak it', hint: 'Say it, check it, done', onSelect: () => { close(); window.dispatchEvent(new Event(SPEAK_EVENT)); } };
+  const splitBill: Option = { icon: Users, label: 'Split a bill', hint: 'Share it with friends', onSelect: () => { close(); navigate('/friends?split=new'); } };
+  const options = [ways[0], speak, ...ways.slice(1), splitBill];
 
   return (
     <Sheet

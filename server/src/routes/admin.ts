@@ -4,6 +4,7 @@ import { prisma } from '../db';
 import { authenticate, requireAdmin, AuthRequest } from '../middleware/auth';
 import { handle, parseOr400, z } from '../lib/http';
 import { isUniqueViolation, passwordField, usernameField } from '../lib/users';
+import { purgeSocial } from '../social/service';
 
 const router = Router();
 
@@ -73,6 +74,7 @@ router.delete(
       res.status(400).json({ error: "You can't delete your own account" });
       return;
     }
+    await purgeSocial([id]);
     const { count } = await prisma.user.deleteMany({ where: { id } });
     if (!count) {
       res.status(404).json({ error: 'User not found' });

@@ -16,7 +16,7 @@ const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })));
 const DashboardPage = lazy(() => loadHome().then((m) => ({ default: m.DashboardPage })));
 const TransactionsPage = lazy(() => import('./pages/TransactionsPage').then((m) => ({ default: m.TransactionsPage })));
-const SavingsPage = lazy(() => import('./pages/SavingsPage').then((m) => ({ default: m.SavingsPage })));
+const GoalsPage = lazy(() => import('./pages/GoalsPage').then((m) => ({ default: m.GoalsPage })));
 const BudgetsPage = lazy(() => import('./pages/BudgetsPage').then((m) => ({ default: m.BudgetsPage })));
 const ReportsPage = lazy(() => import('./pages/ReportsPage').then((m) => ({ default: m.ReportsPage })));
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
@@ -29,7 +29,9 @@ const OnboardingPage = lazy(() => import('./pages/OnboardingPage'));
 const ImportPage = lazy(() => import('./pages/ImportPage'));
 const SnapPage = lazy(() => import('./pages/SnapPage'));
 const FuturePage = lazy(() => import('./pages/FuturePage'));
-const WishlistPage = lazy(() => import('./pages/WishlistPage'));
+const FriendsPage = lazy(() => import('./components/friends/FriendsPage').then((m) => ({ default: m.FriendsPage })));
+const AddFriendPage = lazy(() => import('./components/friends/AddFriendPage').then((m) => ({ default: m.AddFriendPage })));
+const InboxPage = lazy(() => import('./components/notifications/InboxPage').then((m) => ({ default: m.InboxPage })));
 
 // Fetch the likely first page while the session is still being checked, instead of after it.
 // If this fails, the route asks for it again and shows its own error.
@@ -99,6 +101,8 @@ export default function App() {
                     </ProtectedRoute>
                   }
                 />
+                {/* Invite links: works signed out and signed in. */}
+                <Route path="/add/:code" element={<AddFriendPage />} />
                 {/* Hidden component gallery for QA and screenshots (not in the nav). */}
                 <Route path="/dev/ui" element={<DevUiPage />} />
 
@@ -112,11 +116,13 @@ export default function App() {
                   <Route path="/" element={<DashboardPage />} />
                   <Route path="/activity" element={<TransactionsPage />} />
                   <Route path="/future" element={<FuturePage />} />
-                  <Route path="/wishlist" element={<WishlistPage />} />
+                  <Route path="/wishlist" element={<Navigate to="/future?tab=wishlist" replace />} />
+                  <Route path="/friends" element={<FriendsPage />} />
+                  <Route path="/notifications" element={<InboxPage />} />
                   <Route path="/import" element={<ImportPage />} />
                   <Route path="/snap" element={<SnapPage />} />
                   <Route path="/budgets" element={<BudgetsPage />} />
-                  <Route path="/goals" element={<SavingsPage />} />
+                  <Route path="/goals" element={<GoalsPage />} />
                   <Route path="/reports" element={<ReportsPage />} />
                   <Route path="/settings" element={<SettingsPage />} />
                   <Route

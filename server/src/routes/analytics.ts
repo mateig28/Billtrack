@@ -30,7 +30,7 @@ router.get(
     const bought = by(purchases);
     const { savings, covered } = splitSavings(by(deposits), bought);
     const balance = (method?: Method) =>
-      flow('income', false, method) - by(deposits, method) - flow('expense', false, method) + (bought > 0 ? (covered * by(purchases, method)) / bought : 0);
+      flow('income', false, method) + flow('transfer_in', false, method) - flow('transfer_out', false, method) - by(deposits, method) - flow('expense', false, method) + (bought > 0 ? (covered * by(purchases, method)) / bought : 0);
 
     res.json({
       totalIncome: flow('income', false),

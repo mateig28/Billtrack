@@ -1,3 +1,4 @@
+import { isMoneyIn } from '@/lib/money-direction';
 import { CalendarClock } from 'lucide-react';
 import { Money } from '@/components/ui/money';
 import { Button } from '@/components/ui/button';
@@ -53,7 +54,7 @@ export function TransactionRow({ transaction: t, onOpen, onEdit, onDelete, onCom
             <SourceBadge transaction={t} />
           </span>
         </span>
-        <Money amount={t.amount} kind={t.type === 'income' ? 'income' : 'expense'} className="text-sm font-semibold" />
+        <Money amount={t.amount} kind={isMoneyIn(t.type) ? 'income' : 'expense'} className="text-sm font-semibold" />
       </button>
       {onComplete && (
         <Button size="sm" variant="secondary" onClick={onComplete} loading={completing} className="hidden sm:inline-flex">

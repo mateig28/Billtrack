@@ -17,7 +17,7 @@ import { formatDate } from '@/lib/format';
 
 const HISTORY_PREVIEW = 4;
 
-export default function WishlistPage() {
+export default function WishlistPage({ embedded = false }: { embedded?: boolean }) {
   const { state, reload } = useWishlist();
   const { showToast } = useToast();
   const now = useNow();
@@ -181,7 +181,7 @@ export default function WishlistPage() {
         eyebrow="Impulse Guard"
         title="Wishlist"
         description="Park it, wait, then decide. Your money isn’t going anywhere."
-        className="hidden lg:flex"
+        className={embedded ? 'hidden' : 'hidden lg:flex'}
         actions={
           <Button onClick={() => setAddOpen(true)}>
             <Plus aria-hidden="true" /> Add to wishlist

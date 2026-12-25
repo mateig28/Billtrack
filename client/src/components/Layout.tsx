@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { LogOut, Plus } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
@@ -15,9 +15,37 @@ import { DemoBanner } from './shell/DemoBanner';
 import { RouteError } from './RouteError';
 import { ChatProvider } from './future/chat/ChatProvider';
 import { useWishlistBadge } from './wishlist/useWishlistBadge';
+import { useFriendsBadge } from './friends/useFriendsBadge';
+import { NotificationBell } from './notifications/NotificationBell';
+import { SPEAK_EVENT } from '@/lib/events';
 
 const AddSheet = lazySheet(() => import('./shell/AddSheet').then((m) => m.AddSheet));
 const ProfileSheet = lazySheet(() => import('./shell/ProfileSheet').then((m) => m.ProfileSheet));
+const VoiceSheet = lazySheet(() => import('./voice/VoiceSheet').then((m) => m.VoiceSheet));
+
+/** Holding the + button goes straight to "Speak it". */
+function useLongPress(onLong: () => void, onShort: () => void) {
+  const timer = useRef<number | undefined>(undefined);
+  const fired = useRef(false);
+  const cancel = () => window.clearTimeout(timer.current);
+  return {
+    onPointerDown: () => {
+      fired.current = false;
+      timer.current = window.setTimeout(() => {
+        fired.current = true;
+        onLong();
+      }, 500);
+    },
+    onPointerUp: cancel,
+    onPointerLeave: cancel,
+    onPointerCancel: cancel,
+    onContextMenu: (e: MouseEvent) => e.preventDefault(),
+    onClick: () => {
+      if (!fired.current) onShort();
+      fired.current = false;
+    },
+  };
+}
 
 function PageFallback() {
   return (
@@ -35,7 +63,7 @@ function NavBadge({ count, className }: { count: number; className?: string }) {
   return (
     <span className={cn('grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-xs font-semibold tabular text-on-brand', className)}>
       <span aria-hidden="true">{count > 9 ? '9+' : count}</span>
-      <span className="sr-only">, {count} ready to decide</span>
+      <span className="sr-only">, {count} waiting for you</span>
     </span>
   );
 }
@@ -86,6 +114,20 @@ export function Layout() {
   const { pathname } = useLocation();
   const [addOpen, setAddOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [voiceOpen, setVoiceOpen] = useState(false);
+  const fab = useLongPress(
+    () => setVoiceOpen(true),
+    () => setAddOpen(true),
+  );
+
+  useEffect(() => {
+    const speak = () => {
+      setAddOpen(false);
+      setVoiceOpen(true);
+    };
+    window.addEventListener(SPEAK_EVENT, speak);
+    return () => window.removeEventListener(SPEAK_EVENT, speak);
+  }, []);
   // Remount the current page when data changes elsewhere (e.g. after adding a transaction) so it refetches.
   const [dataVersion, setDataVersion] = useState(0);
 
@@ -100,7 +142,8 @@ export function Layout() {
   }, [pathname]);
 
   const readyWishes = useWishlistBadge();
-  const badgeFor = (item: NavItem) => (item.to === '/wishlist' ? readyWishes : 0);
+  const friendsBadge = useFriendsBadge();
+  const badgeFor = (item: NavItem) => (item.to === '/future' ? readyWishes : item.to === '/friends' ? friendsBadge : 0);
   const moreItems = MORE_NAV.filter((n) => !n.adminOnly || isAdmin);
   const [tabsLeft, tabsRight] = [PRIMARY_NAV.slice(0, 2), PRIMARY_NAV.slice(2)];
 
@@ -116,10 +159,11 @@ export function Layout() {
 
         {/* Desktop sidebar */}
         <aside className="fixed inset-y-0 left-0 z-30 hidden w-(--sidebar-w) flex-col border-r border-border bg-surface lg:flex">
-          <div className="flex h-20 items-center px-6">
+          <div className="flex h-20 items-center justify-between pr-4 pl-6">
             <NavLink to="/" aria-label="Vireo home">
               <Logo variant="lockup" className="h-8" />
             </NavLink>
+            <NotificationBell />
           </div>
           <div className="px-4">
             <Button block onClick={() => setAddOpen(true)}>
@@ -158,6 +202,7 @@ export function Layout() {
             <Logo variant="mark" className="h-7" />
           </NavLink>
           <h1 className="min-w-0 flex-1 truncate text-base font-semibold text-text">{titleForPath(pathname)}</h1>
+          <NotificationBell />
           <button
             type="button"
             onClick={() => setProfileOpen(true)}
@@ -192,9 +237,9 @@ export function Layout() {
             <div className="flex flex-1 items-center justify-center">
               <button
                 type="button"
-                onClick={() => setAddOpen(true)}
+                {...fab}
                 aria-label="Add"
-                className="-mt-6 grid size-14 place-items-center rounded-full bg-brand text-on-brand shadow-float ring-4 ring-bg outline-none transition-transform duration-(--dur-fast) ease-vireo hover:bg-brand-strong active:scale-95 focus-visible:ring-brand-soft"
+                className="-mt-6 touch-none select-none grid size-14 place-items-center rounded-full bg-brand text-on-brand shadow-float ring-4 ring-bg outline-none transition-transform duration-(--dur-fast) ease-vireo hover:bg-brand-strong active:scale-95 focus-visible:ring-brand-soft"
               >
                 <Plus className="size-6" strokeWidth={2} aria-hidden="true" />
               </button>
@@ -206,6 +251,7 @@ export function Layout() {
         </nav>
 
         <AddSheet open={addOpen} onOpenChange={setAddOpen} />
+        <VoiceSheet open={voiceOpen} onOpenChange={setVoiceOpen} />
         <ProfileSheet open={profileOpen} onOpenChange={setProfileOpen} />
       </div>
     </ChatProvider>

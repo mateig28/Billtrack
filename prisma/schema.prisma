@@ -35,6 +35,19 @@ model User {
   preferences         Json?
   isDemo              Boolean   @default(false)
   demoExpiresAt       DateTime?
+  // Public @handle (lowercase) and friend code; the login username is never shown to others
+  handle              String?   @unique
+  friendCode          String?   @unique
+  // { revolut?, paypal?, iban? }
+  paymentLinks        Json?
+  // A scripted test friend: cannot log in
+  isBot               Boolean   @default(false)
+  botPersona          String?
+  // The demo account a demo bot belongs to
+  demoOwnerId         String?
+  // IANA name, used for quiet hours and the weekly recap
+  timezone            String?
+  notificationPrefs   Json?
 
   transactions    Transaction[]
   budgets         MonthlyBudget[]
@@ -47,8 +60,15 @@ model User {
   wishlist        WishlistItem[]
   chatMessages    ChatMessage[]
   dismissals      Dismissal[]
+  guests          Guest[]
+  notifications   Notification[]
+  pushSubs        PushSubscription[]
+  autoRules       AutoRule[]
+  badges          Badge[]
+  challenges      ChallengeParticipant[]
 
   @@index([isDemo, demoExpiresAt])
+  @@index([demoOwnerId])
 }
 
 model Category {
@@ -114,7 +134,10 @@ model Transaction {
   // For recurring idempotency
   occurrenceDate  DateTime?
   aiCategorized   Boolean        @default(false)
+  // Set on rows written by friends features ("exp:<id>", "pay:<id>", "debt:<id>"); those rows aren't edited by hand
+  sharedRef       String?
 
+  @@index([sharedRef])
   @@unique([userId, importHash])
   @@unique([recurringRuleId, occurrenceDate])
   @@index([userId, date])
@@ -280,4 +303,293 @@ model AiCache {
   expiresAt DateTime?
 
   @@index([expiresAt])
+}
+
+// ---------------------------------------------------------------------------
+// Friends, groups, split bills and debts.
+// A "party" is a user id, or "g:<guestId>" for someone who isn't on Vireo.
+// ---------------------------------------------------------------------------
+
+model Friendship {
+  id          String   @id @default(cuid())
+  // the two user ids, sorted and joined with ":" so a pair exists once
+  pairKey     String   @unique
+  requesterId String
+  addresseeId String
+  // pending | accepted | blocked
+  status      String   @default("pending")
+  blockedById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([requesterId])
+  @@index([addresseeId])
+}
+
+model Guest {
+  id           String   @id @default(cuid())
+  ownerId      String
+  owner        User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name         String
+  // set when the guest joins Vireo and the two are linked
+  linkedUserId String?
+  createdAt    DateTime @default(now())
+
+  @@index([ownerId])
+}
+
+model Group {
+  id        String        @id @default(cuid())
+  name      String
+  emoji     String        @default("👥")
+  // flat | trip | friends | other
+  type      String        @default("friends")
+  ownerId   String
+  closedAt  DateTime?
+  createdAt DateTime      @default(now())
+  members   GroupMember[]
+  bills     GroupBill[]
+
+  @@index([ownerId])
+}
+
+model GroupMember {
+  id      String    @id @default(cuid())
+  groupId String
+  group   Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  party   String
+  joinedAt DateTime @default(now())
+  leftAt  DateTime?
+
+  @@unique([groupId, party])
+  @@index([party])
+}
+
+// A repeating shared bill. amount = null: a monthly reminder to enter this month's figure.
+model GroupBill {
+  id          String   @id @default(cuid())
+  groupId     String
+  group       Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  creatorId   String
+  payer       String
+  name        String
+  amount      Float?
+  categoryId  String
+  dayOfMonth  Int
+  nextDate    DateTime
+  // parties it is split between, equally
+  parties     Json
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  @@index([groupId])
+  @@index([active, nextDate])
+}
+
+model SharedExpense {
+  id          String         @id @default(cuid())
+  creatorId   String
+  payer       String
+  groupId     String?
+  amount      Float
+  currency    String
+  description String
+  categoryId  String
+  date        DateTime
+  // equal | exact | percent | shares | items
+  method      String         @default("equal")
+  items       Json?
+  note        String?
+  // the payer's existing transaction this was split from, restored if the split is removed
+  sourceTxId  String?
+  // idempotency for recurring group bills ("bill:<id>:2026-12")
+  dedupeKey   String?        @unique
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  shares      ExpenseShare[]
+
+  @@index([creatorId])
+  @@index([payer])
+  @@index([groupId])
+}
+
+model ExpenseShare {
+  id          String        @id @default(cuid())
+  expenseId   String
+  expense     SharedExpense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  party       String
+  amount      Float
+  // pending | accepted | disputed
+  status      String        @default("pending")
+  disputeNote String?
+  respondedAt DateTime?
+
+  @@unique([expenseId, party])
+  @@index([party, status])
+}
+
+// Every amount one party owes another, from a split or written down by hand. The single source of balances.
+model Debt {
+  id           String    @id @default(cuid())
+  creditor     String
+  debtor       String
+  amount       Float
+  paid         Float     @default(0)
+  forgiven     Float     @default(0)
+  currency     String
+  reason       String
+  dueDate      DateTime?
+  // none | before | on | overdue
+  reminder     String    @default("on")
+  // [{ amount, dueDate }] when paid back in parts
+  installments Json?
+  expenseId    String?
+  groupId      String?
+  createdById  String
+  disputeNote  String?
+  nudgedAt     DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([creditor])
+  @@index([debtor])
+  @@index([expenseId])
+  @@index([groupId])
+  @@index([dueDate])
+}
+
+model Payment {
+  id          String    @id @default(cuid())
+  fromParty   String
+  toParty     String
+  amount      Float
+  currency    String
+  // cash | bank | revolut | paypal | other
+  method      String    @default("cash")
+  // pending | confirmed | rejected
+  status      String    @default("pending")
+  note        String?
+  // [{ debtId, amount }] applied when confirmed
+  allocations Json
+  groupId     String?
+  createdById String
+  createdAt   DateTime  @default(now())
+  confirmedAt DateTime?
+
+  @@index([fromParty])
+  @@index([toParty])
+  @@index([status, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Challenges, auto-save, notifications
+// ---------------------------------------------------------------------------
+
+model Challenge {
+  id           String                 @id @default(cuid())
+  // key in the catalog (code), or "custom"
+  key          String
+  creatorId    String
+  title        String
+  config       Json
+  startDate    DateTime
+  endDate      DateTime
+  createdAt    DateTime               @default(now())
+  participants ChallengeParticipant[]
+
+  @@index([creatorId])
+}
+
+model ChallengeParticipant {
+  id          String    @id @default(cuid())
+  challengeId String
+  challenge   Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // invited | active | declined | won | lost | left
+  status      String    @default("active")
+  // 0..100
+  progress    Int       @default(0)
+  // [{ from, emoji, at }]
+  reactions   Json?
+  finishedAt  DateTime?
+
+  @@unique([challengeId, userId])
+  @@index([userId, status])
+}
+
+model Badge {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  key        String
+  unlockedAt DateTime @default(now())
+
+  @@unique([userId, key])
+}
+
+model AutoRule {
+  id         String        @id @default(cuid())
+  userId     String
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // payday_percent | payday_fixed | roundup | guilty_tax | sweep
+  type       String
+  goalId     String?
+  config     Json
+  capMonthly Float?
+  active     Boolean       @default(true)
+  createdAt  DateTime      @default(now())
+  runs       AutoRuleRun[]
+
+  @@index([userId, active])
+}
+
+model AutoRuleRun {
+  id        String   @id @default(cuid())
+  ruleId    String
+  rule      AutoRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  userId    String
+  periodKey String
+  amount    Float
+  depositId String?
+  // applied | skipped | undone
+  status    String   @default("applied")
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@unique([ruleId, periodKey])
+  @@index([userId, createdAt])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  body      String
+  // in-app path, e.g. "/friends?tab=debts"
+  link      String?
+  dedupeKey String?
+  readAt    DateTime?
+  // null = no push sent yet; holdUntil = waiting for quiet hours to end
+  pushedAt  DateTime?
+  holdUntil DateTime?
+  createdAt DateTime  @default(now())
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, createdAt])
+  @@index([holdUntil])
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
 }

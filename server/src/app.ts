@@ -22,6 +22,13 @@ import wishlistRoutes from './routes/wishlist';
 import subscriptionRoutes from './routes/subscriptions';
 import insightRoutes from './routes/insights';
 import roastRoutes from './routes/roast';
+import socialRoutes from './routes/social';
+import voiceRoutes from './routes/voice';
+import challengeRoutes from './routes/challenges';
+import autosaveRoutes from './routes/autosave';
+import notificationRoutes from './routes/notifications';
+import calendarRoutes from './routes/calendar';
+import monthlyReportRoutes from './routes/monthlyReport';
 import recurringRoutes, { cronRouter, lazyRecurring } from './routes/recurring';
 
 dotenv.config({ path: path.resolve(process.cwd(), '../.env') });
@@ -56,6 +63,14 @@ app.use('/api/wishlist', wishlistRoutes);
 app.use('/api/subscriptions', subscriptionRoutes);
 app.use('/api/insights', insightRoutes);
 app.use('/api/roast', roastRoutes);
+
+app.use('/api/social', socialRoutes);
+app.use('/api/voice', voiceRoutes);
+app.use('/api/challenges', challengeRoutes);
+app.use('/api/autosave', autosaveRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/calendar', calendarRoutes);
+app.use('/api/reports', monthlyReportRoutes);
 
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true });

@@ -5,6 +5,7 @@ import { authenticate, AuthRequest } from '../middleware/auth';
 import { amountField, categoryOfType, dateField, monthQuery, ownsSubcategory, pageQuery, paymentMethodField, WRONG_CATEGORY, WRONG_SUBCATEGORY } from '../lib/fields';
 import { handle, parseOr400, z } from '../lib/http';
 import { monthRange } from '../lib/dates';
+import { SHARED_ROW_MESSAGE } from '../social/constants';
 
 const router = Router();
 const include = { category: true, subcategory: true } as const;
@@ -136,6 +137,10 @@ router.put(
       res.status(404).json(NOT_FOUND);
       return;
     }
+    if (existing.sharedRef) {
+      res.status(409).json({ error: SHARED_ROW_MESSAGE });
+      return;
+    }
     const categoryId = body.categoryId ?? existing.categoryId;
     if ((body.categoryId || body.type) && !(await categoryOfType(categoryId, body.type ?? existing.type))) {
       res.status(400).json(WRONG_CATEGORY);
@@ -175,7 +180,12 @@ router.delete(
   '/transactions/:id',
   authenticate,
   handle<AuthRequest>(async (req, res) => {
-    const { count } = await prisma.transaction.deleteMany({ where: { id: req.params.id, userId: req.user!.userId } });
+    const where = { id: req.params.id, userId: req.user!.userId };
+    if (await prisma.transaction.count({ where: { ...where, sharedRef: { not: null } } })) {
+      res.status(409).json({ error: SHARED_ROW_MESSAGE });
+      return;
+    }
+    const { count } = await prisma.transaction.deleteMany({ where });
     if (!count) {
       res.status(404).json(NOT_FOUND);
       return;

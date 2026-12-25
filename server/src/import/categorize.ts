@@ -1,3 +1,4 @@
+import { FRIENDS_CATEGORY } from '../social/constants';
 import { z } from 'zod';
 import { prisma } from '../db';
 import { aiObject } from '../ai/generate';
@@ -97,7 +98,7 @@ const aiSchema = z.object({
  */
 export async function categorize(userId: string, items: CategorizeItem[], budgetMs = 45_000): Promise<{ suggestions: Suggestion[]; aiUsed: boolean; aiError: AiError | null }> {
   const deadline = Date.now() + budgetMs;
-  const cats = await prisma.category.findMany({ select: { id: true, name: true, type: true }, orderBy: { sortOrder: 'asc' } });
+  const cats = await prisma.category.findMany({ where: { name: { not: FRIENDS_CATEGORY } }, select: { id: true, name: true, type: true }, orderBy: { sortOrder: 'asc' } });
   const rules = await prisma.merchantRule.findMany({ where: { userId, pattern: { in: items.map((i) => i.merchantKey) } }, include: { category: true } });
   const ruleMap = new Map(rules.map((r) => [r.pattern, r]));
 

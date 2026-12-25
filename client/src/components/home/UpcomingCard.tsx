@@ -1,3 +1,4 @@
+import { isMoneyIn } from '@/lib/money-direction';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarClock, Repeat } from 'lucide-react';
@@ -51,7 +52,7 @@ export function UpcomingCard({ planned }: { planned: Section<Transaction[]> }) {
       name: t.note?.trim() || t.category.name,
       sub: 'Planned',
       amount: t.amount,
-      type: t.type,
+      type: isMoneyIn(t.type) ? 'income' : 'expense',
       category: t.category,
       planned: true,
     })),

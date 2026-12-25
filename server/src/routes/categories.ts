@@ -3,6 +3,8 @@ import { prisma } from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { handle, parseOr400, z } from '../lib/http';
 
+import { FRIENDS_CATEGORY } from '../social/constants';
+
 const router = Router();
 const NOT_FOUND = { error: 'Subcategory not found' };
 
@@ -23,6 +25,7 @@ router.get(
     await ensureUserSubcategories(userId);
     res.json(
       await prisma.category.findMany({
+        where: { name: { not: FRIENDS_CATEGORY } },
         include: { subcategories: { where: { userId }, orderBy: { sortOrder: 'asc' } } },
         orderBy: { sortOrder: 'asc' },
       }),

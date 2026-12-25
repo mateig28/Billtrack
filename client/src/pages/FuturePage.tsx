@@ -9,13 +9,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { FutureYouTab, INITIAL_FUTURE_YOU, type FutureYouState } from '@/components/future/FutureYouTab';
 import { useFutureOverview } from '@/components/future/useFutureOverview';
 import { INITIAL_WHAT_IF, WhatIfTab, type WhatIfState } from '@/components/future/WhatIfTab';
+import WishlistPage from '@/pages/WishlistPage';
 import { ForecastTab } from '@/components/future/forecast/ForecastTab';
 import { EMPTY_AFFORD, type AffordForm } from '@/components/future/forecast/types';
 
 export default function FuturePage() {
   const [params, setParams] = useSearchParams();
   const requested = params.get('tab');
-  const tab = requested === 'what-if' || requested === 'forecast' ? requested : 'you';
+  const tab = requested === 'what-if' || requested === 'forecast' || requested === 'wishlist' ? requested : 'you';
   const { data, error, loading, reload, setGoalDeadline } = useFutureOverview();
   // Kept here so choices survive switching tabs.
   const [futureYou, setFutureYou] = useState<FutureYouState>(INITIAL_FUTURE_YOU);
@@ -31,14 +32,19 @@ export default function FuturePage() {
           <TabsTrigger value="you">Future You</TabsTrigger>
           <TabsTrigger value="what-if">What-if</TabsTrigger>
           <TabsTrigger value="forecast">Forecast</TabsTrigger>
+          <TabsTrigger value="wishlist">Wishlist</TabsTrigger>
         </TabsList>
 
         <TabsContent value="forecast">
           <ForecastTab form={afford} onForm={(patch) => setAfford((s) => ({ ...s, ...patch }))} />
         </TabsContent>
 
+        <TabsContent value="wishlist">
+          <WishlistPage embedded />
+        </TabsContent>
+
         {/* Every tab keeps its panel, so the tab buttons always point at something. */}
-        {tab === 'forecast' ? null : loading ? (
+        {tab === 'forecast' || tab === 'wishlist' ? null : loading ? (
           <TabsContent value={tab}>
             <FutureSkeleton />
           </TabsContent>
@@ -67,7 +73,7 @@ export default function FuturePage() {
         )}
       </Tabs>
 
-      <p className="text-center text-caption text-text-3">{tab === 'forecast' ? 'An estimate, not a promise. Not financial advice.' : 'Educational simulation. Not financial advice.'}</p>
+      {tab !== 'wishlist' && <p className="text-center text-caption text-text-3">{tab === 'forecast' ? 'An estimate, not a promise. Not financial advice.' : 'Educational simulation. Not financial advice.'}</p>}
     </div>
   );
 }

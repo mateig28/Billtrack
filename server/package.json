@@ -11,12 +11,16 @@
   },
   "dependencies": {
     "@ai-sdk/google": "^3.0.156",
+    "@fontsource/fraunces": "^5.3.2",
+    "@fontsource/inter": "^5.3.2",
     "@prisma/client": "^5.22.0",
     "ai": "^6.0.352",
     "bcrypt": "^5.1.1",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "jsonwebtoken": "^9.0.2",
+    "pdfkit": "^0.21.0",
+    "web-push": "^4.0.0",
     "zod": "^4.6.7"
   },
   "prisma": {
@@ -27,6 +31,8 @@
     "@types/express": "^4.17.21",
     "@types/jsonwebtoken": "^9.0.7",
     "@types/node": "^22.10.2",
+    "@types/pdfkit": "^0.17.7",
+    "@types/web-push": "^3.6.4",
     "nodemon": "^3.1.9",
     "prisma": "^5.22.0",
     "ts-node": "^10.9.2",

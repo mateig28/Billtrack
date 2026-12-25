@@ -1,5 +1,5 @@
 import {
-  Activity, ChartPie, Heart, House, Settings, ShieldCheck, Sparkles, Target, Wallet, type LucideIcon,
+  Activity, ChartPie, House, Settings, ShieldCheck, Sparkles, Target, Users, Wallet, type LucideIcon,
 } from 'lucide-react';
 
 export interface NavItem {
@@ -15,8 +15,8 @@ export interface NavItem {
 export const PRIMARY_NAV: NavItem[] = [
   { to: '/', label: 'Home', icon: House },
   { to: '/activity', label: 'Activity', icon: Activity },
+  { to: '/friends', label: 'Friends', icon: Users },
   { to: '/future', label: 'Future', icon: Sparkles, title: 'Future you' },
-  { to: '/wishlist', label: 'Wishlist', icon: Heart },
 ];
 
 /** Profile sheet (mobile) and the second sidebar group (desktop). */
@@ -31,6 +31,7 @@ export const MORE_NAV: NavItem[] = [
 const EXTRA_TITLES: Record<string, string> = {
   '/import': 'Import a statement',
   '/snap': 'Snap & Track',
+  '/notifications': 'Notifications',
 };
 
 export function titleForPath(pathname: string): string {

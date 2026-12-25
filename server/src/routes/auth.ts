@@ -6,6 +6,7 @@ import { handle, parseOr400, rateLimit, z } from '../lib/http';
 import { isUniqueViolation, passwordField, signToken, toPublicUser, usernameField } from '../lib/users';
 import { MAX_AMOUNT } from '../lib/fields';
 import { isAdultBirthYear } from '../lib/age';
+import { purgeSocial } from '../social/service';
 
 const router = Router();
 
@@ -168,6 +169,7 @@ router.delete(
       res.status(400).json({ error: 'You’re the only admin. Make someone else admin before deleting this account.' });
       return;
     }
+    await purgeSocial([userId]);
     await prisma.user.delete({ where: { id: userId } });
     res.status(204).end();
   }),

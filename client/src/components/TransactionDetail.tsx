@@ -1,3 +1,4 @@
+import { isMoneyIn } from '@/lib/money-direction';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarClock, CheckCircle2, ChevronRight, Pencil, Repeat, Trash2 } from 'lucide-react';
@@ -96,7 +97,8 @@ export function TransactionDetailContent({ transaction, onEdit, onDelete, onComp
   const canRepeat = !!onRecurringCreated && !repeats && !t.isPending && t.type !== 'savings';
   const title = transactionTitle(t);
   const pay = paymentLabel(t.paymentMethod);
-  const typeLabel = t.type === 'income' ? 'Money in' : t.type === 'savings' ? 'To savings' : 'Money out';
+  const typeLabel = isMoneyIn(t.type) ? 'Money in' : t.type === 'savings' ? 'To savings' : 'Money out';
+  const shared = !!(t as { sharedRef?: string | null }).sharedRef;
 
   return (
     <div className="flex flex-col gap-5">
@@ -106,13 +108,13 @@ export function TransactionDetailContent({ transaction, onEdit, onDelete, onComp
           <p className="text-sm text-text-2">{title}</p>
           <Money
             amount={t.amount}
-            kind={t.type === 'income' ? 'income' : t.type === 'savings' ? 'savings' : 'expense'}
+            kind={isMoneyIn(t.type) ? 'income' : t.type === 'savings' ? 'savings' : 'expense'}
             display
             className="text-4xl"
           />
         </div>
         <div className="flex flex-wrap justify-center gap-1.5">
-          <Badge tone={t.type === 'income' ? 'positive' : 'neutral'}>{typeLabel}</Badge>
+          <Badge tone={isMoneyIn(t.type) ? 'positive' : 'neutral'}>{typeLabel}</Badge>
           {t.isPending && (
             <Badge tone="caution">
               <CalendarClock aria-hidden="true" /> Planned
@@ -159,7 +161,23 @@ export function TransactionDetailContent({ transaction, onEdit, onDelete, onComp
         />
       )}
 
-      {(onEdit || onDelete || onComplete) && (
+      {shared && (
+        <Link
+          to="/friends"
+          className="flex min-h-12 items-center gap-3 rounded-lg border border-border px-3.5 py-2.5 text-sm text-text-2 outline-none transition-colors hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <span className="flex-1">Shared with friends. Change it from Friends.</span>
+          <ChevronRight className="size-4 shrink-0 text-text-3" aria-hidden="true" />
+        </Link>
+      )}
+      {!shared && t.type === 'expense' && !t.isPending && (
+        <Link to={`/friends?split=${t.id}`} className="flex min-h-12 items-center gap-3 rounded-lg border border-border px-3.5 py-2.5 text-sm text-text-2 outline-none transition-colors hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring">
+          <span className="flex-1">Split this with friends</span>
+          <ChevronRight className="size-4 shrink-0 text-text-3" aria-hidden="true" />
+        </Link>
+      )}
+
+      {!shared && (onEdit || onDelete || onComplete) && (
         <div className="flex flex-col gap-2">
           {onComplete && t.isPending && (
             <Button block size="lg" onClick={onComplete} loading={completing}>

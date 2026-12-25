@@ -48,7 +48,10 @@ export interface Category {
 
 export interface Transaction {
   id: string;
-  type: 'income' | 'expense' | 'savings';
+  /** Transfers are money moving between friends: they change the balance, not spending or income. */
+  type: 'income' | 'expense' | 'savings' | 'transfer_in' | 'transfer_out';
+  /** Set on rows written by splits and debts; they're changed from Friends. */
+  sharedRef?: string | null;
   amount: number;
   currency: string;
   note: string | null;

@@ -8,6 +8,7 @@ import { amountField, categoryOfType, dateField, ownsSubcategory, WRONG_CATEGORY
 import { deleteExpiredDemoUsers } from '../demo/alex';
 import { deleteExpiredCache } from '../ai/cache';
 import { anchorOf, materializeDue, materializeDueThrottled, materializeAllDue, monthlyAmount, nextOccurrence, occurrencesUntil } from '../recurring/engine';
+import { runHourly } from '../jobs/hourly';
 
 const router = Router();
 
@@ -225,6 +226,17 @@ export function lazyRecurring(req: Request, _res: Response, next: NextFunction) 
 
 /** GET /api/cron/recurring — Vercel Cron, once a day (Authorization: Bearer CRON_SECRET). Also clears out what has expired. */
 export const cronRouter = Router();
+cronRouter.get(
+  '/hourly',
+  handle(async (req, res) => {
+    const secret = process.env.CRON_SECRET;
+    if (!secret || req.headers.authorization !== `Bearer ${secret}`) {
+      res.status(401).json({ error: 'Not allowed' });
+      return;
+    }
+    res.json(await runHourly());
+  }),
+);
 cronRouter.get(
   '/recurring',
   handle(async (req, res) => {

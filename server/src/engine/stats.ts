@@ -20,5 +20,5 @@ export async function getTypicalMonth(userId: string, declaredIncome: number | n
 export async function getMoneyOnHand(userId: string): Promise<number> {
   const totals = await prisma.transaction.groupBy({ by: ['type'], where: { userId, isPending: false }, _sum: { amount: true } });
   const sum = (type: string) => totals.find((t) => t.type === type)?._sum.amount ?? 0;
-  return round2(Math.max(0, sum('income') - sum('expense')));
+  return round2(Math.max(0, sum('income') + sum('transfer_in') - sum('expense') - sum('transfer_out')));
 }

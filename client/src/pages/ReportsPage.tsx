@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowDownLeft, ArrowUpRight, BarChart3, ChevronLeft, ChevronRight, Flame, PiggyBank, RotateCw, Scale } from 'lucide-react';
 import { RoastSheet } from '@/components/roast/RoastSheet';
 import { PageHeader } from '@/components/ui/page-header';
+import { MonthlyReportButton } from '@/components/reports/MonthlyReportButton';
 import { Card, CardDescription, CardHeader, CardLabel, CardTitle } from '@/components/ui/card';
 import { StatCard } from '@/components/ui/stat-card';
 import { Money } from '@/components/ui/money';
@@ -200,9 +201,12 @@ export function ReportsPage() {
         title="Reports"
         description="Where your money came from, where it went, and how this month stacks up."
         actions={
-          <Button variant="secondary" onClick={() => setRoastOpen(true)}>
-            <Flame aria-hidden="true" /> Roast my month
-          </Button>
+          <>
+            <MonthlyReportButton month={month} year={year} />
+            <Button variant="secondary" onClick={() => setRoastOpen(true)}>
+              <Flame aria-hidden="true" /> Roast my month
+            </Button>
+          </>
         }
       />
       <RoastSheet open={roastOpen} onOpenChange={setRoastOpen} initialMonth={`${year}-${String(month).padStart(2, '0')}`} />

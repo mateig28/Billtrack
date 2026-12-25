@@ -123,6 +123,8 @@ export function buildMonthlyStats(rows: MoneyRow[], months: number, now = new Da
   for (const r of rows) {
     const s = index.get(monthKey(r.date));
     if (!s) continue;
+    // Money moving between people is neither income nor spending.
+    if (r.type !== 'income' && r.type !== 'expense') continue;
     s.count += 1;
     if (r.type === 'income') s.income += r.amount;
     else {

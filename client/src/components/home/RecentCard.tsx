@@ -1,3 +1,4 @@
+import { isMoneyIn } from '@/lib/money-direction';
 import { Link } from 'react-router-dom';
 import { Money } from '@/components/ui/money';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -41,7 +42,7 @@ function TxnRow({ txn, to = '/activity' }: { txn: Transaction; to?: string }) {
       </span>
       <Money
         amount={txn.amount}
-        kind={txn.type === 'income' ? 'income' : txn.type === 'savings' ? 'savings' : 'expense'}
+        kind={isMoneyIn(txn.type) ? 'income' : txn.type === 'savings' ? 'savings' : 'expense'}
         className="text-sm font-semibold"
       />
     </Link>

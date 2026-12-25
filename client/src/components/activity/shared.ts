@@ -1,5 +1,6 @@
 import { categoryColor } from '@/lib/categories';
 import type { Transaction } from '@/types';
+import { isMoneyIn } from '@/lib/money-direction';
 
 /** Transactions as the API returns them now (newer fields are optional so older rows still type-check). */
 export type ActivityTransaction = Transaction & {
@@ -34,7 +35,7 @@ export function transactionTitle(t: ActivityTransaction): string {
 
 /** Signed amount for totals: income +, expense/savings −. */
 export function signedAmount(t: Pick<Transaction, 'type' | 'amount'>): number {
-  return t.type === 'income' ? t.amount : -t.amount;
+  return isMoneyIn(t.type) ? t.amount : -t.amount;
 }
 
 /** Local YYYY-MM-DD for a date (no UTC shift). */
