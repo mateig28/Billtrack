@@ -1,4 +1,24 @@
-# Video script — “A month in Alex's life” (2:30)
+# Video script
+
+## The produced video (2:42)
+
+`vireo-demo.mp4` (16:9) and `vireo-reel-vertical.mp4` (9:16, 42 s) are built from screen recordings of the live demo. They live outside this repository, in the `Vireo-video` folder on the Desktop, with the voiceover text (`voiceover-script.txt`), captions (`vireo-demo.srt`) and the Remotion source (`project/`).
+
+| Time | Scene |
+|---|---|
+| 0:00 | Story: payday to "Sound familiar?" |
+| 0:18 | Meet Vireo |
+| 0:23 | Before (Billtrack), then one week later |
+| 0:32 | Logging: receipt, statement, voice |
+| 1:02 | Friends: flat group, split, nudge and part payment |
+| 1:28 | Where it's going: forecast, calendar, subscriptions, insights, PDF report |
+| 1:58 | Future you: chat, age 30, challenges and auto-save, Impulse Guard |
+| 2:26 | Setup, light theme, notifications |
+| 2:31 | Three numbers, then the end card |
+
+To use a recorded voice instead of the draft: save it as `voiceover-human.wav` (same script, same timings) in `Vireo-video`, then run `npm run mix` in `Vireo-video/project`.
+
+The shot list below is the earlier plan for recording by hand, kept as a fallback.
 
 ## Before you record
 
