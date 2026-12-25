@@ -12,7 +12,8 @@ import { parseAmount } from '@/lib/amount';
 import { formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { Category } from '@/types';
-import { changed, useLoad, type Contact, type Expense, type Group, type GroupSummary, type Person } from './api';
+import { dataChanged } from '@/lib/events';
+import { useLoad, type Contact, type Expense, type Group, type GroupSummary, type Person } from './api';
 import { splitAmount, type SplitMethod } from './shared';
 import { GuestAdder, PeopleChips } from './PeoplePicker';
 import { Loading, selectClass } from './parts';
@@ -147,7 +148,7 @@ function SplitForm({ preset, categories, contacts, groups, source, onDone }: For
     };
     try {
       const { data } = edit ? await api.put<{ id: string }>(`/social/expenses/${edit.id}`, payload) : await api.post<{ id: string }>('/social/expenses', payload);
-      changed();
+      dataChanged();
       onDone(data.id);
     } catch (err) {
       setError(apiErrorMessage(err));

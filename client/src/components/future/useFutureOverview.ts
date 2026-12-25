@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import api, { apiErrorMessage } from '@/lib/api';
+import { useDataChanged } from '@/lib/events';
 import type { FutureOverview } from './types';
 
 /** Loads the numbers Future You and What-if start from. */
@@ -20,6 +21,8 @@ export function useFutureOverview() {
   useEffect(() => {
     load();
   }, [load]);
+
+  useDataChanged(load);
 
   /** Reflects a goal's new target date without refetching everything. */
   const setGoalDeadline = useCallback((goalId: string, deadline: string) => {

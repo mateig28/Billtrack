@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { formatDelay } from '@/lib/format';
 import { ExternalLink, Target, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -34,7 +33,6 @@ interface WishCardProps {
 }
 
 export function WishCard({ item, now, busy, onBuy, onSkip, onRemove }: WishCardProps) {
-  const [confirmRemove, setConfirmRemove] = useState(false);
   const start = new Date(item.createdAt).getTime();
   const end = new Date(item.cooldownEndsAt).getTime();
   const ready = item.status === 'ready' || end <= now;
@@ -54,15 +52,9 @@ export function WishCard({ item, now, busy, onBuy, onSkip, onRemove }: WishCardP
           <Money amount={item.price} display className="text-xl text-text" />
           <span className={ready ? 'text-caption font-medium text-positive' : 'text-caption text-text-3'}>{ready ? 'Ready to decide' : left}</span>
         </div>
-        {confirmRemove ? (
-          <Button variant="danger" size="sm" autoFocus disabled={busy} onClick={() => onRemove(item)} onBlur={() => setConfirmRemove(false)}>
-            Remove?
-          </Button>
-        ) : (
-          <Button variant="ghost" size="icon-sm" aria-label={`Remove ${item.name}`} onClick={() => setConfirmRemove(true)}>
-            <Trash2 aria-hidden="true" />
-          </Button>
-        )}
+        <Button variant="ghost" size="icon" className="-mt-2 -mr-2" aria-label={`Remove ${item.name}`} disabled={busy} onClick={() => onRemove(item)}>
+          <Trash2 aria-hidden="true" />
+        </Button>
       </div>
 
       <div className="flex flex-col gap-2 text-sm text-text-2">

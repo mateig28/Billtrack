@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import api, { apiErrorMessage } from '@/lib/api';
 import { useToast } from '@/context/ToastContext';
-import { DATA_CHANGED_EVENT } from '@/lib/events';
+import { dataChanged, useDataChanged } from '@/lib/events';
 import type { DebtStatus, Installment, SplitMethod } from './shared';
 
 export interface Person {
@@ -182,19 +182,14 @@ export function useLoad<T>(url: string | null, poll?: number) {
 
   useEffect(() => {
     reload();
-    window.addEventListener(DATA_CHANGED_EVENT, reload);
     const timer = poll ? window.setInterval(() => document.visibilityState === 'visible' && reload(), poll) : undefined;
-    return () => {
-      window.removeEventListener(DATA_CHANGED_EVENT, reload);
-      window.clearInterval(timer);
-    };
+    return () => window.clearInterval(timer);
   }, [reload, poll]);
+  useDataChanged(reload);
 
   const fresh = state.url === url;
   return { data: fresh ? state.data : null, error: fresh ? state.error : null, reload };
 }
-
-export const changed = () => window.dispatchEvent(new Event(DATA_CHANGED_EVENT));
 
 /** Runs one change at a time, toasting the outcome and refreshing every list. Resolves true when it worked. */
 export function useAction() {
@@ -206,7 +201,7 @@ export function useAction() {
       try {
         await work();
         if (done) showToast(done);
-        changed();
+        dataChanged();
         return true;
       } catch (err) {
         showToast(apiErrorMessage(err), 'error');

@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { AlertTriangle, CalendarDays, Pause, Plus, Repeat } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -9,9 +10,7 @@ import { CategoryBubble } from '@/components/activity/TransactionRow';
 import { cn } from '@/lib/utils';
 import { RuleSheet, type RuleSheetMode } from './RuleSheet';
 import { useRecurring } from './useRecurring';
-import {
-  GROUP_LABELS, daysUntil, frequencyLabel, relativeDay, ruleDate, ruleGroup, type RecurringRule, type RuleGroup, type UpcomingList,
-} from './shared';
+import { frequencyLabel, GROUP_LABELS, relativeDay, ruleGroup, type RecurringRule, type RuleGroup } from './shared';
 
 export function RecurringSkeleton() {
   return (
@@ -72,81 +71,10 @@ export function RuleRow({ rule, onOpen, right, subtitle }: { rule: RecurringRule
   );
 }
 
-/** The "Next 30 days" timeline, grouped by date. */
-function UpcomingTimeline({ upcoming }: { upcoming: UpcomingList | null }) {
-  const groups = useMemo(() => {
-    const out: { key: string; items: UpcomingList['items']; net: number }[] = [];
-    for (const item of upcoming?.items ?? []) {
-      const key = item.date.slice(0, 10);
-      let g = out[out.length - 1];
-      if (!g || g.key !== key) {
-        g = { key, items: [], net: 0 };
-        out.push(g);
-      }
-      g.items.push(item);
-      g.net += item.type === 'income' ? item.amount : -item.amount;
-    }
-    return out;
-  }, [upcoming]);
-
-  return (
-    <section aria-labelledby="next30-heading" className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3 sm:p-4">
-      <header className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-1">
-        <h2 id="next30-heading" className="flex items-center gap-2 text-base font-semibold text-text">
-          <CalendarDays className="size-4.5 text-brand-soft" strokeWidth={1.75} aria-hidden="true" />
-          Next 30 days
-        </h2>
-        {upcoming && upcoming.items.length > 0 && (
-          <p className="text-caption text-text-3">
-            In <Money amount={upcoming.totalIn} kind="income" className="font-semibold" /> · Out{' '}
-            <Money amount={upcoming.totalOut} kind="expense" className="font-semibold" />
-          </p>
-        )}
-      </header>
-      {!upcoming ? (
-        <p className="rounded-md bg-surface-2 p-3 text-sm text-text-2">The timeline didn’t load. Your list above is still accurate.</p>
-      ) : groups.length === 0 ? (
-        <p className="rounded-md bg-surface-2 p-3 text-sm text-text-2">Nothing due in the next 30 days. Enjoy the quiet.</p>
-      ) : (
-        <ol className="flex flex-col">
-          {groups.map((g) => (
-            <li key={g.key} className="relative flex gap-3 pb-3 last:pb-0">
-              <span className="flex w-12 shrink-0 flex-col items-center pt-1 text-center">
-                <span className="label-caps text-text-3">{ruleDate(g.items[0].date, { month: 'short' })}</span>
-                <span className="font-numeric text-lg leading-tight font-semibold text-text tabular">
-                  {Number(g.key.slice(8, 10))}
-                </span>
-              </span>
-              <div className="flex min-w-0 flex-1 flex-col gap-1 border-l border-border pl-3">
-                <span className="text-caption text-text-3">
-                  {daysUntil(g.items[0].date) <= 6 ? `${relativeDay(g.items[0].date)} · ` : ''}
-                  {ruleDate(g.items[0].date, { weekday: 'long' })}
-                </span>
-                <ul className="flex flex-col gap-1">
-                  {g.items.map((item, i) => (
-                    <li key={`${item.ruleId}-${i}`} className="flex min-h-10 items-center gap-2.5">
-                      <CategoryBubble icon={item.category.icon} color={item.category.color} />
-                      <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="truncate text-sm font-medium text-text">{item.name}</span>
-                        {item.category.name !== item.name && <span className="truncate text-caption text-text-3">{item.category.name}</span>}
-                      </span>
-                      <Money amount={item.amount} kind={item.type === 'income' ? 'income' : 'expense'} className="text-sm font-semibold" />
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </li>
-          ))}
-        </ol>
-      )}
-    </section>
-  );
-}
-
 const GROUP_ORDER: RuleGroup[] = ['income', 'bills', 'other'];
 
-/** Activity → Recurring: monthly totals, rules grouped, and the next 30 days. */
-export function RecurringTab() {
+/** Everything on repeat: monthly totals and the payments, grouped. When they land is on the calendar. */
+export function AllRepeating() {
   const { state, reload } = useRecurring();
   const [sheet, setSheet] = useState<RuleSheetMode>(null);
 
@@ -221,7 +149,9 @@ export function RecurringTab() {
           </section>
         ))}
 
-        <UpcomingTimeline upcoming={state.upcoming} />
+        <Link to="/future?tab=calendar" className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-sm px-2 text-sm font-medium text-brand-soft outline-none hover:text-text focus-visible:ring-2 focus-visible:ring-ring">
+          <CalendarDays className="size-4" strokeWidth={1.75} aria-hidden="true" /> See when they land
+        </Link>
       </div>
     );
   }

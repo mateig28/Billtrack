@@ -6,15 +6,14 @@ import { Money } from '@/components/ui/money';
 import { ProgressBar } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import { budgetStatus } from '@/components/budgets/budget-card';
-import type { Forecast } from '@/components/future/forecast/types';
 import type { RecurringList } from '@/components/recurring/shared';
 import type { Wishlist } from '@/components/wishlist/types';
 import api, { apiErrorMessage } from '@/lib/api';
-import { formatDate, formatMoney } from '@/lib/format';
+import { formatMoney } from '@/lib/format';
 import { LOG_WAYS } from '@/lib/logging';
 import { loggingOrder, suggestBudgets, type Logging, type Struggle } from '@/lib/personalize';
 import type { BudgetEntry } from '@/types';
-import { DATA_CHANGED_EVENT } from '@/lib/events';
+import { useDataChanged } from '@/lib/events';
 import { HomeCard, SectionError } from './HomeCard';
 import type { Section } from './useHomeData';
 
@@ -29,9 +28,8 @@ function useCard<T>(url: string) {
   }, [url]);
   useEffect(() => {
     load();
-    window.addEventListener(DATA_CHANGED_EVENT, load);
-    return () => window.removeEventListener(DATA_CHANGED_EVENT, load);
   }, [load]);
+  useDataChanged(load);
   return { state, retry: load };
 }
 
@@ -113,33 +111,6 @@ export function GuardCard() {
               'Nothing to decide right now'
             )}
             {waiting > 0 && ` · ${waiting} cooling off`}
-          </p>
-        </div>
-      )}
-    </HomeCard>
-  );
-}
-
-/** What can go before the next money comes in. */
-export function SafeCard() {
-  const { state, retry } = useCard<Forecast>('/forecast');
-  return (
-    <HomeCard title="Safe to spend" link={{ to: '/future?tab=forecast', label: 'Forecast' }}>
-      {state.status === 'loading' ? (
-        <CardSkeleton />
-      ) : state.status === 'error' ? (
-        <SectionError message={state.message} onRetry={retry} />
-      ) : (
-        <div className="flex flex-col gap-1">
-          <Money amount={state.data.safeToSpend} className="font-display text-3xl font-semibold text-text" />
-          <p className="text-sm text-text-2">
-            {state.data.safeToSpend > 0 ? (
-              <>
-                That’s <Money amount={state.data.perDay} className="font-semibold text-text" /> a day until {formatDate(state.data.nextIncomeDate, { day: 'numeric', month: 'short', timeZone: 'UTC' })}, bills already counted.
-              </>
-            ) : (
-              'Bills come first until more money lands. Go easy for a few days.'
-            )}
           </p>
         </div>
       )}

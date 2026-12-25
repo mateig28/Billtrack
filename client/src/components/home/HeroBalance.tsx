@@ -1,4 +1,4 @@
-import { ArrowDownLeft, ArrowUpRight, Banknote, CreditCard, Sprout } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Banknote, ChevronRight, CreditCard, Sprout } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { day, useForecast } from '@/components/future/forecast/useForecast';
 import { Money } from '@/components/ui/money';
@@ -14,6 +14,8 @@ interface HeroBalanceProps {
   summary: Section<MonthlySummary>;
   monthName: string;
   payday: number | null | undefined;
+  /** For people who worry about running out: safe to spend gets the big numbers. */
+  safeFirst: boolean;
   onRetry: () => void;
 }
 
@@ -29,7 +31,7 @@ function daysUntilPayday(payday: number, now = new Date()): number {
 }
 
 /** The top of Home: available balance (count-up), cash/card split, safe to spend, this month in/out. */
-export function HeroBalance({ balance, summary, monthName, payday, onRetry }: HeroBalanceProps) {
+export function HeroBalance({ balance, summary, monthName, payday, safeFirst, onRetry }: HeroBalanceProps) {
   return (
     <section
       aria-label="Your balance"
@@ -41,16 +43,16 @@ export function HeroBalance({ balance, summary, monthName, payday, onRetry }: He
         className="pointer-events-none absolute -top-24 -right-20 size-72 rounded-full bg-brand-tint blur-3xl"
       />
       <div className="relative flex flex-col gap-6 md:flex-row md:items-end md:justify-between md:gap-10">
-        <BalanceBlock balance={balance} payday={payday} onRetry={onRetry} />
+        <BalanceBlock balance={balance} payday={payday} safeFirst={safeFirst} onRetry={onRetry} />
         <MonthFlow summary={summary} monthName={monthName} />
       </div>
     </section>
   );
 }
 
-function BalanceBlock({ balance, payday, onRetry }: Pick<HeroBalanceProps, 'balance' | 'payday' | 'onRetry'>) {
+function BalanceBlock({ balance, payday, safeFirst, onRetry }: Pick<HeroBalanceProps, 'balance' | 'payday' | 'safeFirst' | 'onRetry'>) {
   // Asked again whenever the balance moves.
-  const forecast = useForecast(balance.status === 'ok' ? `${balance.data.available}|${balance.data.pendingExpenses}` : null);
+  const forecast = useForecast();
 
   if (balance.status === 'loading') {
     return (
@@ -92,7 +94,7 @@ function BalanceBlock({ balance, payday, onRetry }: Pick<HeroBalanceProps, 'bala
           Card <Money amount={b.cardBalance} className="font-medium text-text" />
         </span>
       </div>
-      <SafeToSpend balance={b} payday={payday} forecast={forecast} />
+      <SafeToSpend balance={b} payday={payday} big={safeFirst} forecast={forecast} />
     </div>
   );
 }
@@ -108,26 +110,32 @@ function SafeSkeleton() {
 }
 
 /** The forecast's figure: bills before the next money in and a cushion are already taken out. */
-function SafeToSpend({ balance, payday, forecast }: { balance: BalanceSummary; payday: number | null | undefined; forecast: ReturnType<typeof useForecast> }) {
+function SafeToSpend({ balance, payday, big, forecast }: { balance: BalanceSummary; payday: number | null | undefined; big: boolean; forecast: ReturnType<typeof useForecast> }) {
   if (forecast.loading) return <SafeSkeleton />;
 
   // If the forecast can't load, fall back to the plain sum.
   const f = forecast.data;
   // A brand-new account has nothing to estimate from yet.
-  if (f && !f.enoughData) return null;
+  if (f && !f.enoughData) {
+    return big ? (
+      <p data-home-card="safe" className="mt-1 text-sm text-text-2">
+        Log a few days and we’ll show what’s safe to spend.
+      </p>
+    ) : null;
+  }
   const safe = f ? f.safeToSpend : Math.max(0, balance.available - balance.pendingExpenses);
   const days = f ? f.daysToIncome : payday ? daysUntilPayday(payday) : null;
   const perDay = f ? f.perDay : days ? safe / days : null;
 
   return (
-    <div className="mt-1 flex flex-col items-start gap-1.5">
+    <div className="mt-1 flex flex-col items-start gap-1.5" data-home-card={big ? 'safe' : undefined}>
       <Link
-        to="/future?tab=forecast"
+        to="/future"
         className="relative inline-flex min-h-9 items-center gap-2 rounded-full bg-brand-tint px-3.5 after:absolute after:-inset-1 after:content-[''] text-sm text-brand-soft outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Sprout className="size-4 shrink-0" aria-hidden="true" />
         <span>
-          Safe to spend <span className="font-semibold tabular">{formatMoney(safe, undefined, { decimals: 0 })}</span>
+          Safe to spend <span className={cn('font-semibold tabular', big && 'text-2xl')}>{formatMoney(safe, undefined, { decimals: 0 })}</span>
           {perDay !== null && <span className="text-text-2"> · ~{formatMoney(perDay, undefined, { decimals: 0 })}/day</span>}
         </span>
       </Link>
@@ -142,8 +150,16 @@ function SafeToSpend({ balance, payday, forecast }: { balance: BalanceSummary; p
 
 function MonthFlow({ summary, monthName }: { summary: Section<MonthlySummary>; monthName: string }) {
   return (
-    <div className="flex flex-col gap-2.5 md:min-w-60">
-      <span className="label-caps">{monthName} so far</span>
+    <div className="flex flex-col gap-1 md:min-w-60">
+      <Link
+        to="/reports"
+        className="-mr-1 flex min-h-11 items-center justify-between gap-3 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <span className="label-caps">{monthName} so far</span>
+        <span className="inline-flex items-center gap-0.5 text-caption font-medium text-brand-soft">
+          Full report <ChevronRight className="size-4" aria-hidden="true" />
+        </span>
+      </Link>
       <div className="grid grid-cols-2 gap-2.5 md:grid-cols-1">
         <FlowTile
           icon={ArrowDownLeft}
@@ -160,7 +176,7 @@ function MonthFlow({ summary, monthName }: { summary: Section<MonthlySummary>; m
           loading={summary.status === 'loading'}
         />
       </div>
-      {summary.status === 'error' && <p className="text-xs text-text-3">Monthly totals are taking a break. Try again in a moment.</p>}
+      {summary.status === 'error' && <p className="mt-1.5 text-xs text-text-3">Monthly totals are taking a break. Try again in a moment.</p>}
     </div>
   );
 }

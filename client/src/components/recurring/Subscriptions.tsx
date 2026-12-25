@@ -7,15 +7,15 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { RuleSheet, type RuleSheetMode } from './RuleSheet';
-import { RecurringSkeleton, RuleRow } from './RecurringTab';
+import { RecurringSkeleton, RuleRow } from './AllRepeating';
 import { useRecurring } from './useRecurring';
 import { relativeDay, yearlyAmount } from './shared';
 import { useDetected } from './SuggestedData';
 import { SuggestedSubscriptions } from './SuggestedSubscriptions';
 
-/** Activity → Subscriptions: repeating payments marked as subscriptions, with monthly and yearly cost. */
-export function SubscriptionsTab() {
-  const { state, reload } = useRecurring({ withUpcoming: false });
+/** Repeating payments marked as subscriptions, with monthly and yearly cost. */
+export function Subscriptions() {
+  const { state, reload } = useRecurring();
   const [sheet, setSheet] = useState<RuleSheetMode>(null);
   const detected = useDetected();
   const increases = detected.state.status === 'ready' ? detected.state.data.priceIncreases : [];

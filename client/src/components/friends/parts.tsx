@@ -10,8 +10,8 @@ import { cn } from '@/lib/utils';
 import type { DebtStatus } from './shared';
 import type { Person } from './api';
 
-export function BotBadge() {
-  return <Badge tone="outline">test friend</Badge>;
+function BotBadge() {
+  return <span className="shrink-0 text-caption font-normal text-text-3">test friend</span>;
 }
 export const PersonTag = ({ person }: { person: Person }) => (person.isBot ? <BotBadge /> : person.isGuest ? <Badge tone="neutral">guest</Badge> : null);
 

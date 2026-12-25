@@ -1,30 +1,54 @@
 import { useState } from 'react';
 import { Moon, Sun } from 'lucide-react';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { Field } from '@/components/ui/input';
 import { Segmented } from '@/components/ui/segmented';
 import { useTheme, type Theme } from '@/lib/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { apiErrorMessage } from '@/lib/api';
+import { CurrencyPicker } from './CurrencyPicker';
 
-export function AppearanceCard() {
+/** The two things people come here for most. Both save on tap. */
+export function LookCard() {
   const { theme, setTheme } = useTheme();
+  const { user, updateProfile } = useAuth();
+  const { showToast } = useToast();
+  const [saving, setSaving] = useState(false);
+
+  const changeCurrency = async (currency: string) => {
+    setSaving(true);
+    try {
+      await updateProfile({ currency });
+      showToast(`Amounts now show in ${currency}`);
+    } catch (err) {
+      showToast(apiErrorMessage(err, 'Couldn’t change the currency. Try again.'), 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
-    <Card>
-      <div className="flex flex-col gap-1">
-        <CardTitle>Appearance</CardTitle>
-        <CardDescription>Dark for night owls, light for daylight people.</CardDescription>
+    <Card id="currency" className="scroll-mt-20">
+      <CardTitle>Theme and currency</CardTitle>
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="flex flex-col gap-1.5">
+          <span className="text-caption font-medium text-text-2">Theme</span>
+          <Segmented<Theme>
+            block
+            label="Theme"
+            value={theme}
+            onChange={setTheme}
+            options={[
+              { value: 'dark', label: <><Moon className="size-4" aria-hidden="true" /> Dark</> },
+              { value: 'light', label: <><Sun className="size-4" aria-hidden="true" /> Light</> },
+            ]}
+          />
+        </div>
+        <Field label="Currency" htmlFor="pf-currency" hint="Changes how amounts are shown, not the amounts.">
+          <CurrencyPicker id="pf-currency" value={user?.currency ?? 'EUR'} onChange={(c) => !saving && void changeCurrency(c)} />
+        </Field>
       </div>
-      <Segmented<Theme>
-        block
-        label="Theme"
-        value={theme}
-        onChange={setTheme}
-        options={[
-          { value: 'dark', label: <><Moon className="size-4" aria-hidden="true" /> Dark</> },
-          { value: 'light', label: <><Sun className="size-4" aria-hidden="true" /> Light</> },
-        ]}
-      />
     </Card>
   );
 }

@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useRef, useState, type MouseEvent } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { LogOut, Plus } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { Logo } from '@/components/ui/logo';
@@ -8,9 +8,9 @@ import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
-import { MORE_NAV, PRIMARY_NAV, titleForPath, type NavItem } from './shell/nav';
-import { DATA_CHANGED_EVENT } from '@/lib/events';
+import { isActive, MORE_NAV, PRIMARY_NAV, titleForPath, type NavItem } from './shell/nav';
 import { lazySheet } from '@/lib/lazy-sheet';
+import { preloadPage } from '@/pages/routes';
 import { DemoBanner } from './shell/DemoBanner';
 import { RouteError } from './RouteError';
 import { ChatProvider } from './future/chat/ChatProvider';
@@ -68,47 +68,53 @@ function NavBadge({ count, className }: { count: number; className?: string }) {
   );
 }
 
+/** Fetches a section's code as soon as a finger or pointer lands on its link. */
+const warmUp = (item: NavItem) => ({ onPointerEnter: () => preloadPage(item.to), onPointerDown: () => preloadPage(item.to), onFocus: () => preloadPage(item.to) });
+
 function SidebarLink({ item, badge = 0 }: { item: NavItem; badge?: number }) {
   const Icon = item.icon;
+  const active = isActive(item, useLocation().pathname);
   return (
-    <NavLink
+    <Link
       to={item.to}
-      end={item.to === '/'}
-      className={({ isActive }) =>
-        cn(
-          'flex h-11 items-center gap-3 rounded-md px-3 text-sm font-medium outline-none transition-colors duration-(--dur-fast) ease-vireo focus-visible:ring-2 focus-visible:ring-ring',
-          isActive ? 'bg-brand-tint text-brand-soft' : 'text-text-2 hover:bg-surface-3 hover:text-text',
-        )
-      }
+      aria-current={active ? 'page' : undefined}
+      {...warmUp(item)}
+      className={cn(
+        'flex h-11 items-center gap-3 rounded-md px-3 text-sm font-medium outline-none transition-colors duration-(--dur-fast) ease-vireo focus-visible:ring-2 focus-visible:ring-ring',
+        active ? 'bg-brand-tint text-brand-soft' : 'text-text-2 hover:bg-surface-3 hover:text-text',
+      )}
     >
       <Icon className="size-5" strokeWidth={1.75} aria-hidden="true" />
       {item.label}
       <NavBadge count={badge} className="ml-auto" />
-    </NavLink>
+    </Link>
   );
 }
 
 function TabLink({ item, badge = 0 }: { item: NavItem; badge?: number }) {
   const Icon = item.icon;
+  const active = isActive(item, useLocation().pathname);
   return (
-    <NavLink
+    <Link
       to={item.to}
-      end={item.to === '/'}
-      className={({ isActive }) =>
-        cn(
-          'relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium outline-none transition-colors duration-(--dur-fast) focus-visible:text-text',
-          isActive ? 'text-brand-soft' : 'text-text-3 hover:text-text-2',
-        )
-      }
+      aria-current={active ? 'page' : undefined}
+      {...warmUp(item)}
+      className={cn(
+        'relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-md text-xs font-medium outline-none transition-colors duration-(--dur-fast) focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+        active ? 'text-brand-soft' : 'text-text-3 hover:text-text-2',
+      )}
     >
       <Icon className="size-5.5" strokeWidth={1.75} aria-hidden="true" />
       <span className="truncate">{item.label}</span>
       <NavBadge count={badge} className="absolute top-1.5 left-1/2 ml-1.5" />
-    </NavLink>
+    </Link>
   );
 }
 
-/** App shell: sidebar on desktop (≥1024px); top bar + bottom tabs + center Add FAB below that. */
+/** App shell: sidebar on desktop (≥1024px); top bar, bottom tabs and a floating Add button below that. */
+/** Screens where the floating button would sit on top of a form. */
+const NO_ADD = ['/settings', '/import', '/snap', '/admin'];
+
 export function Layout() {
   const { user, isAdmin, logout } = useAuth();
   const { pathname } = useLocation();
@@ -128,14 +134,6 @@ export function Layout() {
     window.addEventListener(SPEAK_EVENT, speak);
     return () => window.removeEventListener(SPEAK_EVENT, speak);
   }, []);
-  // Remount the current page when data changes elsewhere (e.g. after adding a transaction) so it refetches.
-  const [dataVersion, setDataVersion] = useState(0);
-
-  useEffect(() => {
-    const bump = () => setDataVersion((v) => v + 1);
-    window.addEventListener(DATA_CHANGED_EVENT, bump);
-    return () => window.removeEventListener(DATA_CHANGED_EVENT, bump);
-  }, []);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -145,7 +143,6 @@ export function Layout() {
   const friendsBadge = useFriendsBadge();
   const badgeFor = (item: NavItem) => (item.to === '/future' ? readyWishes : item.to === '/friends' ? friendsBadge : 0);
   const moreItems = MORE_NAV.filter((n) => !n.adminOnly || isAdmin);
-  const [tabsLeft, tabsRight] = [PRIMARY_NAV.slice(0, 2), PRIMARY_NAV.slice(2)];
 
   return (
     <ChatProvider>
@@ -215,36 +212,35 @@ export function Layout() {
 
         {/* Page */}
         <main id="main" tabIndex={-1} className="outline-none lg:pl-(--sidebar-w)">
-          <div className="mx-auto w-full max-w-5xl px-4 pt-5 pb-[calc(var(--tabbar-h)+env(safe-area-inset-bottom)+2rem)] md:px-6 lg:px-10 lg:pt-10 lg:pb-16">
+          <div className="mx-auto w-full max-w-5xl px-4 pt-5 pb-[calc(var(--tabbar-h)+env(safe-area-inset-bottom)+6rem)] md:px-6 lg:px-10 lg:pt-10 lg:pb-16">
             <DemoBanner />
             <RouteError resetKey={pathname}>
               <Suspense fallback={<PageFallback />}>
-                <Outlet key={dataVersion} />
+                <Outlet />
               </Suspense>
             </RouteError>
           </div>
         </main>
 
-        {/* Mobile bottom tabs with center Add */}
+        {/* Tap to add, hold to speak. Out of the way on screens that are all form. */}
+        {!NO_ADD.includes(pathname) && (
+          <button
+            type="button"
+            {...fab}
+            aria-label="Add"
+            title="Tap to add, hold to speak"
+            className="fixed right-4 bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom)+0.75rem)] z-30 grid size-14 touch-none select-none place-items-center rounded-full bg-brand text-on-brand shadow-float outline-none transition-transform duration-(--dur-fast) ease-vireo hover:bg-brand-strong active:scale-95 focus-visible:ring-4 focus-visible:ring-brand-soft lg:hidden"
+          >
+            <Plus className="size-6" strokeWidth={2} aria-hidden="true" />
+        </button>
+        )}
+
         <nav
           aria-label="Main"
           className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
         >
-          <div className="mx-auto flex h-(--tabbar-h) max-w-lg items-stretch px-2">
-            {tabsLeft.map((item) => (
-              <TabLink key={item.to} item={item} />
-            ))}
-            <div className="flex flex-1 items-center justify-center">
-              <button
-                type="button"
-                {...fab}
-                aria-label="Add"
-                className="-mt-6 touch-none select-none grid size-14 place-items-center rounded-full bg-brand text-on-brand shadow-float ring-4 ring-bg outline-none transition-transform duration-(--dur-fast) ease-vireo hover:bg-brand-strong active:scale-95 focus-visible:ring-brand-soft"
-              >
-                <Plus className="size-6" strokeWidth={2} aria-hidden="true" />
-              </button>
-            </div>
-            {tabsRight.map((item) => (
+          <div className="mx-auto flex h-(--tabbar-h) max-w-lg items-stretch px-1">
+            {PRIMARY_NAV.map((item) => (
               <TabLink key={item.to} item={item} badge={badgeFor(item)} />
             ))}
           </div>

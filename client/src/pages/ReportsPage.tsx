@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, BarChart3, ChevronLeft, ChevronRight, Flame, PiggyBank, RotateCw, Scale } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, BarChart3, Flame, PiggyBank, RotateCw, Scale } from 'lucide-react';
 import { RoastSheet } from '@/components/roast/RoastSheet';
+import { ActivityTabs } from '@/components/shell/ActivityTabs';
+import { MonthSwitcher } from '@/components/ui/month-switcher';
 import { PageHeader } from '@/components/ui/page-header';
 import { MonthlyReportButton } from '@/components/reports/MonthlyReportButton';
 import { Card, CardDescription, CardHeader, CardLabel, CardTitle } from '@/components/ui/card';
@@ -13,16 +15,12 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { CategoryIcon, categoryColor, categoryTint } from '@/lib/categories';
 import { formatMoney, formatMonth } from '@/lib/format';
+import { shiftMonth } from '@/lib/months';
 import { CategoryBreakdown, DailyChart, TrendChart, TrendLegend } from '@/components/reports/ReportCharts';
 import { useMonthReport, useOverview, type ComparedCategory, type Overview, type Range, type TopItem } from '@/components/reports/useReportsData';
 
 type Versus = 'prev' | 'lastYear';
 type TopKind = 'merchants' | 'subcategories';
-
-function shiftMonth(month: number, year: number, delta: number) {
-  const d = new Date(year, month - 1 + delta, 1);
-  return { month: d.getMonth() + 1, year: d.getFullYear() };
-}
 
 /** Percent change as a small badge. For spending, down is good. */
 function Delta({ curr, prev, label, goodWhenDown = false }: { curr: number; prev: number; label: string; goodWhenDown?: boolean }) {
@@ -178,7 +176,6 @@ export function ReportsPage() {
   const { month, year } = period;
   const isCurrent = month === current.month && year === current.year;
   const oldest = shiftMonth(current.month, current.year, -59);
-  const isOldest = month === oldest.month && year === oldest.year;
 
   const [versus, setVersus] = useState<Versus>('prev');
   const monthQ = useMonthReport(month, year);
@@ -204,41 +201,18 @@ export function ReportsPage() {
       <PageHeader
         title="Reports"
         description="Where your money came from, where it went, and how this month stacks up."
-        actions={
-          <>
-            <MonthlyReportButton month={month} year={year} />
-            <Button variant="secondary" onClick={() => setRoastOpen(true)}>
-              <Flame aria-hidden="true" /> Roast my month
-            </Button>
-          </>
-        }
       />
+      <ActivityTabs />
       <RoastSheet open={roastOpen} onOpenChange={setRoastOpen} initialMonth={`${year}-${String(month).padStart(2, '0')}`} />
 
-      {/* Period switcher */}
-      <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-surface p-1.5">
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Previous month"
-          disabled={isOldest}
-          onClick={() => setPeriod(shiftMonth(month, year, -1))}
-        >
-          <ChevronLeft />
-        </Button>
-        <div className="flex flex-col items-center" aria-live="polite">
-          <span className="font-display-tight text-lg text-text">{formatMonth(month, year)}</span>
-          <span className="text-caption text-text-3">{isCurrent ? 'This month so far' : 'Full month'}</span>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <MonthSwitcher month={month} year={year} min={oldest} max={current} onChange={(m, y) => setPeriod({ month: m, year: y })} />
+        <div className="flex gap-2 max-sm:[&>button]:flex-1">
+          <MonthlyReportButton month={month} year={year} />
+          <Button variant="secondary" onClick={() => setRoastOpen(true)}>
+            <Flame aria-hidden="true" /> Roast it
+          </Button>
         </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Next month"
-          disabled={isCurrent}
-          onClick={() => setPeriod(shiftMonth(month, year, 1))}
-        >
-          <ChevronRight />
-        </Button>
       </div>
 
       {/* Month summary */}

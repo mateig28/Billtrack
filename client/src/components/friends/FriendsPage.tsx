@@ -1,5 +1,5 @@
 // Friends: balances, groups, IOUs and the shared feed. Deep links live in the address bar:
-// ?tab=debts|groups|feed&filter=action · ?person= · ?group= · ?debt= · ?expense= · ?split=new|<transactionId>&group=&with=&bill=
+// ?tab=debts|groups|feed&filter=action · ?person= · ?group= · ?debt= · ?expense= · ?split=new|<transactionId>&group=&with=&bill= · ?iou=new · ?add=1
 import { useEffect, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Receipt, UserPlus } from 'lucide-react';
@@ -7,9 +7,11 @@ import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { Sheet } from '@/components/ui/sheet';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tip } from '@/components/ui/tip';
 import { useToast } from '@/context/ToastContext';
 import api from '@/lib/api';
-import { changed, LIVE_MS, useAction, useLoad, type Friends, type Me } from './api';
+import { dataChanged } from '@/lib/events';
+import { LIVE_MS, useAction, useLoad, type Friends, type Me } from './api';
 import { AddFriendSheet } from './AddFriendSheet';
 import { DebtSheet } from './DebtSheet';
 import { DebtsTab } from './DebtsTab';
@@ -91,12 +93,22 @@ export function FriendsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wanted]);
 
+  const wantsIou = params.has('iou');
+  const wantsFriend = params.has('add');
+  useEffect(() => {
+    if (!wantsIou && !wantsFriend) return;
+    if (wantsIou) setIou({});
+    if (wantsFriend) setAdding(true);
+    patch({ iou: null, add: null }, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantsIou, wantsFriend]);
+
   // An invite link opened before signing up.
   useEffect(() => {
     void sendPendingInvite().then((result) => {
       if (!result) return;
       showToast(result.message, result.ok ? 'success' : 'error');
-      changed();
+      dataChanged();
     });
   }, [showToast]);
 
@@ -120,11 +132,11 @@ export function FriendsPage() {
           description="Split it, lend it, keep the friendship."
           actions={
             <>
-              <Button variant="secondary" size="icon" aria-label="Add a friend" onClick={() => setAdding(true)}>
-                <UserPlus />
+              <Button variant="secondary" onClick={() => setAdding(true)}>
+                <UserPlus aria-hidden="true" /> Add friend
               </Button>
               <Button onClick={() => setSplit({})}>
-                <Receipt /> Split
+                <Receipt aria-hidden="true" /> Split a bill
               </Button>
             </>
           }
@@ -152,7 +164,8 @@ export function FriendsPage() {
             <TabsTrigger value="debts">Debts</TabsTrigger>
             <TabsTrigger value="feed">Feed</TabsTrigger>
           </TabsList>
-          <TabsContent value="friends">
+          <TabsContent value="friends" className="flex flex-col gap-4">
+            <Tip id="friends">Friends only see what you share with them. Never your balance or your transactions.</Tip>
             {friends.data ? <FriendsTab data={friends.data} onOpen={openPerson} onAdd={() => setAdding(true)} onBuddy={addBuddy} /> : <Loading error={friends.error} retry={friends.reload} />}
           </TabsContent>
           <TabsContent value="groups">

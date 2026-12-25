@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react';
 import api, { apiErrorMessage } from '@/lib/api';
-import { DATA_CHANGED_EVENT } from '@/lib/events';
+import { dataChanged, useDataChanged } from '@/lib/events';
 import { formatMonth } from '@/lib/format';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
@@ -57,9 +57,8 @@ export function CalendarTab() {
 
   useEffect(() => {
     load();
-    window.addEventListener(DATA_CHANGED_EVENT, load);
-    return () => window.removeEventListener(DATA_CHANGED_EVENT, load);
   }, [load]);
+  useDataChanged(load);
 
   const goTo = (target: string) => {
     setShowEarlier(false);
@@ -213,7 +212,7 @@ export function CalendarTab() {
         </section>
       )}
 
-      <DaySheet key={open ?? 'closed'} day={shown.find((d) => d.date === open) ?? null} today={today} onClose={() => setOpen(null)} onAdded={() => window.dispatchEvent(new Event(DATA_CHANGED_EVENT))} />
+      <DaySheet key={open ?? 'closed'} day={shown.find((d) => d.date === open) ?? null} today={today} onClose={() => setOpen(null)} onAdded={dataChanged} />
     </div>
   );
 }

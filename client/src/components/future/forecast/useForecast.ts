@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import api, { apiErrorMessage } from '@/lib/api';
+import { useDataChanged } from '@/lib/events';
 import { formatDate } from '@/lib/format';
 import type { Forecast } from './types';
 
-/**
- * GET /api/forecast. Refetches whenever `key` changes; pass null to wait.
- * Old numbers stay on screen while new ones load.
- */
-export function useForecast(key: string | null = 'once') {
+/** GET /api/forecast, again after every change. Old numbers stay on screen while new ones load. */
+export function useForecast() {
   const [state, setState] = useState<{ data: Forecast | null; error: string | null }>({ data: null, error: null });
 
   const load = useCallback(async () => {
@@ -15,13 +13,15 @@ export function useForecast(key: string | null = 'once') {
       const res = await api.get<Forecast>('/forecast');
       setState({ data: res.data, error: null });
     } catch (err) {
-      setState({ data: null, error: apiErrorMessage(err, 'We couldn’t work out your forecast just now.') });
+      setState((was) => (was.data ? was : { data: null, error: apiErrorMessage(err, 'We couldn’t work out your forecast just now.') }));
     }
   }, []);
 
   useEffect(() => {
-    if (key !== null) void load();
-  }, [key, load]);
+    void load();
+  }, [load]);
+
+  useDataChanged(load);
 
   return { ...state, loading: !state.data && !state.error, reload: load };
 }

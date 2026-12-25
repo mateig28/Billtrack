@@ -7,16 +7,18 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Money } from '@/components/ui/money';
-import { PageHeader } from '@/components/ui/page-header';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/context/ToastContext';
 import api, { apiErrorMessage } from '@/lib/api';
-import { DATA_CHANGED_EVENT } from '@/lib/events';
+import { dataChanged, useDataChanged } from '@/lib/events';
 import { formatDate, formatMoney } from '@/lib/format';
 import { RuleSheet, type Category } from './rule-sheet';
 import { describeRule, previewText, RULE_META, type Overview, type Rule, type Run } from './shared';
 
 const RUN_LABEL: Record<Run['status'], string> = { applied: 'Set aside', skipped: 'Skipped', undone: 'Undone', removed: 'Removed' };
+
+/** The log opens with the latest few. */
+const RUNS_PREVIEW = 5;
 
 export function AutoSaveTab() {
   const { showToast } = useToast();
@@ -26,6 +28,7 @@ export function AutoSaveTab() {
   const [editing, setEditing] = useState<{ rule: Rule | null } | null>(null);
   const [deleting, setDeleting] = useState<Rule | null>(null);
   const [busy, setBusy] = useState('');
+  const [allRuns, setAllRuns] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -34,7 +37,7 @@ export function AutoSaveTab() {
       setCategories(cats.data);
       setError('');
       // Something was set aside just now: balances elsewhere are out of date.
-      if (overview.data.applied) window.dispatchEvent(new Event(DATA_CHANGED_EVENT));
+      if (overview.data.applied) dataChanged();
     } catch (err) {
       setError(apiErrorMessage(err, 'We couldn’t load your rules.'));
     }
@@ -42,16 +45,15 @@ export function AutoSaveTab() {
 
   useEffect(() => {
     load();
-    window.addEventListener(DATA_CHANGED_EVENT, load);
-    return () => window.removeEventListener(DATA_CHANGED_EVENT, load);
   }, [load]);
+  useDataChanged(load);
 
   const act = async (key: string, job: () => Promise<unknown>, done: string) => {
     setBusy(key);
     try {
       await job();
       showToast(done);
-      window.dispatchEvent(new Event(DATA_CHANGED_EVENT));
+      dataChanged();
       return true;
     } catch (err) {
       showToast(apiErrorMessage(err), 'error');
@@ -83,17 +85,14 @@ export function AutoSaveTab() {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader
-        title="Auto-save"
-        description="Rules that set money aside for your goals while you get on with life. It’s on paper only: Vireo never moves real money."
-        actions={
-          hasGoals && data.rules.length > 0 ? (
-            <Button onClick={() => setEditing({ rule: null })}>
-              <Plus /> New rule
-            </Button>
-          ) : undefined
-        }
-      />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="max-w-prose text-sm text-text-2">Rules set money aside for your goals while you get on with life. On paper only: Vireo never moves real money.</p>
+        {hasGoals && data.rules.length > 0 && (
+          <Button className="shrink-0" onClick={() => setEditing({ rule: null })}>
+            <Plus /> New rule
+          </Button>
+        )}
+      </div>
 
       {!hasGoals && (
         <EmptyState
@@ -198,7 +197,7 @@ export function AutoSaveTab() {
             <p className="rounded-md bg-surface-2 p-4 text-sm text-text-2">Nothing yet. Rules count from the day you make them, so the next payday or purchase gets things going.</p>
           ) : (
             <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
-              {data.runs.map((run) => (
+              {(allRuns ? data.runs : data.runs.slice(0, RUNS_PREVIEW)).map((run) => (
                 <li key={run.id} className="flex min-h-16 items-center gap-3 px-4 py-2.5">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-text">{titles.get(run.ruleId) ?? 'Rule'}</p>
@@ -224,6 +223,11 @@ export function AutoSaveTab() {
                 </li>
               ))}
             </ul>
+          )}
+          {data.runs.length > RUNS_PREVIEW && (
+            <Button variant="ghost" className="self-start" onClick={() => setAllRuns((v) => !v)}>
+              {allRuns ? 'Show fewer' : `Show all ${data.runs.length}`}
+            </Button>
           )}
         </section>
       )}

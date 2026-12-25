@@ -62,7 +62,7 @@ export function ForecastTab({ form, onForm }: { form: AffordForm; onForm: (patch
         <Summary f={data} />
       </div>
       <div className="lg:order-2 lg:col-span-2">
-        <AffordCard forecast={data} form={form} onForm={onForm} onPlanned={() => void reload()} />
+        <AffordCard forecast={data} form={form} onForm={onForm} />
       </div>
       <div className="flex min-w-0 flex-col gap-4 lg:col-span-3 lg:gap-6">
         <Card>

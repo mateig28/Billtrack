@@ -8,7 +8,7 @@ import { Sheet } from '@/components/ui/sheet';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import api, { apiErrorMessage } from '@/lib/api';
-import { DATA_CHANGED_EVENT } from '@/lib/events';
+import { dataChanged } from '@/lib/events';
 import { ReviewCard } from './ReviewCard';
 import { problemWith, toDrafts, toPayload, type Draft, type ParseResponse } from './types';
 import { canRecognise, canRecord, MAX_SECONDS, useRecorder, type Recording } from './useRecorder';
@@ -156,7 +156,7 @@ export function VoiceSheet({ open, onOpenChange }: { open: boolean; onOpenChange
       }
       outcome = { saved: [], errors: data.errors };
     }
-    if (outcome.saved.length) window.dispatchEvent(new Event(DATA_CHANGED_EVENT));
+    if (outcome.saved.length) dataChanged();
     if (!outcome.errors.length) {
       showToast(outcome.saved.length === 1 ? 'Saved. Nicely said.' : `Saved all ${outcome.saved.length}. Nicely said.`);
       close();

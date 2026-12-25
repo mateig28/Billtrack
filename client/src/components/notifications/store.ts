@@ -1,7 +1,7 @@
 // One poll for the whole app, however many bells are on screen. Only runs while the page is visible.
 import { useSyncExternalStore } from 'react';
 import api, { TOKEN_KEY } from '@/lib/api';
-import { DATA_CHANGED_EVENT } from '@/lib/events';
+import { onDataChanged } from '@/lib/events';
 import { dropPushAfterSignOut, syncPush } from './push-client';
 
 const EVERY = 10_000;
@@ -11,6 +11,7 @@ let timer: number | undefined;
 let busy = false;
 let zoneSent = false;
 let session = 0;
+let stopListening = () => {};
 
 export function setUnread(next: number) {
   if (next === unread) return;
@@ -48,7 +49,7 @@ const pollNow = () => void poll();
 function subscribe(listener: () => void) {
   if (!listeners.size) {
     document.addEventListener('visibilitychange', pollNow);
-    window.addEventListener(DATA_CHANGED_EVENT, pollNow);
+    stopListening = onDataChanged(pollNow);
     void syncPush();
     // After the current tick, so both bells are registered before the first request.
     timer = window.setTimeout(poll, 0);
@@ -59,7 +60,7 @@ function subscribe(listener: () => void) {
     if (listeners.size) return;
     window.clearTimeout(timer);
     document.removeEventListener('visibilitychange', pollNow);
-    window.removeEventListener(DATA_CHANGED_EVENT, pollNow);
+    stopListening();
     // The bells only disappear for good on sign-out.
     if (!localStorage.getItem(TOKEN_KEY)) {
       session += 1;

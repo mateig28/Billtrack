@@ -43,7 +43,7 @@ export function ProfileHandleCard() {
   return (
     <Card>
       <div className="flex flex-col gap-1">
-        <CardTitle>Profile & handle</CardTitle>
+        <CardTitle>Your handle</CardTitle>
         <CardDescription>What friends see and how they add you. They never see your money.</CardDescription>
       </div>
       {data ? <Editor key={data.id} me={data} reload={reload} /> : error ? <p className="text-sm text-text-2">{error}</p> : <Skeleton className="h-28 w-full" />}

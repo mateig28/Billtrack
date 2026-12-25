@@ -79,9 +79,9 @@
   --logo-from: #0e4a32;
   --logo-to: #3fa372;
 
-  --positive: #1e7a4f;
-  --negative: #b4533f;
-  --caution: #74590d; /* WCAG AA on its own tinted badge */
+  --positive: #1b7049; /* these three: WCAG AA on their own tinted badges */
+  --negative: #9c3f2c;
+  --caution: #74590d;
 
   --chart-1: #0e4a32;
   --chart-2: #3fa372;

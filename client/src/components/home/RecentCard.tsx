@@ -1,30 +1,19 @@
 import { isMoneyIn } from '@/lib/money-direction';
 import { Link } from 'react-router-dom';
+import { dayHeading } from '@/components/activity/months';
+import { dayKey, transactionTitle } from '@/components/activity/shared';
 import { Money } from '@/components/ui/money';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CategoryIcon, categoryColor, categoryTint } from '@/lib/categories';
-import { formatDate } from '@/lib/format';
 import type { Transaction } from '@/types';
 import { HomeCard, SectionError } from './HomeCard';
 import type { Section } from './useHomeData';
 
-/** "Today", "Yesterday" or "12 Dec". */
-function friendlyDay(iso: string): string {
-  const d = new Date(iso);
-  const today = new Date();
-  const start = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
-  const diff = Math.round((start(today) - start(d)) / 86_400_000);
-  if (diff === 0) return 'Today';
-  if (diff === 1) return 'Yesterday';
-  if (diff === -1) return 'Tomorrow';
-  return formatDate(d, { day: 'numeric', month: 'short' });
-}
-
-function TxnRow({ txn, to = '/activity' }: { txn: Transaction; to?: string }) {
-  const title = txn.note?.trim() || txn.category.name;
+function TxnRow({ txn }: { txn: Transaction }) {
+  const title = transactionTitle(txn);
   return (
     <Link
-      to={to}
+      to="/activity"
       className="-mx-2 flex min-h-14 items-center gap-3 rounded-md px-2 py-1.5 outline-none transition-colors hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring"
     >
       <span
@@ -36,8 +25,8 @@ function TxnRow({ txn, to = '/activity' }: { txn: Transaction; to?: string }) {
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-sm font-medium text-text">{title}</span>
         <span className="truncate text-caption text-text-3">
-          {txn.note?.trim() ? `${txn.category.name} · ` : ''}
-          {friendlyDay(txn.date)}
+          {title === txn.category.name ? '' : `${txn.category.name} · `}
+          {dayHeading(dayKey(txn.date))}
         </span>
       </span>
       <Money

@@ -1,34 +1,29 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { AlertTriangle, CheckCircle2, PiggyBank, Plus, Target, Wallet } from 'lucide-react';
+import { AlertTriangle, PiggyBank, Plus, Target } from 'lucide-react';
 import api, { apiErrorMessage } from '@/lib/api';
 import { useToast } from '@/context/ToastContext';
-import { formatMoney, formatDate } from '@/lib/format';
-import { PageHeader } from '@/components/ui/page-header';
+import { dataChanged, useDataChanged } from '@/lib/events';
+import { formatMoney } from '@/lib/format';
+import { toastWithUndo } from '@/lib/undo';
 import { Button } from '@/components/ui/button';
 import { Money } from '@/components/ui/money';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Segmented } from '@/components/ui/segmented';
 import { ConfirmSheet } from '@/components/budgets/confirm-sheet';
-import { GoalCard } from '@/components/goals/goal-card';
-import { GoalSheet } from '@/components/goals/goal-sheet';
-import { AddMoneySheet } from '@/components/goals/add-money-sheet';
-import { DepositList } from '@/components/goals/deposit-list';
-import type { Deposit, Goal } from '@/components/goals/types';
 import type { BalanceSummary, PaginatedDeposits } from '@/types';
+import { AddMoneySheet } from './add-money-sheet';
+import { CompletedGoals } from './CompletedGoals';
+import { DepositList } from './deposit-list';
+import { GoalCard } from './goal-card';
+import { GoalSheet } from './goal-sheet';
+import type { Deposit, Goal } from './types';
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 5;
 
-/** ", in 4 months" — how long the goal took, when that's known. */
-function timeTaken(from: string | undefined, to: string): string {
-  const days = from ? (new Date(to).getTime() - new Date(from).getTime()) / 86_400_000 : 0;
-  if (days < 7) return '';
-  const months = Math.round(days / 30.44);
-  return months >= 1 ? `, in ${months} ${months === 1 ? 'month' : 'months'}` : `, in ${Math.round(days / 7)} weeks`;
-}
-
-export function SavingsPage() {
+/** Goals → Goals: what you're saving for, what's in the pot, and how it got there. */
+export function GoalsTab() {
   const { showToast } = useToast();
 
   const [goals, setGoals] = useState<Goal[]>([]);
@@ -78,6 +73,7 @@ export function SavingsPage() {
   useEffect(() => {
     fetchAll();
   }, [fetchAll]);
+  useDataChanged(() => fetchAll({ quiet: true }));
 
   const activeGoals = useMemo(() => goals.filter((g) => !g.isCompleted), [goals]);
   const completedGoals = useMemo(() => goals.filter((g) => g.isCompleted), [goals]);
@@ -140,7 +136,7 @@ export function SavingsPage() {
       await api.post(`/finance/goals/${completing.id}/complete`, { paymentMethod: completeMethod });
       toast.success(`You got the ${completing.name}!`, { description: 'Logged as an expense in Activity. Onto the next one.' });
       setCompleting(null);
-      fetchAll({ quiet: true });
+      dataChanged();
     } catch (err) {
       showToast(apiErrorMessage(err, 'Couldn’t mark that as bought.'), 'error');
     } finally {
@@ -155,7 +151,7 @@ export function SavingsPage() {
       await api.delete(`/finance/goals/${deletingGoal.id}`);
       showToast(`${deletingGoal.name} deleted`);
       setDeletingGoal(null);
-      fetchAll({ quiet: true });
+      dataChanged();
     } catch (err) {
       showToast(apiErrorMessage(err, 'Couldn’t delete that goal.'), 'error');
     } finally {
@@ -167,10 +163,10 @@ export function SavingsPage() {
     if (!deletingDeposit) return;
     setBusy(true);
     try {
-      await api.delete(`/finance/savings-deposits/${deletingDeposit.id}`);
-      showToast('Deposit deleted');
+      const { data } = await api.delete<{ undo: string }>(`/finance/savings-deposits/${deletingDeposit.id}`);
+      toastWithUndo('Deposit deleted', data.undo);
       setDeletingDeposit(null);
-      fetchAll({ quiet: true });
+      dataChanged();
     } catch (err) {
       showToast(apiErrorMessage(err, 'Couldn’t delete that deposit.'), 'error');
     } finally {
@@ -178,27 +174,8 @@ export function SavingsPage() {
     }
   };
 
-  const actions = (
-    <>
-      <Button variant="secondary" size="md" onClick={() => setGoalSheet({ goal: null })} disabled={loading || !!error}>
-        <Target /> New goal
-      </Button>
-      <Button size="md" onClick={() => setMoneySheet({ goal: null })} disabled={loading || !!error}>
-        <Plus /> Add to savings
-      </Button>
-    </>
-  );
-
   return (
     <div className="flex flex-col gap-5 lg:gap-6">
-      <PageHeader
-        eyebrow="Grow"
-        title="Goals & savings"
-        description="Pick what you’re saving for. Every deposit pushes the top goal closer."
-        actions={actions}
-        className="hidden lg:flex"
-      />
-
       {loading ? (
         <SavingsSkeleton />
       ) : error ? (
@@ -214,36 +191,31 @@ export function SavingsPage() {
         />
       ) : (
         <>
-          {/* Summary */}
-          <section aria-label="Savings summary" className="grid gap-3 sm:grid-cols-2">
-            <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-5">
+          <section aria-label="Savings summary" className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-5 sm:flex-row sm:items-end sm:justify-between">
+            <div className="flex flex-col gap-2">
               <span className="label-caps flex items-center gap-1.5">
                 <PiggyBank className="size-3.5" strokeWidth={1.75} aria-hidden="true" /> Total saved
               </span>
               <Money amount={balance?.totalSavings ?? 0} display countUp className="text-3xl text-brand-soft" />
               <span className="text-caption text-text-3">
-                {balance && balance.completedGoalsAmount > 0
-                  ? `${formatMoney(balance.completedGoalsAmount, undefined, { decimals: 0 })} already spent on goals you reached.`
-                  : 'Money you’ve tucked away, all in one place.'}
+                {(balance?.available ?? 0) > 0 ? (
+                  <>
+                    <Money amount={balance!.available} decimals={0} className="font-medium text-text-2" /> in your balance could join it.
+                  </>
+                ) : (
+                  'Nothing spare right now. That’s okay, it’s a long game.'
+                )}
               </span>
             </div>
-            <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-5">
-              <span className="label-caps flex items-center gap-1.5">
-                <Wallet className="size-3.5" strokeWidth={1.75} aria-hidden="true" /> Available to save
-              </span>
-              <Money
-                amount={balance?.available ?? 0}
-                display
-                warn={(balance?.available ?? 0) < 0}
-                className="text-3xl text-text"
-              />
-              <span className="text-caption text-text-3">
-                {(balance?.available ?? 0) > 0 ? 'Your balance after spending. Some of it could be future-you money.' : 'Nothing spare right now. That’s okay, it’s a long game.'}
-              </span>
+            <div className="flex gap-2 max-sm:[&>button]:flex-1">
+              <Button variant="secondary" onClick={() => setGoalSheet({ goal: null })}>
+                <Target /> New goal
+              </Button>
+              <Button onClick={() => setMoneySheet({ goal: null })}>
+                <Plus /> Add to savings
+              </Button>
             </div>
           </section>
-
-          <div className="flex gap-2 lg:hidden [&>button]:flex-1">{actions}</div>
 
           {/* Goals */}
           <section aria-labelledby="goals-heading" className="flex flex-col gap-3">
@@ -289,38 +261,7 @@ export function SavingsPage() {
             )}
           </section>
 
-          {/* Completed */}
-          {completedGoals.length > 0 && (
-            <section aria-labelledby="completed-heading" className="flex flex-col gap-3">
-              <div className="flex items-baseline justify-between gap-3">
-                <h2 id="completed-heading" className="label-caps">
-                  Completed
-                </h2>
-                <span className="text-caption text-text-3">
-                  {completedGoals.length} {completedGoals.length === 1 ? 'goal' : 'goals'}, <Money amount={completedGoals.reduce((s, g) => s + g.targetAmount, 0)} decimals={0} /> reached
-                </span>
-              </div>
-              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {completedGoals.map((g) => (
-                  <li key={g.id} className="flex items-center gap-3.5 rounded-lg border border-border bg-surface p-4">
-                    <span className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-tint text-positive">
-                      <CheckCircle2 className="size-5" strokeWidth={1.75} aria-hidden="true" />
-                    </span>
-                    <div className="flex min-w-0 flex-1 flex-col">
-                      <span className="truncate text-sm font-medium text-text">{g.name}</span>
-                      {g.completedAt && (
-                        <span className="text-caption text-text-3">
-                          Reached {formatDate(g.completedAt)}
-                          {timeTaken(g.createdAt, g.completedAt)}
-                        </span>
-                      )}
-                    </div>
-                    <Money amount={g.targetAmount} decimals={0} className="text-sm font-semibold text-text" />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+          <CompletedGoals goals={completedGoals} />
 
           {/* Deposits */}
           <section aria-labelledby="deposits-heading" className="flex flex-col gap-3">
@@ -427,14 +368,10 @@ export function SavingsPage() {
 function SavingsSkeleton() {
   return (
     <div className="flex flex-col gap-5" aria-busy="true" aria-label="Loading savings">
-      <div className="grid gap-3 sm:grid-cols-2">
-        {[0, 1].map((i) => (
-          <div key={i} className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-5">
-            <Skeleton className="h-3 w-24" />
-            <Skeleton className="h-9 w-36" />
-            <Skeleton className="h-3 w-48" />
-          </div>
-        ))}
+      <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-5">
+        <Skeleton className="h-3 w-24" />
+        <Skeleton className="h-9 w-36" />
+        <Skeleton className="h-3 w-48" />
       </div>
       <div className="grid gap-3 md:grid-cols-2">
         {[0, 1].map((i) => (

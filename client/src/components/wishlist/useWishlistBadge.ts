@@ -1,19 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import api from '@/lib/api';
-import { WISHLIST_CHANGED_EVENT } from './types';
+import { useDataChanged } from '@/lib/events';
 
-/** How many wishlist items are done cooling down. Refreshes on navigation and after wishlist changes. */
+/** How many wishlist items are done cooling down. Refreshes on navigation and whenever data changes. */
 export function useWishlistBadge(): number {
   const { pathname } = useLocation();
   const [ready, setReady] = useState(0);
   const [version, setVersion] = useState(0);
 
-  useEffect(() => {
-    const bump = () => setVersion((v) => v + 1);
-    window.addEventListener(WISHLIST_CHANGED_EVENT, bump);
-    return () => window.removeEventListener(WISHLIST_CHANGED_EVENT, bump);
-  }, []);
+  useDataChanged(() => setVersion((v) => v + 1));
 
   useEffect(() => {
     let cancelled = false;

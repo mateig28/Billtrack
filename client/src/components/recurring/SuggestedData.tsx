@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import api from '@/lib/api';
+import { useDataChanged } from '@/lib/events';
 import type { Frequency } from './shared';
 
 /** A repeating charge Vireo found that isn't tracked yet. */
@@ -51,6 +52,8 @@ export function useDetected() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useDataChanged(() => load(true));
 
   /** Take a suggestion off the screen as soon as it's sorted. */
   const remove = useCallback((key: string) => {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import api, { apiErrorMessage } from '@/lib/api';
+import { useDataChanged } from '@/lib/events';
 import type { Wishlist } from './types';
 
 type State = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; data: Wishlist };
@@ -21,6 +22,8 @@ export function useWishlist() {
   useEffect(() => {
     void reload();
   }, [reload]);
+
+  useDataChanged(() => reload(true));
 
   return { state, reload };
 }

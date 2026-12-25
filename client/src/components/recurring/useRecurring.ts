@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import api, { apiErrorMessage } from '@/lib/api';
-import type { RecurringList, UpcomingList } from './shared';
+import { useDataChanged } from '@/lib/events';
+import type { RecurringList } from './shared';
 
 type State =
   | { status: 'loading' }
   | { status: 'error'; message: string }
-  | { status: 'ready'; list: RecurringList; upcoming: UpcomingList | null };
+  | { status: 'ready'; list: RecurringList };
 
-/** Rules + the next 30 days. Upcoming failing alone doesn't break the list. */
-export function useRecurring({ withUpcoming = true }: { withUpcoming?: boolean } = {}) {
+/** Everything on repeat, with monthly totals. */
+export function useRecurring() {
   const [state, setState] = useState<State>({ status: 'loading' });
   const requestId = useRef(0);
 
@@ -16,27 +17,21 @@ export function useRecurring({ withUpcoming = true }: { withUpcoming?: boolean }
     async (quiet = false) => {
       const id = ++requestId.current;
       if (!quiet) setState({ status: 'loading' });
-      const [list, upcoming] = await Promise.allSettled([
-        api.get<RecurringList>('/recurring'),
-        withUpcoming ? api.get<UpcomingList>('/recurring/upcoming', { params: { days: 30 } }) : Promise.resolve(null),
-      ]);
-      if (id !== requestId.current) return;
-      if (list.status === 'rejected') {
-        setState({ status: 'error', message: apiErrorMessage(list.reason, 'Couldn’t load your repeating payments.') });
-        return;
+      try {
+        const { data } = await api.get<RecurringList>('/recurring');
+        if (id === requestId.current) setState({ status: 'ready', list: data });
+      } catch (err) {
+        if (id === requestId.current) setState((was) => (quiet && was.status === 'ready' ? was : { status: 'error', message: apiErrorMessage(err, 'Couldn’t load your repeating payments.') }));
       }
-      setState({
-        status: 'ready',
-        list: list.value.data,
-        upcoming: upcoming.status === 'fulfilled' && upcoming.value ? upcoming.value.data : null,
-      });
     },
-    [withUpcoming],
+    [],
   );
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  useDataChanged(() => load(true));
 
   return { state, reload: load };
 }

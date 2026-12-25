@@ -1,66 +1,87 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { CalendarRange } from '@/components/calendar/shared';
+import type { ChallengeView } from '@/components/challenges/types';
 import api, { apiErrorMessage } from '@/lib/api';
+import { dataChanged, useDataChanged } from '@/lib/events';
 import type { BalanceSummary, MonthlySummary, PaginatedTransactions, SavingGoal, Transaction } from '@/types';
 
 /** One independently loaded section of Home: each card shows its own skeleton / error. */
 export type Section<T> = { status: 'loading' } | { status: 'ok'; data: T } | { status: 'error'; message: string };
+
+export interface FriendsSummary {
+  owedToYou: number;
+  youOwe: number;
+  due: { id: string; name: string; reason: string; direction: 'i_owe' | 'owes_me'; amount: number; currency: string; date: string; overdue: boolean }[];
+}
+
+export interface ChallengeSummary {
+  challenge: ChallengeView | null;
+  more: number;
+}
+
+export interface AutoSaveSummary {
+  /** How many set-asides this very check made. */
+  applied: number;
+  rules: number;
+  active: number;
+  monthTotal: number;
+}
 
 export interface HomeData {
   balance: Section<BalanceSummary>;
   summary: Section<MonthlySummary>;
   goals: Section<SavingGoal[]>;
   recent: Section<{ items: Transaction[]; total: number }>;
-  planned: Section<Transaction[]>;
+  week: Section<CalendarRange>;
+  friends: Section<FriendsSummary>;
+  challenge: Section<ChallengeSummary>;
+  autosave: Section<AutoSaveSummary>;
 }
 
-const LOADING: HomeData = {
-  balance: { status: 'loading' },
-  summary: { status: 'loading' },
-  goals: { status: 'loading' },
-  recent: { status: 'loading' },
-  planned: { status: 'loading' },
-};
+const loading = { status: 'loading' } as const;
+const LOADING: HomeData = { balance: loading, summary: loading, goals: loading, recent: loading, week: loading, friends: loading, challenge: loading, autosave: loading };
 
-function settle<T, R = T>(result: PromiseSettledResult<{ data: T }>, map?: (data: T) => R): Section<R> {
-  if (result.status === 'fulfilled') {
-    return { status: 'ok', data: map ? map(result.value.data) : (result.value.data as unknown as R) };
-  }
-  return { status: 'error', message: apiErrorMessage(result.reason) };
-}
-
-/** Everything Home needs, fetched in parallel. Partial failures only affect their own card. */
+/** Everything Home needs, fetched side by side. Each card fills in as its answer lands, and fails on its own. */
 export function useHomeData(month: number, year: number) {
   const [data, setData] = useState<HomeData>(LOADING);
-  /** Only the newest request may fill the page. */
+  /** Only the newest round may fill the page. */
   const latest = useRef(0);
 
-  const load = useCallback(async (quiet = false) => {
-    const request = ++latest.current;
-    if (!quiet) setData(LOADING);
-    const [balance, summary, goals, recent, planned] = await Promise.allSettled([
-      api.get<BalanceSummary>('/finance/balance'),
-      api.get<MonthlySummary>(`/finance/summary?month=${month}&year=${year}`),
-      api.get<SavingGoal[]>('/finance/goals'),
-      api.get<PaginatedTransactions>('/finance/transactions?limit=5&page=1'),
-      api.get<PaginatedTransactions>('/finance/transactions?pending=true&limit=3&page=1'),
-    ]);
-    if (request !== latest.current) return;
-    setData({
-      balance: settle(balance),
-      summary: settle(summary),
-      goals: settle(goals),
-      recent: settle(recent, (d: PaginatedTransactions) => ({ items: d.data ?? [], total: d.pagination?.total ?? 0 })),
-      planned: settle(planned, (d: PaginatedTransactions) => d.data ?? []),
-    });
-  }, [month, year]);
+  const load = useCallback(
+    (quiet = false) => {
+      const round = ++latest.current;
+      if (!quiet) setData(LOADING);
+
+      const fill = async <K extends keyof HomeData, T>(key: K, url: string, map: (raw: T) => Extract<HomeData[K], { status: 'ok' }>['data']) => {
+        try {
+          const res = await api.get<T>(url);
+          if (round === latest.current) setData((was) => ({ ...was, [key]: { status: 'ok', data: map(res.data) } }));
+          return res.data;
+        } catch (err) {
+          // A failed refresh keeps the numbers that are already on screen.
+          if (round === latest.current) setData((was) => (was[key].status === 'ok' ? was : { ...was, [key]: { status: 'error', message: apiErrorMessage(err) } }));
+        }
+      };
+
+      void fill('balance', '/finance/balance', (d: BalanceSummary) => d);
+      void fill('summary', `/finance/summary?month=${month}&year=${year}`, (d: MonthlySummary) => d);
+      void fill('goals', '/finance/goals', (d: SavingGoal[]) => d);
+      void fill('recent', '/finance/transactions?limit=5&page=1', (d: PaginatedTransactions) => ({ items: d.data ?? [], total: d.pagination?.total ?? 0 }));
+      void fill('week', '/calendar/upcoming', (d: CalendarRange) => d);
+      void fill('friends', '/social/home', (d: FriendsSummary) => d);
+      void fill('challenge', '/challenges/summary', (d: ChallengeSummary) => d);
+      void fill('autosave', '/autosave/summary', (d: AutoSaveSummary) => d).then((d) => {
+        // The check sets aside whatever is due, so the numbers above need another look.
+        if (d?.applied) dataChanged();
+      });
+    },
+    [month, year],
+  );
 
   useEffect(() => {
-    void load();
+    load();
   }, [load]);
+  useDataChanged(() => load(true));
 
-  const reload = useCallback(() => load(), [load]);
-  /** Re-fetch without flashing skeletons, after a small change made from Home itself. */
-  const refresh = useCallback(() => load(true), [load]);
-
-  return { data, reload, refresh };
+  return { data, reload: () => load() };
 }

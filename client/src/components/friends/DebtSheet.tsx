@@ -171,7 +171,7 @@ function Body({ id, onSettle, onExpense, onClose }: { id: string; onSettle: (p: 
       )}
 
       <div className="flex flex-wrap justify-center gap-1">
-        {!owedToMe && open && !debt.expenseId && !debt.disputeNote && (
+        {!owedToMe && !debt.mine && open && !debt.expenseId && !debt.disputeNote && (
           <Button variant="ghost" size="sm" className="h-11" onClick={() => setPanel(panel === 'dispute' ? null : 'dispute')}>
             Something’s off
           </Button>

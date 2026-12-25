@@ -3,8 +3,11 @@ import { AlertTriangle, Plus, Sparkles, Wallet } from 'lucide-react';
 import api, { apiErrorMessage } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
+import { dataChanged, useDataChanged } from '@/lib/events';
 import { formatMoney, formatMonth } from '@/lib/format';
+import { toastWithUndo } from '@/lib/undo';
 import { CategoryIcon, categoryColor, categoryTint } from '@/lib/categories';
+import { ActivityTabs } from '@/components/shell/ActivityTabs';
 import { PageHeader } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -12,13 +15,15 @@ import { Money } from '@/components/ui/money';
 import { ProgressBar } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
-import { MonthSwitcher } from '@/components/budgets/month-switcher';
+import { MonthSwitcher } from '@/components/ui/month-switcher';
 import { BudgetCard, budgetStatus } from '@/components/budgets/budget-card';
 import { BudgetSheet, type BudgetSheetMode } from '@/components/budgets/budget-sheet';
 import { SuggestSheet } from '@/components/budgets/suggest-sheet';
 import { ConfirmSheet } from '@/components/budgets/confirm-sheet';
 import { cn } from '@/lib/utils';
 import type { BudgetEntry, Category, MonthlySummary } from '@/types';
+
+const UNBUDGETED_PREVIEW = 4;
 
 export function BudgetsPage() {
   const { user } = useAuth();
@@ -37,13 +42,16 @@ export function BudgetsPage() {
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [toDelete, setToDelete] = useState<BudgetEntry | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [allUnbudgeted, setAllUnbudgeted] = useState(false);
 
   /** Flipping through months quickly: only the last one asked for may show. */
   const latest = useRef(0);
-  const fetchData = useCallback(async () => {
+  const fetchData = useCallback(async (quiet = false) => {
     const request = ++latest.current;
-    setLoading(true);
-    setError(null);
+    if (!quiet) {
+      setLoading(true);
+      setError(null);
+    }
     try {
       const [budgetsRes, catsRes, summaryRes] = await Promise.all([
         api.get<BudgetEntry[]>(`/finance/budgets?month=${month}&year=${year}`),
@@ -55,7 +63,8 @@ export function BudgetsPage() {
       setCategories(catsRes.data);
       setSummary(summaryRes.data);
     } catch (err) {
-      if (request === latest.current) setError(apiErrorMessage(err, 'We couldn’t load your budgets.'));
+      // A failed quiet refresh keeps what is on screen.
+      if (request === latest.current && !quiet) setError(apiErrorMessage(err, 'We couldn’t load your budgets.'));
     } finally {
       if (request === latest.current) setLoading(false);
     }
@@ -64,6 +73,7 @@ export function BudgetsPage() {
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+  useDataChanged(() => fetchData(true));
 
   // Sort: most at-risk first
   const sorted = useMemo(
@@ -104,10 +114,10 @@ export function BudgetsPage() {
     if (!toDelete) return;
     setDeleting(true);
     try {
-      await api.delete(`/finance/budgets/${toDelete.id}`);
-      showToast(`${toDelete.category.name} budget removed`);
+      const { data } = await api.delete<{ undo: string }>(`/finance/budgets/${toDelete.id}`);
+      toastWithUndo(`${toDelete.category.name} budget removed`, data.undo);
       setToDelete(null);
-      fetchData();
+      dataChanged();
     } catch (err) {
       showToast(apiErrorMessage(err, 'Couldn’t delete that budget.'), 'error');
     } finally {
@@ -115,26 +125,10 @@ export function BudgetsPage() {
     }
   };
 
-  const actions = (
-    <>
-      <Button variant="secondary" size="md" onClick={() => setSuggestOpen(true)} disabled={loading || !!error}>
-        <Sparkles /> Suggest
-      </Button>
-      <Button size="md" onClick={() => setSheet({ kind: 'add' })} disabled={loading || !!error}>
-        <Plus /> Add budget
-      </Button>
-    </>
-  );
-
   return (
     <div className="flex flex-col gap-5 lg:gap-6">
-      <PageHeader
-        eyebrow="Plan"
-        title="Budgets"
-        description="Set a limit per category. We’ll tell you when you’re cutting it close."
-        actions={actions}
-        className="hidden lg:flex"
-      />
+      <PageHeader title="Budgets" description="Set a limit per category. We’ll tell you when you’re cutting it close." />
+      <ActivityTabs />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <MonthSwitcher
@@ -146,7 +140,14 @@ export function BudgetsPage() {
             setYear(y);
           }}
         />
-        <div className="flex gap-2 lg:hidden [&>button]:flex-1 sm:[&>button]:flex-none">{actions}</div>
+        <div className="flex gap-2 max-sm:[&>button]:flex-1">
+          <Button variant="secondary" onClick={() => setSuggestOpen(true)} disabled={loading || !!error}>
+            <Sparkles /> Suggest
+          </Button>
+          <Button onClick={() => setSheet({ kind: 'add' })} disabled={loading || !!error}>
+            <Plus /> Add budget
+          </Button>
+        </div>
       </div>
 
       {loading ? (
@@ -157,7 +158,7 @@ export function BudgetsPage() {
           title="Budgets didn’t load"
           description={error}
           action={
-            <Button variant="secondary" size="md" onClick={fetchData}>
+            <Button variant="secondary" size="md" onClick={() => fetchData()}>
               Try again
             </Button>
           }
@@ -241,7 +242,7 @@ export function BudgetsPage() {
                 <p className="text-caption text-text-3">Money went here this month without a budget watching.</p>
               </div>
               <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-surface">
-                {unbudgetedSpending.map(({ c, spent }) => (
+                {(allUnbudgeted ? unbudgetedSpending : unbudgetedSpending.slice(0, UNBUDGETED_PREVIEW)).map(({ c, spent }) => (
                   <li key={c.id} className="flex items-center gap-3 px-4 py-2.5">
                     <span
                       className="grid size-9 shrink-0 place-items-center rounded-full"
@@ -256,13 +257,17 @@ export function BudgetsPage() {
                       size="md"
                       className="h-11 text-brand-soft"
                       onClick={() => setSheet({ kind: 'add', categoryId: c.id })}
-                      aria-label={`Set a limit for ${c.name}`}
                     >
-                      Set limit
+                      Set limit<span className="sr-only"> for {c.name}</span>
                     </Button>
                   </li>
                 ))}
               </ul>
+              {unbudgetedSpending.length > UNBUDGETED_PREVIEW && (
+                <Button variant="ghost" className="self-start" onClick={() => setAllUnbudgeted((v) => !v)}>
+                  {allUnbudgeted ? 'Show fewer' : `Show all ${unbudgetedSpending.length}`}
+                </Button>
+              )}
             </section>
           )}
         </>
@@ -275,7 +280,7 @@ export function BudgetsPage() {
         month={month}
         year={year}
         spentByCategory={spentByCategory}
-        onSaved={fetchData}
+        onSaved={dataChanged}
       />
 
       <SuggestSheet
@@ -286,7 +291,7 @@ export function BudgetsPage() {
         incomeSource={incomeSource}
         month={month}
         year={year}
-        onSaved={fetchData}
+        onSaved={dataChanged}
       />
 
       <ConfirmSheet

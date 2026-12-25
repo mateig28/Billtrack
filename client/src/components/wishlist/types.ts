@@ -29,9 +29,3 @@ export interface Wishlist {
   ready: number;
   cooldownHours: number;
 }
-
-export const WISHLIST_CHANGED_EVENT = 'vireo:wishlist-changed';
-
-export function announceWishlistChange() {
-  window.dispatchEvent(new Event(WISHLIST_CHANGED_EVENT));
-}

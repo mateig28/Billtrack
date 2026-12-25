@@ -9,11 +9,9 @@ import { apiErrorField, apiErrorMessage } from '@/lib/api';
 import { MAX_AMOUNT, parseAmount } from '@/lib/amount';
 import { currencySymbol } from '@/lib/format';
 import type { ProfilePatch, User } from '@/types';
-import { CurrencyPicker } from './CurrencyPicker';
 
 type FormState = {
   displayName: string;
-  currency: string;
   birthYear: string;
   monthlyIncome: string;
   payday: string;
@@ -27,7 +25,6 @@ const toStr = (n: number | null | undefined) => (n === null || n === undefined ?
 function fromUser(u: User): FormState {
   return {
     displayName: u.displayName ?? '',
-    currency: u.currency,
     birthYear: toStr(u.birthYear),
     monthlyIncome: toStr(u.monthlyIncome),
     payday: toStr(u.payday),
@@ -68,7 +65,6 @@ function toPatch(f: FormState): ProfilePatch {
   const opt = (s: string, read = num) => (s.trim() ? read(s) : null);
   return {
     displayName: f.displayName.trim() || null,
-    currency: f.currency,
     birthYear: opt(f.birthYear),
     monthlyIncome: opt(f.monthlyIncome, parseAmount),
     payday: opt(f.payday),
@@ -85,7 +81,7 @@ export function ProfileCard({ user }: { user: User }) {
 
   const initial = fromUser(user);
   const dirty = (Object.keys(form) as (keyof FormState)[]).some((k) => form[k] !== initial[k]);
-  const sym = currencySymbol(form.currency);
+  const sym = currencySymbol(user.currency);
 
   const set = (key: keyof FormState) => (value: string) => {
     setForm((f) => ({ ...f, [key]: value }));
@@ -130,9 +126,6 @@ export function ProfileCard({ user }: { user: User }) {
               autoComplete="nickname"
               aria-invalid={!!errors.displayName}
             />
-          </Field>
-          <Field label="Currency" htmlFor="pf-currency" hint="Changes how amounts are shown, not the amounts.">
-            <CurrencyPicker id="pf-currency" value={form.currency} onChange={set('currency')} />
           </Field>
           <Field label="Birth year" htmlFor="pf-birth" error={errors.birthYear}>
             <Input

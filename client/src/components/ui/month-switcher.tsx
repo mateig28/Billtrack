@@ -1,22 +1,22 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { formatMonth } from '@/lib/format';
+import { shiftMonth, type MonthYear } from '@/lib/months';
 
 interface MonthSwitcherProps {
   month: number;
   year: number;
   onChange: (month: number, year: number) => void;
-  /** Furthest month you can move to, as { month, year }. */
-  max?: { month: number; year: number };
+  /** The first and last month you can move to. */
+  min?: MonthYear;
+  max?: MonthYear;
 }
 
-function shift(month: number, year: number, by: number) {
-  const d = new Date(year, month - 1 + by, 1);
-  return { month: d.getMonth() + 1, year: d.getFullYear() };
-}
-
-export function MonthSwitcher({ month, year, onChange, max }: MonthSwitcherProps) {
-  const atMax = !!max && year * 12 + month >= max.year * 12 + max.month;
+/** Month and year with an arrow on each side. */
+export function MonthSwitcher({ month, year, onChange, min, max }: MonthSwitcherProps) {
+  const at = year * 12 + month;
+  const atMin = !!min && at <= min.year * 12 + min.month;
+  const atMax = !!max && at >= max.year * 12 + max.month;
   const now = new Date();
   const isThisMonth = month === now.getMonth() + 1 && year === now.getFullYear();
 
@@ -27,8 +27,9 @@ export function MonthSwitcher({ month, year, onChange, max }: MonthSwitcherProps
         size="icon-sm"
         className="size-11"
         aria-label="Previous month"
+        disabled={atMin}
         onClick={() => {
-          const p = shift(month, year, -1);
+          const p = shiftMonth(month, year, -1);
           onChange(p.month, p.year);
         }}
       >
@@ -45,7 +46,7 @@ export function MonthSwitcher({ month, year, onChange, max }: MonthSwitcherProps
         aria-label="Next month"
         disabled={atMax}
         onClick={() => {
-          const n = shift(month, year, 1);
+          const n = shiftMonth(month, year, 1);
           onChange(n.month, n.year);
         }}
       >

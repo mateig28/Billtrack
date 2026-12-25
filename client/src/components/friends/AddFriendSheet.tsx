@@ -6,7 +6,8 @@ import { Segmented } from '@/components/ui/segmented';
 import { Sheet } from '@/components/ui/sheet';
 import { useToast } from '@/context/ToastContext';
 import api, { apiErrorMessage } from '@/lib/api';
-import { changed, type Me } from './api';
+import { dataChanged } from '@/lib/events';
+import { type Me } from './api';
 import { MyCode } from './MyCode';
 
 /** An invite link or a friend code; anything else is read as a handle. */
@@ -26,7 +27,7 @@ function AddBy({ onDone }: { onDone: () => void }) {
     try {
       const { data } = await api.post<{ status: string; name: string }>('/social/requests', asRequest(value));
       showToast(data.status === 'accepted' ? `You and ${data.name} are friends.` : `Request sent to ${data.name}.`);
-      changed();
+      dataChanged();
       onDone();
     } catch (err) {
       setError(apiErrorMessage(err));

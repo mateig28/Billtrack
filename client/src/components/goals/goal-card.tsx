@@ -120,7 +120,7 @@ export function GoalCard({ goal, rank, isFirst, isLast, celebrate, onMoveUp, onM
             <ShoppingBag /> Mark as bought
           </Button>
         ) : (
-          <Button size="md" className="h-11 flex-1" onClick={onAddMoney}>
+          <Button variant="secondary" size="md" className="h-11 flex-1" onClick={onAddMoney}>
             <Plus /> Add money
           </Button>
         )}

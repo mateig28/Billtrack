@@ -80,7 +80,7 @@ export function MonthlyReportButton({ month, year }: { month: number; year: numb
 
   const Icon = waiting ? Share2 : FileDown;
   return (
-    <Button variant="secondary" onClick={run} loading={busy} aria-label={`${waiting ? 'Share' : 'Download'} the ${formatMonth(month, year)} report as a PDF`} data-testid="monthly-report">
+    <Button variant="secondary" onClick={run} loading={busy} aria-label={`${waiting ? 'Share' : 'Download'} PDF of ${formatMonth(month, year)}`} data-testid="monthly-report">
       <Icon aria-hidden="true" />
       {waiting ? (
         'Share PDF'

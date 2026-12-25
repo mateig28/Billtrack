@@ -3,21 +3,23 @@ import { AlertTriangle, Heart, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Money } from '@/components/ui/money';
-import { PageHeader } from '@/components/ui/page-header';
 import { Skeleton } from '@/components/ui/skeleton';
-import { BuySheet } from '@/components/wishlist/BuySheet';
-import { Celebration } from '@/components/wishlist/Celebration';
-import { announceWishlistChange, type Saved, type Wish } from '@/components/wishlist/types';
-import { useNow, useWishlist } from '@/components/wishlist/useWishlist';
-import { WishCard } from '@/components/wishlist/WishCard';
-import { WishSheet } from '@/components/wishlist/WishSheet';
 import { useToast } from '@/context/ToastContext';
 import api, { apiErrorMessage } from '@/lib/api';
+import { dataChanged } from '@/lib/events';
 import { formatDate } from '@/lib/format';
+import { toastWithUndo } from '@/lib/undo';
+import { BuySheet } from './BuySheet';
+import { Celebration } from './Celebration';
+import type { Saved, Wish } from './types';
+import { useNow, useWishlist } from './useWishlist';
+import { WishCard } from './WishCard';
+import { WishSheet } from './WishSheet';
 
 const HISTORY_PREVIEW = 4;
 
-export default function WishlistPage({ embedded = false }: { embedded?: boolean }) {
+/** Future → Wishlist: park a want, let it cool, then decide. */
+export function WishlistTab() {
   const { state, reload } = useWishlist();
   const { showToast } = useToast();
   const now = useNow();
@@ -28,16 +30,11 @@ export default function WishlistPage({ embedded = false }: { embedded?: boolean 
   const [showAll, setShowAll] = useState(false);
   const closeCelebration = useCallback(() => setCelebration(null), []);
 
-  const refresh = useCallback(async () => {
-    await reload(true);
-    announceWishlistChange();
-  }, [reload]);
-
   // When a countdown hits zero, ask the server again so the card and the nav badge catch up.
   const expired = state.status === 'ready' && state.data.items.some((i) => i.status === 'cooling' && new Date(i.cooldownEndsAt).getTime() <= now);
   useEffect(() => {
-    if (expired) void refresh();
-  }, [expired, now, refresh]);
+    if (expired) dataChanged();
+  }, [expired, now]);
 
   const decide = async (item: Wish, body: { decision: 'bought' | 'skipped'; categoryId?: string; paymentMethod?: 'card' | 'cash' }) => {
     setBusyId(item.id);
@@ -50,7 +47,7 @@ export default function WishlistPage({ embedded = false }: { embedded?: boolean 
       showToast(apiErrorMessage(err), 'error');
       setBuying(null);
     } finally {
-      await refresh();
+      dataChanged();
       setBusyId(null);
     }
   };
@@ -58,12 +55,12 @@ export default function WishlistPage({ embedded = false }: { embedded?: boolean 
   const remove = async (item: Wish) => {
     setBusyId(item.id);
     try {
-      await api.delete(`/wishlist/${item.id}`);
-      showToast(`Removed ${item.name}.`);
+      const { data } = await api.delete<{ undo: string }>(`/wishlist/${item.id}`);
+      toastWithUndo(`Removed ${item.name}.`, data.undo);
     } catch (err) {
       showToast(apiErrorMessage(err), 'error');
     } finally {
-      await refresh();
+      dataChanged();
       setBusyId(null);
     }
   };
@@ -108,7 +105,7 @@ export default function WishlistPage({ embedded = false }: { embedded?: boolean 
           />
         ) : (
           <>
-            <Button block className="lg:hidden" onClick={() => setAddOpen(true)}>
+            <Button className="max-sm:w-full sm:self-start" onClick={() => setAddOpen(true)}>
               <Plus aria-hidden="true" /> Add to wishlist
             </Button>
             {open.length === 0 ? (
@@ -177,17 +174,6 @@ export default function WishlistPage({ embedded = false }: { embedded?: boolean 
 
   return (
     <div className="flex flex-col gap-4 lg:gap-6">
-      <PageHeader
-        eyebrow="Impulse Guard"
-        title="Wishlist"
-        description="Park it, wait, then decide. Your money isn’t going anywhere."
-        className={embedded ? 'hidden' : 'hidden lg:flex'}
-        actions={
-          <Button onClick={() => setAddOpen(true)}>
-            <Plus aria-hidden="true" /> Add to wishlist
-          </Button>
-        }
-      />
       {body}
       <WishSheet
         open={addOpen}
@@ -195,7 +181,7 @@ export default function WishlistPage({ embedded = false }: { embedded?: boolean 
         cooldownHours={state.status === 'ready' ? state.data.cooldownHours : 48}
         onAdded={(item) => {
           showToast(`${item.name} is cooling down.`);
-          void refresh();
+          dataChanged();
         }}
       />
       <BuySheet

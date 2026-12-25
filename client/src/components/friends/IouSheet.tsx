@@ -8,7 +8,8 @@ import { useAuth } from '@/context/AuthContext';
 import api, { apiErrorMessage } from '@/lib/api';
 import { parseAmount } from '@/lib/amount';
 import { formatDate, formatMoney } from '@/lib/format';
-import { changed, useLoad, type Contact, type Person } from './api';
+import { dataChanged } from '@/lib/events';
+import { useLoad, type Contact, type Person } from './api';
 import { planInstallments } from './shared';
 import { GuestAdder } from './PeoplePicker';
 import { Loading, selectClass } from './parts';
@@ -45,7 +46,7 @@ function IouForm({ preset, contacts, onDone }: { preset: IouPreset; contacts: Co
     setError(null);
     try {
       const { data } = await api.post<{ id: string }>('/social/debts', { direction, other, amount: total, reason: reason.trim(), dueDate: due || null, reminder: due ? reminder : 'none', installments: parts, moneyMoved: moved });
-      changed();
+      dataChanged();
       onDone(data.id);
     } catch (err) {
       setError(apiErrorMessage(err));

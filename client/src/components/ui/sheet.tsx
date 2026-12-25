@@ -5,6 +5,9 @@ import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useIsTabletUp } from '@/hooks/use-media-query';
 
+const closeClass =
+  'absolute z-10 inline-flex size-11 items-center justify-center rounded-md text-text-3 outline-none transition-colors hover:bg-surface-3 hover:text-text focus-visible:ring-2 focus-visible:ring-ring';
+
 interface SheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -49,7 +52,7 @@ export function Sheet({ open, onOpenChange, title, description, hideTitle, child
             <div className="-mx-1 flex-1 overflow-y-auto px-1">{children}</div>
             {footer && <div className="flex gap-2">{footer}</div>}
             <DialogPrimitive.Close
-              className="absolute top-4 right-4 inline-flex size-9 items-center justify-center rounded-sm text-text-3 transition-colors hover:bg-surface-3 hover:text-text"
+              className={cn(closeClass, 'top-3 right-3')}
               aria-label="Close"
             >
               <X className="size-5" strokeWidth={1.75} />
@@ -71,6 +74,9 @@ export function Sheet({ open, onOpenChange, title, description, hideTitle, child
           )}
         >
           <div className="mx-auto mt-2.5 mb-1 h-1.5 w-10 shrink-0 rounded-full bg-border-strong" aria-hidden="true" />
+          <DrawerPrimitive.Close className={cn(closeClass, 'top-3 right-3')} aria-label="Close">
+            <X className="size-5" strokeWidth={1.75} aria-hidden="true" />
+          </DrawerPrimitive.Close>
           <div className="flex flex-col gap-5 overflow-y-auto px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
             {header(DrawerPrimitive.Title, DrawerPrimitive.Description)}
             <div>{children}</div>

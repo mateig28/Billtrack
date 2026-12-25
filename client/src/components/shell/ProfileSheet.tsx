@@ -1,5 +1,5 @@
-import { NavLink } from 'react-router-dom';
-import { ChevronRight, LogOut } from 'lucide-react';
+import { Link, NavLink } from 'react-router-dom';
+import { ChevronRight, Coins, LogOut } from 'lucide-react';
 import { Sheet } from '@/components/ui/sheet';
 import { Avatar } from '@/components/ui/avatar';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
@@ -45,6 +45,15 @@ export function ProfileSheet({ open, onOpenChange }: { open: boolean; onOpenChan
         </nav>
 
         <div className="flex flex-col gap-2">
+          <Link
+            to="/settings#currency"
+            onClick={() => onOpenChange(false)}
+            className="flex h-11 items-center gap-3 rounded-md border border-border px-4 text-sm font-medium text-text outline-none hover:bg-surface-3 focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Coins className="size-5" strokeWidth={1.75} aria-hidden="true" />
+            <span className="flex-1">Currency</span>
+            <span className="text-text-3">{user?.currency}</span>
+          </Link>
           <ThemeToggle withLabel className="border border-border" />
           <Button variant="ghost" block className="justify-start" onClick={() => logout()}>
             <LogOut /> Log out

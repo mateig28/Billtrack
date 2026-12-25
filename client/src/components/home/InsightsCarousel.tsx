@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { AskButton } from '@/components/future/chat/AskButton';
 import api, { apiErrorMessage } from '@/lib/api';
 import { askAbout } from '@/lib/coach-questions';
+import { dataChanged, useDataChanged } from '@/lib/events';
 import { formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -43,13 +44,8 @@ const TONES: Record<Insight['tone'], string> = {
   warning: 'bg-caution/12 text-caution',
 };
 
-interface InsightsCarouselProps {
-  /** Called after money moved, so the rest of Home can catch up. */
-  onMoneyMoved: () => void;
-}
-
 /** A swipeable row of things worth knowing today. Renders nothing when there's nothing to say. */
-export function InsightsCarousel({ onMoneyMoved }: InsightsCarouselProps) {
+export function InsightsCarousel() {
   const [items, setItems] = useState<Insight[] | null>(null);
   const [moving, setMoving] = useState<string | null>(null);
   const [edges, setEdges] = useState({ start: true, end: true });
@@ -68,6 +64,7 @@ export function InsightsCarousel({ onMoneyMoved }: InsightsCarouselProps) {
   useEffect(() => {
     void load();
   }, [load]);
+  useDataChanged(load);
 
   const measure = useCallback(() => {
     const el = track.current;
@@ -103,8 +100,7 @@ export function InsightsCarousel({ onMoneyMoved }: InsightsCarouselProps) {
       await api.post('/finance/savings-deposits', { amount, paymentMethod: 'card', goalId });
       toast.success(`${formatMoney(amount)} moved to savings. Future you approves.`);
       setItems((list) => list?.filter((i) => i.id !== insight.id) ?? null);
-      onMoneyMoved();
-      await load();
+      dataChanged();
     } catch (err) {
       toast.error(apiErrorMessage(err, 'Couldn’t move that. Try again.'));
     } finally {

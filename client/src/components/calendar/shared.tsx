@@ -62,9 +62,9 @@ const STATUS: Record<CalendarItem['status'], string | null> = {
   overdue: 'Overdue',
 };
 
-/** One thing on one day. Opens where it lives. */
-export function ItemRow({ item, onNavigate }: { item: CalendarItem; onNavigate?: () => void }) {
-  const note = [STATUS[item.status], item.detail].filter(Boolean).join(' · ');
+/** One thing on one day. Opens where it lives. `when` says which day, for lists that span several. */
+export function ItemRow({ item, when, onNavigate }: { item: CalendarItem; when?: string; onNavigate?: () => void }) {
+  const note = [when, STATUS[item.status], item.detail].filter(Boolean).join(' · ');
   const body = (
     <>
       <Dot marker={item.marker} className="size-2" />

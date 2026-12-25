@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { ChevronRight, Trophy } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { ChevronDown, ChevronRight, Trophy } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ProgressRing } from '@/components/ui/progress-ring';
 import { Skeleton } from '@/components/ui/skeleton';
 import api, { apiErrorMessage } from '@/lib/api';
-import { DATA_CHANGED_EVENT } from '@/lib/events';
+import { useDataChanged } from '@/lib/events';
+import { cn } from '@/lib/utils';
+import { BadgeShelf } from './BadgeShelf';
 import { BadgeUnlock } from './BadgeUnlock';
 import { DetailSheet } from './DetailSheet';
 import { Icon, StreakStrip, ringTone, timeLeft, todayText } from './shared';
@@ -36,6 +38,27 @@ function Row({ c, onOpen }: { c: ChallengeView; onOpen: () => void }) {
   );
 }
 
+/** A section that starts closed: there when you want it, out of the way when you don't. */
+function More({ title, hint, open, onToggle, children }: { title: string; hint: string; open: boolean; onToggle: () => void; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col gap-3">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={onToggle}
+        className="flex min-h-14 items-center gap-3 rounded-lg border border-border bg-surface px-4 py-2 text-left outline-none transition-colors hover:border-border-strong focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="text-sm font-semibold text-text">{title}</span>
+          <span className="text-caption text-text-3">{hint}</span>
+        </span>
+        <ChevronDown className={cn('size-5 shrink-0 text-text-3 transition-transform motion-reduce:transition-none', open && 'rotate-180')} aria-hidden="true" />
+      </button>
+      {open && children}
+    </section>
+  );
+}
+
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-3">
@@ -53,6 +76,8 @@ export function ChallengesTab() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [choice, setChoice] = useState<StartChoice | null>(null);
   const [answering, setAnswering] = useState<string | null>(null);
+  const [showCatalog, setShowCatalog] = useState(false);
+  const [showBadges, setShowBadges] = useState(false);
   const picker = useRef<HTMLDivElement>(null);
   const withFriend = params.get('with');
   const linked = params.get('challenge');
@@ -70,10 +95,8 @@ export function ChallengesTab() {
 
   useEffect(() => {
     void load();
-    const refresh = () => void load();
-    window.addEventListener(DATA_CHANGED_EVENT, refresh);
-    return () => window.removeEventListener(DATA_CHANGED_EVENT, refresh);
   }, [load]);
+  useDataChanged(load);
 
   // A notification or the Home card can point straight at one challenge.
   useEffect(() => {
@@ -165,7 +188,16 @@ export function ChallengesTab() {
             icon={Trophy}
             title="Nothing running"
             description="Pick a small one. Winning a weekend beats planning a year."
-            action={<Button onClick={() => picker.current?.scrollIntoView({ behavior: 'smooth' })}>Choose a challenge</Button>}
+            action={
+              <Button
+                onClick={() => {
+                  setShowCatalog(true);
+                  picker.current?.scrollIntoView({ behavior: 'smooth' });
+                }}
+              >
+                Choose a challenge
+              </Button>
+            }
           />
         )}
       </Section>
@@ -195,7 +227,7 @@ export function ChallengesTab() {
       )}
 
       <div ref={picker} className="scroll-mt-20">
-        <Section title="All challenges">
+        <More title="See all challenges" hint={`${data.catalog.length} to pick from, a weekend to a month`} open={showCatalog || !!friend} onToggle={() => setShowCatalog((v) => !v)}>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
             {data.catalog.map((e) => (
               <button
@@ -212,7 +244,7 @@ export function ChallengesTab() {
               </button>
             ))}
           </div>
-        </Section>
+        </More>
       </div>
 
       {data.finished.length > 0 && (
@@ -225,10 +257,9 @@ export function ChallengesTab() {
         </Section>
       )}
 
-      <Link to="/settings" className="inline-flex min-h-11 items-center gap-1 self-start rounded-sm text-sm font-medium text-brand-soft hover:text-text">
-        {earned} of {data.badges.length} badges · see your shelf
-        <ChevronRight className="size-4" aria-hidden="true" />
-      </Link>
+      <More title="Badges" hint={`${earned} of ${data.badges.length} on the shelf`} open={showBadges} onToggle={() => setShowBadges((v) => !v)}>
+        <BadgeShelf badges={data.badges} />
+      </More>
 
       <DetailSheet
         challenge={all.find((c) => c.id === openId && c.status !== 'invited') ?? null}

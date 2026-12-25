@@ -5,6 +5,19 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [2.2.1] — Smoother, clearer, steadier
 
+### Added
+- **Undo** — deleted a payment, budget, deposit or wish by mistake? Tap Undo and it's back.
+- **First steps** — a new account opens on a short checklist of what to do first, and it ticks itself off.
+
+### Changed
+- **Calmer Home** — your balance and what's safe to spend, then the next 7 days. The rest is there when you want it.
+- **Everything in one obvious place** — Activity is where money went: history, repeating payments, budgets and reports. Future is what's next: forecast, calendar, Future You and wishlist. Goals holds goals, challenges and auto-save.
+- **Everyday jobs in two taps** — split a bill, note an IOU, settle up, check a price, get the monthly PDF, change currency.
+- **Reports** — the PDF button sits at the top, and one tap takes you to last month.
+- **Settings** — theme and currency come first and save as you tap.
+- **Easier for everyone** — clearer contrast in the light theme, bigger buttons, a close button on every sheet, and a calendar that screen readers can read out.
+- **Faster Home** — each part appears as soon as it's ready instead of waiting for the slowest.
+
 ### Fixed
 - **Corrected loans** — change the amount of an IOU and both people's balances follow.
 - **Settling up** — two payments sent at the same second can't both count, and a dropped connection can't leave a split half saved.
@@ -14,6 +27,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Changing currency** — everything you have switches together. If a friend still owes you, Vireo asks you to settle first.
 - **Your currency everywhere** — repeating payments and Impulse Guard buys now show in your currency on the calendar.
 - **Blocked means blocked** — someone you blocked can't nudge you.
+- **Setting a budget** — the button for a category without a limit now says which one it sets.
+- **Wishlist on a computer** — the add button is back.
+- **Demo answers** — asking Future You about a late friend or your auto-savings answers at once, even when the AI is busy.
 - **Reminders on time** — due dates, quiet hours and your weekly recap are checked every hour, not once a day.
 
 ## [2.2.0] — Money with friends

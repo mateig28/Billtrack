@@ -5,7 +5,7 @@ import { Dot, MARKERS, dayLabel, type CalendarDay } from './shared';
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 /** How much brand colour goes into a day, by spending level. */
-const HEAT = [0, 8, 14, 21, 29];
+const HEAT = [0, 7, 12, 17, 22]; // no darker: the small print on top has to stay readable
 
 /** Whole units in the cell; big numbers go short. */
 const cellMoney = (n: number) => (Math.abs(n) < 10_000 ? formatMoney(n, undefined, { decimals: 0 }) : formatMoneyCompact(n));
@@ -92,6 +92,7 @@ export function MonthGrid({ label, days, today, showHeat, onOpen, onShift, focus
             if (i === null) return <span key={c} role="gridcell" />;
             const day = days[i];
             const isToday = day.date === today;
+            const shaded = showHeat && !!day.heat;
             const parts = [
               dayLabel(day.date),
               isToday && 'today',
@@ -109,7 +110,6 @@ export function MonthGrid({ label, days, today, showHeat, onOpen, onShift, focus
                   }}
                   type="button"
                   tabIndex={i === active ? 0 : -1}
-                  aria-label={parts.filter(Boolean).join(', ')}
                   aria-current={isToday ? 'date' : undefined}
                   data-date={day.date}
                   onClick={() => {
@@ -118,31 +118,32 @@ export function MonthGrid({ label, days, today, showHeat, onOpen, onShift, focus
                   }}
                   onFocus={() => setActive(i)}
                   onKeyDown={(e) => onKeyDown(e, i)}
-                  style={showHeat && day.heat ? { backgroundColor: `color-mix(in srgb, var(--brand) ${HEAT[day.heat]}%, var(--surface))` } : undefined}
+                  style={shaded ? { backgroundColor: `color-mix(in srgb, var(--brand) ${HEAT[day.heat]}%, var(--surface))` } : undefined}
                   className={cn(
                     'relative flex h-14 w-full min-w-0 flex-col items-center gap-0.5 overflow-hidden rounded-md border bg-surface px-0.5 py-1 outline-none transition-colors hover:border-border-strong focus-visible:ring-2 focus-visible:ring-ring md:h-24 md:items-stretch md:px-1.5',
                     day.alert === 'negative' ? 'border-negative' : day.alert === 'low' ? 'border-caution' : 'border-border',
                   )}
                 >
-                  <span className="flex items-center justify-between gap-1">
-                    <span className={cn('tabular grid size-6 place-items-center rounded-full text-caption font-medium', isToday ? 'bg-brand text-on-brand' : day.date < today ? 'text-text-2' : 'text-text')}>
+                  <span className="sr-only">{parts.filter(Boolean).join(', ')}</span>
+                  <span className="flex items-center justify-between gap-1" aria-hidden="true">
+                    <span className={cn('tabular grid size-6 place-items-center rounded-full text-caption font-medium', isToday ? 'bg-brand text-on-brand' : day.date < today && !shaded ? 'text-text-2' : 'text-text')}>
                       {Number(day.date.slice(8))}
                     </span>
                     {day.alert && <span className={cn('hidden text-caption md:inline', day.alert === 'negative' ? 'text-negative' : 'text-caution')}>Low</span>}
                   </span>
-                  <span className="flex h-2 items-center justify-center gap-0.5 md:justify-start md:gap-1">
+                  <span className="flex h-2 items-center justify-center gap-0.5 md:justify-start md:gap-1" aria-hidden="true">
                     {day.markers.slice(0, 4).map((m) => (
                       <Dot key={m} marker={m} />
                     ))}
                   </span>
-                  <span className="hidden min-w-0 flex-col md:flex">
+                  <span className="hidden min-w-0 flex-col md:flex" aria-hidden="true">
                     {day.net !== 0 && (
-                      <span className={cn('tabular truncate text-left text-caption font-medium', day.net > 0 ? 'text-positive' : 'text-text-2')}>
+                      <span className={cn('tabular truncate text-left text-caption font-medium', shaded ? 'text-text' : day.net > 0 ? 'text-positive' : 'text-text-2')}>
                         {day.net > 0 ? '+' : '−'}
                         {cellMoney(Math.abs(day.net))}
                       </span>
                     )}
-                    {day.balance !== undefined && <span className="tabular truncate text-left text-caption text-text-3">{cellMoney(day.balance)}</span>}
+                    {day.balance !== undefined && <span className="tabular truncate text-left text-caption text-text-2">{cellMoney(day.balance)}</span>}
                   </span>
                 </button>
               </span>

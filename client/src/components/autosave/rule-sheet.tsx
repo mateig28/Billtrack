@@ -8,7 +8,7 @@ import { Sheet } from '@/components/ui/sheet';
 import { useToast } from '@/context/ToastContext';
 import { parseAmount } from '@/lib/amount';
 import api, { apiErrorMessage } from '@/lib/api';
-import { DATA_CHANGED_EVENT } from '@/lib/events';
+import { dataChanged } from '@/lib/events';
 import { previewText, RULE_META, type Overview, type Preview, type Rule, type RuleConfig, type RuleType } from './shared';
 
 export interface Category {
@@ -116,7 +116,7 @@ export function RuleSheet({ editing, overview, categories, onClose, onSaved }: R
       if (rule) await api.patch(`/autosave/rules/${rule.id}`, { goalId, config, capMonthly });
       else await api.post('/autosave/rules', { type, goalId, config, capMonthly });
       showToast(rule ? 'Rule updated' : 'Rule on. Future you says thanks.');
-      window.dispatchEvent(new Event(DATA_CHANGED_EVENT));
+      dataChanged();
       onSaved();
       onClose();
     } catch (err) {

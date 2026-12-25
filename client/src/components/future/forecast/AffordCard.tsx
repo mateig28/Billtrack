@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarPlus, CircleCheck, CircleDashed, Heart, TriangleAlert } from 'lucide-react';
+import { CalendarPlus, CircleCheck, CircleDashed, Heart, Plus, TriangleAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { Field, Input } from '@/components/ui/input';
@@ -11,6 +11,7 @@ import { parseAmount } from '@/lib/amount';
 import { formatDelay } from '@/lib/format';
 import { useToast } from '@/context/ToastContext';
 import api, { apiErrorMessage } from '@/lib/api';
+import { dataChanged } from '@/lib/events';
 import { cn } from '@/lib/utils';
 import type { Category } from '@/types';
 import { askAbout } from '@/lib/coach-questions';
@@ -31,18 +32,17 @@ interface Props {
   forecast: Forecast;
   form: AffordForm;
   onForm: (patch: Partial<AffordForm>) => void;
-  /** Called after a purchase was planned, so the chart catches up. */
-  onPlanned: () => void;
 }
 
 /** "Can I afford it?": ask, get a straight answer, then plan it or sleep on it. */
-export function AffordCard({ forecast, form, onForm, onPlanned }: Props) {
+export function AffordCard({ forecast, form, onForm }: Props) {
   const { showToast } = useToast();
   const [categories, setCategories] = useState<Category[]>([]);
   const [result, setResult] = useState<Affordability | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<'check' | 'plan' | 'guard' | null>(null);
   const [done, setDone] = useState<'planned' | 'parked' | null>(null);
+  const [details, setDetails] = useState(!!form.date || !!form.categoryId);
 
   useEffect(() => {
     api
@@ -99,7 +99,7 @@ export function AffordCard({ forecast, form, onForm, onPlanned }: Props) {
       await api.post('/finance/transactions', { type: 'expense', amount, categoryId, note: label.slice(0, 80), date: `${date}T12:00:00.000Z`, isPending: true, paymentMethod: 'card' });
       setDone('planned');
       showToast('Planned. It’s in your forecast now.');
-      onPlanned();
+      dataChanged();
     } catch (err) {
       showToast(apiErrorMessage(err), 'error');
     } finally {
@@ -111,7 +111,7 @@ export function AffordCard({ forecast, form, onForm, onPlanned }: Props) {
     setBusy('guard');
     try {
       await api.post('/wishlist', { name: label.slice(0, 60), price: amount });
-      window.dispatchEvent(new Event('vireo:wishlist-changed'));
+      dataChanged();
       setDone('parked');
       showToast('Parked. The cooldown has started.');
     } catch (err) {
@@ -137,7 +137,12 @@ export function AffordCard({ forecast, form, onForm, onPlanned }: Props) {
         <Field label="What is it? (optional)" htmlFor="afford-name">
           <Input id="afford-name" value={form.name} maxLength={60} placeholder="Sneakers, concert, headphones…" onChange={(e) => edit({ name: e.target.value })} />
         </Field>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+        {!details && (
+          <Button type="button" variant="ghost" className="-ml-3 self-start" onClick={() => setDetails(true)}>
+            <Plus aria-hidden="true" /> Pick a date or category
+          </Button>
+        )}
+        <div className={cn('grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2', !details && 'hidden')}>
           <Field label="When" htmlFor="afford-date">
             <Input
               id="afford-date"

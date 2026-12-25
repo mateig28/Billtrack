@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import api, { apiErrorMessage } from '@/lib/api';
+import { useDataChanged } from '@/lib/events';
 import type { DailyPoint, SummaryCategory, TrendPoint } from '@/types';
 
 export interface TopItem {
@@ -59,7 +60,8 @@ function useReport<T>(url: string, fallback: string) {
     api
       .get<T>(url)
       .then((res) => !cancelled && setState({ url, data: res.data, error: null }))
-      .catch((err) => !cancelled && setState({ url, data: null, error: apiErrorMessage(err, fallback) }));
+      // A failed refresh keeps what is on screen.
+      .catch((err) => !cancelled && setState((was) => (was.url === url && was.data ? was : { url, data: null, error: apiErrorMessage(err, fallback) })));
     return () => {
       cancelled = true;
     };
@@ -69,6 +71,7 @@ function useReport<T>(url: string, fallback: string) {
     setState({ url: '', data: null, error: null });
     setAttempt((a) => a + 1);
   }, []);
+  useDataChanged(() => setAttempt((a) => a + 1));
   return { data: state.data, error: state.error, loading: state.url !== url, retry };
 }
 

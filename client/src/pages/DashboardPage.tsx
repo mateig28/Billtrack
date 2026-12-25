@@ -1,40 +1,48 @@
 import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
-import { Plus, Sparkles } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { AgendaCard } from '@/components/home/AgendaCard';
+import { AskCard } from '@/components/home/AskCard';
+import { BudgetsCard, GuardCard, LogCard, PersonalizeOffer, SubscriptionsCard } from '@/components/home/FocusCards';
+import { FriendsCard } from '@/components/home/FriendsCard';
+import { GoalsCard } from '@/components/home/GoalsCard';
+import { HeroBalance } from '@/components/home/HeroBalance';
+import { InsightsCarousel } from '@/components/home/InsightsCarousel';
+import { RecentCard } from '@/components/home/RecentCard';
+import { StartChecklist } from '@/components/home/StartChecklist';
+import { useHomeData, type HomeData } from '@/components/home/useHomeData';
+import { RoastHomeCard } from '@/components/roast/RoastHomeCard';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { WhenVisible } from '@/components/ui/when-visible';
-import { lazySheet } from '@/lib/lazy-sheet';
-import { formatDate } from '@/lib/format';
-import { HeroBalance } from '@/components/home/HeroBalance';
-import { GoalsCard } from '@/components/home/GoalsCard';
-import { RecentCard } from '@/components/home/RecentCard';
-import { UpcomingCard } from '@/components/home/UpcomingCard';
-import { InsightsCarousel } from '@/components/home/InsightsCarousel';
-import { RoastHomeCard } from '@/components/roast/RoastHomeCard';
-import { AskCard } from '@/components/home/AskCard';
-import { BudgetsCard, GuardCard, LogCard, PersonalizeOffer, SafeCard, SubscriptionsCard } from '@/components/home/FocusCards';
 import api, { apiErrorMessage } from '@/lib/api';
+import { useDismissed } from '@/lib/dismissed';
+import { formatDate } from '@/lib/format';
+import { lazySheet } from '@/lib/lazy-sheet';
 import { DEFAULT_LAYOUT, type HomeCardId } from '@/lib/personalize';
 import { cn } from '@/lib/utils';
 import type { User } from '@/types';
-import { useHomeData, type HomeData } from '@/components/home/useHomeData';
 
 const AddSheet = lazySheet(() => import('@/components/shell/AddSheet').then((m) => m.AddSheet));
 // The chart library is big and sits below the balance, so it only loads when you get near it.
 const SpendingDonut = lazy(() => import('@/components/home/SpendingDonut').then((m) => ({ default: m.SpendingDonut })));
 
-// Friends, challenges, auto-save and the week ahead: each shows only when it has something to say.
-const FriendsHomeCards = lazy(() => import('@/components/friends/FriendsHomeCards').then((m) => ({ default: m.FriendsHomeCards })));
-const ActiveChallengeCard = lazy(() => import('@/components/challenges/ActiveChallengeCard').then((m) => ({ default: m.ActiveChallengeCard })));
-const AutoSavedCard = lazy(() => import('@/components/autosave/AutoSavedCard').then((m) => ({ default: m.AutoSavedCard })));
-const NextDaysStrip = lazy(() => import('@/components/calendar/NextDaysStrip').then((m) => ({ default: m.NextDaysStrip })));
-
 /** Pointless without a transaction to show. */
 const NEEDS_HISTORY: HomeCardId[] = ['spending', 'recent', 'roast'];
 /** Sections that go in the wide column on desktop. */
 const WIDE: HomeCardId[] = ['spending', 'recent'];
+/** Nice to have: on phones these wait behind "More of your month". */
+const EXTRA: HomeCardId[] = ['spending', 'roast'];
+const MORE_KEY = 'vireo_home_more';
+
+function readMore(): boolean {
+  try {
+    return localStorage.getItem(MORE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 function greetingFor(hour: number): string {
   if (hour < 5) return 'Up late';
@@ -64,21 +72,21 @@ export function DashboardPage() {
   const month = now.getMonth() + 1;
   const year = now.getFullYear();
   const monthName = formatDate(now, { month: 'long' });
-  const { data, reload, refresh } = useHomeData(month, year);
+  const { data, reload } = useHomeData(month, year);
   const [addOpen, setAddOpen] = useState(false);
+  const [more, setMore] = useState(readMore);
+  const checklist = useDismissed('start');
 
   const isBrandNew = data.recent.status === 'ok' && data.recent.data.total === 0;
 
   const preferences = user?.preferences;
   const layout = preferences?.homeLayout ?? DEFAULT_LAYOUT;
-  const cards: Record<HomeCardId, ReactNode> = {
+  const cards: Partial<Record<HomeCardId, ReactNode>> = {
     ask: <AskCard />,
     log: <LogCard logging={preferences?.logging ?? null} onAdd={() => setAddOpen(true)} />,
     guard: <GuardCard />,
-    safe: <SafeCard />,
     subscriptions: <SubscriptionsCard />,
     budgets: <BudgetsCard month={month} year={year} struggles={preferences?.struggles ?? []} />,
-    insights: <InsightsCarousel onMoneyMoved={refresh} />,
     spending: (
       <WhenVisible fallback={<Skeleton className="h-96 w-full rounded-lg" />}>
         <Suspense fallback={<Skeleton className="h-96 w-full rounded-lg" />}>
@@ -87,16 +95,24 @@ export function DashboardPage() {
       </WhenVisible>
     ),
     recent: <RecentCard recent={data.recent} onRetry={reload} />,
-    goals: <GoalsCard goals={data.goals} onRetry={reload} />,
-    upcoming: <UpcomingCard planned={data.planned} />,
+    goals: <GoalsCard goals={data.goals} challenge={data.challenge} autosave={data.autosave} onRetry={reload} />,
     roast: <RoastHomeCard />,
   };
   // What someone cares about most leads; the usual sections follow in two columns.
+  // Safe to spend and the week ahead have fixed places at the top, whatever the order says.
   const split = layout.indexOf('insights');
-  const lead = layout.slice(0, split);
-  const rest = layout.slice(split + 1).filter((id) => !isBrandNew || !NEEDS_HISTORY.includes(id));
-  const left = rest.filter((id) => (isBrandNew ? id === 'upcoming' : WIDE.includes(id)));
-  const right = rest.filter((id) => !left.includes(id));
+  const lead = layout.slice(0, split).filter((id) => cards[id]);
+  const rest = layout.slice(split + 1).filter((id) => cards[id] && (!isBrandNew || !NEEDS_HISTORY.includes(id)));
+  const columns = [rest.filter((id) => WIDE.includes(id)), rest.filter((id) => !WIDE.includes(id))];
+  const hasExtras = rest.some((id) => EXTRA.includes(id));
+  const toggleMore = () => {
+    setMore(!more);
+    try {
+      localStorage.setItem(MORE_KEY, more ? '0' : '1');
+    } catch {
+      // Private mode: the choice just doesn't stick.
+    }
+  };
 
   const offer = !!user && !user.isDemo && !preferences?.completedAt && !preferences?.offerDismissedAt;
   const dismissOffer = () => {
@@ -122,12 +138,26 @@ export function DashboardPage() {
         summary={data.summary}
         monthName={monthName}
         payday={user?.payday}
+        safeFirst={layout.includes('safe')}
         onRetry={reload}
       />
 
       {offer && <PersonalizeOffer onLater={dismissOffer} />}
+      {user && !user.isDemo && !checklist.dismissed && data.recent.status === 'ok' && data.goals.status === 'ok' && (
+        <StartChecklist
+          firstName={firstName}
+          hasTransactions={!isBrandNew}
+          hasGoals={data.goals.data.length > 0}
+          onAdd={() => setAddOpen(true)}
+          onDismiss={checklist.dismiss}
+        />
+      )}
 
-      <div className="grid gap-4 md:grid-cols-2 lg:gap-6">
+      <div data-home-card="upcoming" className="empty:hidden">
+        <AgendaCard week={data.week} friends={data.friends} isBrandNew={isBrandNew} onRetry={reload} />
+      </div>
+
+      <div className="grid gap-4 empty:hidden md:grid-cols-2 lg:gap-6">
         {lead.map((id, i) => (
           <div key={id} data-home-card={id} className={cn('min-w-0 [&>section]:h-full', i === lead.length - 1 && lead.length % 2 === 1 && 'md:col-span-2')}>
             {cards[id]}
@@ -136,46 +166,29 @@ export function DashboardPage() {
       </div>
 
       <div data-home-card="insights" className="empty:hidden">
-        {cards.insights}
+        <InsightsCarousel />
       </div>
 
-      <Suspense fallback={null}>
-        <div className="grid items-start gap-4 empty:hidden md:grid-cols-2 lg:gap-6 [&>*]:min-w-0">
-          <FriendsHomeCards />
-          <ActiveChallengeCard />
-          <AutoSavedCard />
-        </div>
-        {!isBrandNew && <NextDaysStrip />}
-      </Suspense>
-
-      {isBrandNew && !lead.includes('log') && (
-        <section className="flex flex-col items-start gap-4 rounded-lg border border-dashed border-border-strong bg-surface p-5 sm:flex-row sm:items-center">
-          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-brand-tint text-brand-soft">
-            <Sparkles className="size-5.5" strokeWidth={1.75} aria-hidden="true" />
-          </span>
-          <div className="flex flex-1 flex-col gap-1">
-            <h2 className="font-display-tight text-xl text-text">Fresh start{firstName ? `, ${firstName}` : ''}.</h2>
-            <p className="text-sm text-text-2">
-              Log your first expense and Vireo starts drawing the picture. Coffee counts. Tap <span className="font-semibold text-text">+</span> any time.
-            </p>
-          </div>
-          <Button onClick={() => setAddOpen(true)}>
-            <Plus /> Add your first one
-          </Button>
-        </section>
-      )}
+      <FriendsCard friends={data.friends} />
 
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-5 lg:items-start lg:gap-6">
-        {[left, right].map((column, i) => (
-          <div key={i} className={cn('flex flex-col gap-4 empty:hidden lg:gap-6', i === 0 ? 'lg:col-span-3' : 'lg:col-span-2')}>
+        {columns.map((column, i) => (
+          <div key={i} className={cn('flex flex-col gap-4 empty:hidden lg:gap-6', i === 0 ? 'lg:col-span-3' : columns[0].length ? 'lg:col-span-2' : 'lg:col-span-5')}>
             {column.map((id) => (
-              <div key={id} data-home-card={id} className="min-w-0">
+              <div key={id} data-home-card={id} className={cn('min-w-0', EXTRA.includes(id) && !more && 'max-lg:hidden')}>
                 {cards[id]}
               </div>
             ))}
           </div>
         ))}
       </div>
+
+      {hasExtras && (
+        <Button variant="ghost" className="self-center lg:hidden" aria-expanded={more} onClick={toggleMore}>
+          {more ? 'Show less' : 'More of your month'}
+          <ChevronDown className={cn('transition-transform motion-reduce:transition-none', more && 'rotate-180')} aria-hidden="true" />
+        </Button>
+      )}
 
       <AddSheet open={addOpen} onOpenChange={setAddOpen} />
     </div>
